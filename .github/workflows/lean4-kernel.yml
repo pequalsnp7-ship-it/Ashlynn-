@@ -43,5 +43,15 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run theorem-root axiom audit
-        run: lake build
+      - name: Build aggregate and theorem-audit roots
+        run: lake build M311_Kernel_Audit
+
+      - name: Emit and enforce theorem-root axiom audit
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean M311_Kernel_Audit.lean 2>&1 | tee kernel-axioms.log
+          if grep -Eq 'sorryAx|admitAx' kernel-axioms.log; then
+            echo "Unapproved proof placeholder found in theorem-root audit."
+            exit 1
+          fi
