@@ -73,8 +73,7 @@ theorem recoverNonce_pack {nonce salt : Nat}
     (hn : UInt32 nonce) (_hs : UInt32 salt) :
     recoverNonce (packNonceSalt nonce salt) = nonce := by
   unfold UInt32 recoverNonce packNonceSalt at *
-  have hmod : nonce % 2 ^ 32 = nonce := Nat.mod_eq_of_lt hn
-  simp [Nat.add_mod, Nat.mul_mod, hmod]
+  omega
 
 theorem recoverSalt_pack {nonce salt : Nat}
     (hn : UInt32 nonce) (hs : UInt32 salt) :
