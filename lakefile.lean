@@ -20,5 +20,6 @@ lean_lib M311_Progress_Rank_Contract
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
+lean_lib M311_Formula_Coupled_Population
 lean_lib M311_Kernel_Audit
 lean_lib M311
