@@ -75,12 +75,16 @@ def nextMode (current : FrequencyMode) (nextFrequency : ℚ) : FrequencyMode :=
 /-- SEB transition: monotone cycle, valid next IHO state, and correct mode update. -/
 def SEBTransition (a b : FrequencyState) : Prop :=
   a.cycle ≤ b.cycle ∧
-  b.frequency ≥ channelStart ∧
+  FrequencyAdmissible b ∧
   b.mode = nextMode a.mode b.frequency ∧
   IHOAdmissible b
 
 theorem seb_cycle_monotone {a b : FrequencyState}
     (h : SEBTransition a b) : a.cycle ≤ b.cycle := h.1
+
+theorem seb_preserves_entry_admissible {a b : FrequencyState}
+    (h : SEBTransition a b) : EntryAdmissible b := by
+  exact ⟨h.2.1, h.2.2.2⟩
 
 theorem seb_uses_crossing_and_hysteresis
     (f : ℚ) :
