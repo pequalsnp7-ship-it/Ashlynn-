@@ -31,10 +31,19 @@ jobs:
       - name: Checkout private repository
         uses: actions/checkout@v4
 
-      - name: Install Lean toolchain and Lake
+      - name: Install pinned Lean toolchain
         uses: leanprover/lean-action@v1
         with:
-          use-mathlib-cache: true
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+
+      - name: Resolve pinned Mathlib dependency
+        run: lake update
+
+      - name: Retrieve Mathlib compiled cache
+        run: lake exe cache get
 
       - name: Check Minkowski foundation
         run: lake env lean M311_Egan_Minkowski_Foundation.lean
@@ -45,5 +54,5 @@ jobs:
       - name: Check Entry 11 NSIS bridge
         run: lake env lean M311_Bitcoin_Entry11_NSIS_Bridge.lean
 
-      - name: Build declared Lean library
+      - name: Build M-311 library
         run: lake build
