@@ -45,14 +45,5 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Check Minkowski foundation
-        run: lake env lean M311_Egan_Minkowski_Foundation.lean
-
-      - name: Check Entry 11 frequency, IHO, and SEB
-        run: lake env lean M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean
-
-      - name: Check Entry 11 NSIS bridge
-        run: lake env lean M311_Bitcoin_Entry11_NSIS_Bridge.lean
-
-      - name: Build M-311 library
-        run: lake build
+      - name: Build imported M-311 modules and run kernel checks
+        run: lake build M311
