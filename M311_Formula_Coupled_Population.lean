@@ -159,6 +159,68 @@ theorem empty_remaining_is_unsat {n : ℕ} {f : CNF n}
   have hfalse := s.rejected_sound a hrejected
   simp [hfalse] at ha
 
+/-- A population state is terminal when no legal verifier-gated step leaves it. -/
+def PopulationTerminal {n : ℕ} {f : CNF n}
+    (s : PopulationState f) : Prop :=
+  ∀ t, ¬ PopulationStep s t
+
+/-- An empty live population admits no further transition. -/
+theorem empty_population_has_no_step {n : ℕ} {f : CNF n}
+    (s : PopulationState f) (hempty : s.remaining = ∅) :
+    ∀ t, ¬ PopulationStep s t := by
+  intro t hstep
+  rcases hstep.2 with ⟨a, ha, _, _⟩
+  rw [hempty] at ha
+  simpa using ha
+
+/--
+Exact terminal-state dichotomy: a state has stopped precisely when it
+contains an independently verified SAT witness or its live population is
+empty. Thus there are no other dead ends in this finite transition system.
+-/
+theorem population_terminal_iff {n : ℕ} {f : CNF n}
+    (s : PopulationState f) :
+    PopulationTerminal s ↔
+      hasVerifiedWitness f s.remaining ∨ s.remaining = ∅ := by
+  constructor
+  · intro hterminal
+    by_cases hw : hasVerifiedWitness f s.remaining
+    · exact Or.inl hw
+    · right
+      by_contra hne
+      have hnonempty : s.remaining.Nonempty :=
+        Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨t, hstep⟩ :=
+        nonterminal_has_step s ⟨hnonempty, hw⟩
+      exact hterminal t hstep
+  · intro h t hstep
+    rcases h with hw | hempty
+    · exact verified_population_has_no_step s t hw hstep
+    · exact (empty_population_has_no_step s hempty t) hstep
+
+/-- Every terminal state yields either a checked SAT witness or an UNSAT proof. -/
+theorem terminal_state_decides {n : ℕ} {f : CNF n}
+    (s : PopulationState f) (hterminal : PopulationTerminal s) :
+    hasVerifiedWitness f s.remaining ∨ ¬ IsSAT f := by
+  rcases (population_terminal_iff s).mp hterminal with hw | hempty
+  · exact Or.inl hw
+  · exact Or.inr (empty_remaining_is_unsat s hempty)
+
+/--
+Every satisfying assignment remains live in every valid population state:
+the state invariant forbids rejecting an assignment accepted by the checker.
+-/
+theorem verified_assignment_is_live {n : ℕ} {f : CNF n}
+    (s : PopulationState f) (a : Assignment n)
+    (haccept : checkWitness f a = true) :
+    a ∈ s.remaining := by
+  classical
+  by_contra hnot
+  have hrejected : a ∈ s.rejected := by
+    simpa [PopulationState.remaining, Finset.mem_sdiff] using hnot
+  have hfalse := s.rejected_sound a hrejected
+  simp [haccept] at hfalse
+
 end SAT
 end Complexity
 end M311
