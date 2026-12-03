@@ -1,0 +1,49 @@
+name: M-311 Lean 4 Kernel Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.lean'
+      - 'lakefile.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/lean4-kernel.yml'
+  pull_request:
+    paths:
+      - '**.lean'
+      - 'lakefile.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/lean4-kernel.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean4-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lean 4 elaboration and kernel checking
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+
+      - name: Install Lean toolchain and Lake
+        uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+
+      - name: Check Minkowski foundation
+        run: lake env lean M311_Egan_Minkowski_Foundation.lean
+
+      - name: Check Entry 11 frequency, IHO, and SEB
+        run: lake env lean M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean
+
+      - name: Check Entry 11 NSIS bridge
+        run: lake env lean M311_Bitcoin_Entry11_NSIS_Bridge.lean
+
+      - name: Build declared Lean library
+        run: lake build
