@@ -3,15 +3,15 @@ import Mathlib
 /-!
 # M-311 progress-rank contract
 
-This module isolates the exact mathematical condition needed to turn
-population evolution into a termination proof. It deliberately does not
-invent a formula-derived rank or claim that the present SEB transitions
-satisfy this condition.
+This module isolates the exact mathematical conditions needed to derive a
+polynomial running-time theorem from population evolution. It does not invent
+a formula-derived rank or claim that the present SEB transitions satisfy the
+conditions.
 
-A future concrete NSIS proof must instantiate `rank` using only
-problem-derived, non-target-leaking information, then prove that every
-nonterminal concrete transition strictly decreases it and that its initial
-value is polynomially bounded in the encoded input length.
+A future concrete NSIS proof must instantiate the rank using only
+problem-derived, non-target-leaking information, prove strict decrease for
+every actual nonterminal transition, and provide explicit polynomial bounds
+for both the initial rank and per-transition bit cost.
 -/
 
 namespace M311
@@ -32,11 +32,7 @@ theorem rank_relation_wellFounded {State : Type}
     WellFounded (rankRelation rank) := by
   exact InvImage.wf rank Nat.lt_wf
 
-/--
-The required progress obligation: each actual nonterminal transition
-strictly decreases the same rank. Here `step current next` is the
-forward transition relation.
--/
+/-- The actual forward transition must strictly decrease the same rank. -/
 def StrictProgress {State : Type}
     (rank : Rank State) (step : State → State → Prop) : Prop :=
   ∀ ⦃current next⦄, step current next → rank next < rank current
@@ -49,16 +45,16 @@ theorem strict_progress_excludes_self_loop {State : Type}
   intro s hstep
   exact Nat.lt_irrefl _ (hprogress hstep)
 
-/--
-If the initial rank is at most B, every strictly descending run has at
-most B transitions. This is the numerical part of a termination bound;
-the application must still prove B is polynomial in input length.
--/
+/-- A numeric function is polynomially bounded when fixed c,k work for all n. -/
+def PolynomiallyBounded (f : ℕ → ℕ) : Prop :=
+  ∃ c k, ∀ n, f n ≤ c * (n + 1) ^ k
+
+/-- A run whose natural-number rank strictly decreases has at most its
+initial rank many transitions. -/
 theorem descending_nat_chain_bound :
     ∀ (B : ℕ) (xs : List ℕ),
       xs.head? = some B →
-      (∀ i, i + 1 < xs.length →
-        xs[i + 1] < xs[i]) →
+      (∀ i, i + 1 < xs.length → xs[i + 1] < xs[i]) →
       xs.length ≤ B + 1 := by
   intro B xs hhead hdec
   induction xs generalizing B with
@@ -82,22 +78,28 @@ theorem descending_nat_chain_bound :
           omega
 
 /--
-The rank-based route to a polynomial iteration bound has three explicit
-premises:
-1. every nonterminal transition strictly decreases the rank;
-2. the initial rank is bounded by a polynomial in input length;
-3. each transition's bit cost is polynomially bounded.
-
-No current M-311 theorem establishes these premises for the actual
-population/SEB transition system.
+An evidence-bearing certificate interface for a concrete implementation.
+Every polynomial bound is accompanied by a proof. The initial-rank bound
+applies to the actual initial state; the step-cost bound applies to every
+transition of the actual step relation. A concrete M-311 instance must
+supply all fields.
 -/
 structure PolynomialProgressCertificate (State : Type) where
   rank : Rank State
   step : State → State → Prop
   progress : StrictProgress rank step
+  initial : State
+  inputSize : State → ℕ
   initialRankBound : ℕ → ℕ
-  polynomialInitialRank : Prop
-  polynomialStepBitCost : Prop
+  initialRankPolynomial : PolynomiallyBounded initialRankBound
+  initialRankBound_sound :
+    rank initial ≤ initialRankBound (inputSize initial)
+  stepBitCost : State → State → ℕ
+  stepBitCostBound : ℕ → ℕ
+  stepBitCostPolynomial : PolynomiallyBounded stepBitCostBound
+  stepBitCostBound_sound :
+    ∀ ⦃a b⦄, step a b →
+      stepBitCost a b ≤ stepBitCostBound (inputSize a)
 
 end Progress
 end Complexity
