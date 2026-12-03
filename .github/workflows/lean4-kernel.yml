@@ -15,11 +15,19 @@ concurrency:
 
 jobs:
   verify:
-    name: Lean 4 elaboration and kernel checking
+    name: Lean 4 elaboration, kernel checks, and Python regression
     runs-on: ubuntu-latest
     steps:
       - name: Checkout private repository
         uses: actions/checkout@v4
+
+      - name: Install Python and run Boolean codec regression
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run M-311 Python tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v
 
       - name: Install elan and pinned Lean toolchain
         run: |
@@ -35,5 +43,5 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
+      - name: Build imported M-311 modules and run theorem-root axiom audit
         run: lake build
