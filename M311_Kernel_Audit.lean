@@ -24,3 +24,14 @@ SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.symbolicPopulationDecision_correct
 #print axioms M311.Complexity.Progress.rank_relation_wellFounded
 #print axioms M311.Complexity.Progress.descending_nat_chain_bound
+
+#print axioms M311.Complexity.SAT.population_step_wellFounded
+#print axioms M311.Complexity.SAT.empty_remaining_is_unsat
+#print axioms M311.Complexity.SAT.population_terminal_iff
+#print axioms M311.Complexity.SAT.terminal_state_decides
+#print axioms M311.Complexity.SAT.verified_assignment_is_live
+#print axioms M311.Complexity.SAT.seb_coupled_nonterminal_has_step
+#print axioms M311.Complexity.SAT.seb_coupled_population_progress
+#print axioms M311.Complexity.SAT.seb_coupled_empty_population_is_unsat
+#print axioms M311.Bitcoin.Entry11.no_global_strict_progress_rank_for_current_seb
+#print axioms M311Core.BooleanStateEncoding.coordinate_encode
