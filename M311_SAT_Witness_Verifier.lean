@@ -25,7 +25,7 @@ abbrev Assignment (n : ℕ) := Fin n → Bool
 
 /-- Boolean semantics of a signed literal. -/
 def evalLiteral {n : ℕ} (a : Assignment n) (l : Literal n) : Bool :=
-  if l.positive then a l.varIdx else !(a l.variable)
+  if l.positive then a l.varIdx else !(a l.varIdx)
 
 /-- A clause is true when at least one literal is true. -/
 def evalClause {n : ℕ} (a : Assignment n) (c : Clause n) : Bool :=
