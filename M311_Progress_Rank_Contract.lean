@@ -30,7 +30,7 @@ def rankRelation {State : Type} (rank : Rank State) :
 theorem rank_relation_wellFounded {State : Type}
     (rank : Rank State) :
     WellFounded (rankRelation rank) := by
-  exact InvImage.wf rank Nat.lt_wf
+  simpa [rankRelation] using (measure rank).wf
 
 /-- The actual forward transition must strictly decrease the same rank. -/
 def StrictProgress {State : Type}
@@ -54,9 +54,9 @@ initial rank many transitions. -/
 theorem descending_nat_chain_bound :
     ∀ (B : ℕ) (xs : List ℕ),
       xs.head? = some B →
-      (∀ i, i + 1 < xs.length → xs[i + 1] < xs[i]) →
+      xs.Pairwise (fun a b => b < a) →
       xs.length ≤ B + 1 := by
-  intro B xs hhead hdec
+  intro B xs hhead hpair
   induction xs generalizing B with
   | nil =>
       simp at hhead
@@ -64,16 +64,13 @@ theorem descending_nat_chain_bound :
       simp at hhead
       subst x
       cases tail with
-      | nil => simp
+      | nil =>
+          simp
       | cons y ys =>
-          have htailBound : (y :: ys).length ≤ y + 1 := by
-            apply ih y
-            · rfl
-            · intro i hi
-              exact hdec (i + 1) (by simpa using hi)
-          have hfirst : y < B := by
-            have := hdec 0 (by simp)
-            simpa using this
+          have hp := List.pairwise_cons.mp hpair
+          have hfirst : y < B := hp.1 y (by simp)
+          have htail : List.Pairwise (fun a b => b < a) (y :: ys) := hp.2
+          have htailBound : (y :: ys).length ≤ y + 1 := ih y rfl htail
           simp at htailBound ⊢
           omega
 
