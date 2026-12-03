@@ -40,6 +40,7 @@ def modeMultiplier : FrequencyMode → ℚ
 structure FrequencyState where
   frequency : ℚ
   mode : FrequencyMode
+  multiplier : ℚ
   cycle : ℕ
   ihoIndex : ℚ
   deriving DecidableEq, Repr
@@ -47,8 +48,7 @@ structure FrequencyState where
 /-- The crossing is a transition point, not an upper frequency ceiling. -/
 def FrequencyAdmissible (s : FrequencyState) : Prop :=
   channelStart ≤ s.frequency ∧
-  s.frequency ≥ channelStart ∧
-  s.modeMultiplier = modeMultiplier s.mode
+  s.multiplier = modeMultiplier s.mode
 
 /-- IHO band membership, represented exactly over rationals. -/
 def IHOAdmissible (s : FrequencyState) : Prop :=
