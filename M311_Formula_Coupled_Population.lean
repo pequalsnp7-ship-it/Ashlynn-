@@ -67,7 +67,7 @@ def PopulationStep {n : ℕ} {f : CNF n}
     (s t : PopulationState f) : Prop :=
   ¬ hasVerifiedWitness f s.remaining ∧
     ∃ a, a ∈ s.remaining ∧ checkWitness f a = false ∧
-      t.rejected = s.rejected.insert a
+      t.rejected = insert a s.rejected
 
 /-- Every nonterminal state has a legal independently checked transition. -/
 theorem nonterminal_has_step {n : ℕ} {f : CNF n}
@@ -81,7 +81,7 @@ theorem nonterminal_has_step {n : ℕ} {f : CNF n}
     | false => rfl
     | true => exact False.elim (h.2 ⟨a, ha, hcheck⟩)
   let t : PopulationState f :=
-    ⟨s.rejected.insert a, by
+    ⟨insert a s.rejected, by
       intro x hx
       rcases Finset.mem_insert.mp hx with hxa | hxold
       · simpa [hxa] using hreject
@@ -100,7 +100,7 @@ theorem verified_population_has_no_step {n : ℕ} {f : CNF n}
 theorem remaining_after_step {n : ℕ} {f : CNF n}
     {s t : PopulationState f} {a : Assignment n}
     (ha : a ∈ s.remaining)
-    (ht : t.rejected = s.rejected.insert a) :
+    (ht : t.rejected = insert a s.rejected) :
     t.remaining = s.remaining.erase a := by
   classical
   rw [PopulationState.remaining, PopulationState.remaining, ht]
@@ -113,6 +113,8 @@ theorem population_card_decreases {n : ℕ} {f : CNF n}
     (h : PopulationStep s t) :
     t.remaining.card + 1 = s.remaining.card := by
   rcases h.2 with ⟨a, ha, hreject, ht⟩
+  have hpos : 0 < s.remaining.card :=
+    Finset.card_pos.mpr ⟨a, ha⟩
   rw [remaining_after_step ha ht, Finset.card_erase_of_mem ha]
   omega
 
@@ -130,10 +132,17 @@ theorem population_step_excludes_stationary {n : ℕ} {f : CNF n}
 theorem population_step_wellFounded {n : ℕ} {f : CNF n} :
     WellFounded (fun next current : PopulationState f =>
       PopulationStep current next) := by
-  apply (measure (fun s : PopulationState f => s.remaining.card)).wf
-  intro next current h
-  have hcard := population_card_decreases h
-  omega
+  intro current
+  induction hrank : current.remaining.card using Nat.strong_induction_on
+      generalizing current with
+  | h rank ih =>
+      refine Acc.intro current ?_
+      intro next hstep
+      have hdec : next.remaining.card < rank := by
+        rw [← hrank]
+        have hcard := population_card_decreases hstep
+        omega
+      exact ih next.remaining.card hdec next rfl
 
 /-- The initial live population is the full assignment universe. -/
 theorem initial_population_is_univ {n : ℕ} (f : CNF n) :
