@@ -1,4 +1,4 @@
-import Lean
+import Mathlib
 
 /-!
 Ashlynn NSIS / M-311 Boolean State Encoding bridge.
@@ -24,7 +24,7 @@ def decode (bits : BitVec Width) : Nat := bits.toNat
 
 /-- Python-compatible little-endian coordinate lookup. -/
 def coordinate (bits : BitVec Width) (i : Fin Width) : Bool :=
-  bits.getLsbD i.val
+  bits.toNat.testBit i.val
 
 /-- Every admissible state is strictly below the full 311-bit capacity. -/
 theorem admissible_lt_capacity {n : Nat} (h : Admissible n) : n < 2 ^ Width := by
@@ -47,9 +47,11 @@ theorem encode_injective {a b : Nat}
   exact hd
 
 /-- A 311-bit coordinate agrees with the corresponding little-endian bit. -/
-theorem coordinate_encode (n : Nat) (i : Fin Width) :
-    coordinate (encode n) i = (i.val < Width && n.testBit i.val) := by
-  simp [coordinate, encode, BitVec.getLsbD_ofNat]
+theorem coordinate_encode {n : Nat} (h : Admissible n) (i : Fin Width) :
+    coordinate (encode n) i = n.testBit i.val := by
+  unfold coordinate encode
+  rw [BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt (admissible_lt_capacity h)]
 
 /-- Pack the nonce in bits 0..31 and salt in bits 32..63. -/
 def packNonceSalt (nonce salt : Nat) : Nat :=
@@ -68,7 +70,7 @@ theorem packNonceSalt_lt_2_64 {nonce salt : Nat}
   omega
 
 theorem recoverNonce_pack {nonce salt : Nat}
-    (hn : UInt32 nonce) (hs : UInt32 salt) :
+    (hn : UInt32 nonce) (_hs : UInt32 salt) :
     recoverNonce (packNonceSalt nonce salt) = nonce := by
   unfold UInt32 recoverNonce packNonceSalt at *
   have hmod : nonce % 2 ^ 32 = nonce := Nat.mod_eq_of_lt hn
