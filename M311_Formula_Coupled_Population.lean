@@ -73,7 +73,8 @@ theorem population_step_wellFounded {n : ℕ} (f : CNF n) :
 theorem universal_population_is_nonempty (n : ℕ) :
     (Finset.univ : RemainingPopulation n).Nonempty := by
   classical
-  simp [RemainingPopulation, Assignment]
+  refine ⟨fun _ => false, ?_⟩
+  simp
 
 end SAT
 end Complexity
