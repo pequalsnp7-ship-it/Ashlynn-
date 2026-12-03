@@ -3,7 +3,7 @@
 
 Mainnet-only safety:
 - Requires --mainnet acknowledgement and verifies getblockchaininfo.chain == "main".
-- Requires Bitcoin Core RPC on loopback; do not expose RPC credentials over the network.
+- Uses the documented SUBFROSTPOOL HTTPS endpoint and SUBFROST_POOL_KEY secret environment variable.
 - Stops after at most five submitblock calls OR five node-accepted blocks.
 - A block is counted only when submitblock returns JSON null.
 - Uses ordinary SHA256d nonce scanning. This is NOT an M-311 speedup or a profitability claim.
@@ -100,15 +100,11 @@ def rpc(url, user, password, method, params):
 
 
 def get_auth(args):
-    if args.cookie:
-        with open(args.cookie, "r", encoding="utf8") as handle:
-            cookie = handle.read().strip()
-        if ":" not in cookie:
-            raise ValueError("Malformed Bitcoin Core RPC cookie")
-        return tuple(cookie.split(":", 1))
-    if not args.rpcuser or not args.rpcpassword:
-        raise SystemExit("Supply --cookie or both --rpcuser and --rpcpassword")
-    return args.rpcuser, args.rpcpassword
+    # SUBFROSTPOOL uses an sfp_ pool key as the HTTP Basic password.
+    key = os.environ.get("SUBFROST_POOL_KEY", "").strip()
+    if not key.startswith("sfp_"):
+        raise SystemExit("Set SUBFROST_POOL_KEY to the pool API key in your secret environment; never paste it into source.")
+    return "pool", key
 
 
 def coinbase_tx(height, value, payout_script, witness_commitment):
@@ -132,13 +128,10 @@ def coinbase_tx(height, value, payout_script, witness_commitment):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Governed Bitcoin Core GBT solo CPU miner")
+    parser = argparse.ArgumentParser(description="Governed SUBFROSTPOOL GBT CPU miner")
     parser.add_argument("--mainnet", action="store_true",
                         help="required acknowledgement; chain is independently checked")
-    parser.add_argument("--rpcurl", default="http://127.0.0.1:8332/")
-    parser.add_argument("--rpcuser")
-    parser.add_argument("--rpcpassword")
-    parser.add_argument("--cookie", help="Bitcoin Core .cookie file; preferred")
+    parser.add_argument("--rpcurl", default="https://pool.subfrost.io/rpc")
     parser.add_argument("--payout-script", required=True,
                         help="hex scriptPubKey for the intended payout address")
     parser.add_argument("--refresh", type=float, default=5.0,
@@ -156,8 +149,8 @@ def main():
     if args.refresh <= 0 or args.report <= 0:
         raise SystemExit("--refresh and --report must be positive")
     parsed = urllib.parse.urlparse(args.rpcurl)
-    if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
-        raise SystemExit("Safety stop: use local loopback Bitcoin Core RPC over HTTP; do not send RPC credentials remotely.")
+    if parsed.scheme != "https" or parsed.hostname != "pool.subfrost.io":
+        raise SystemExit("Safety stop: use the verified SUBFROSTPOOL HTTPS endpoint pool.subfrost.io.")
     try:
         payout = bytes.fromhex(args.payout_script)
     except ValueError as exc:
@@ -170,7 +163,7 @@ def main():
     if not isinstance(info, dict) or info.get("chain") != "main":
         raise SystemExit(f"Safety stop: node is not on Bitcoin mainnet (reported chain={getattr(info, 'get', lambda *_: None)('chain')}).")
 
-    print("MAINNET VERIFIED. Governor: max 5 accepted blocks; max 5 submitblock calls.", flush=True)
+    print("SUBFROSTPOOL MAINNET RPC VERIFIED. Governor: max 5 accepted blocks; max 5 submitblock calls.", flush=True)
     print("Method: ordinary CPU SHA256d nonce scanning; no M-311 acceleration is claimed.", flush=True)
 
     hashes_total = 0
