@@ -12,6 +12,7 @@ Python 3.10+, standard library only.
 import argparse
 import base64
 import hashlib
+import getpass
 import json
 import os
 import struct
@@ -100,10 +101,20 @@ def rpc(url, user, password, method, params):
 
 
 def get_auth(args):
-    # SUBFROSTPOOL uses an sfp_ pool key as the HTTP Basic password.
+    """Read the Subfrost key without echoing it or persisting it.
+
+    An explicitly supplied environment variable is supported for managed
+    deployments. Otherwise prompt locally with terminal echo disabled.
+    The key is held only in process memory and is never printed or written.
+    """
     key = os.environ.get("SUBFROST_POOL_KEY", "").strip()
-    if not key.startswith("sfp_"):
-        raise SystemExit("Set SUBFROST_POOL_KEY to the pool API key in your secret environment; never paste it into source.")
+    if not key:
+        try:
+            key = getpass.getpass("Subfrost pool API key (input hidden): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            raise SystemExit("\\nCredential entry cancelled; no connection attempted.")
+    if not key.startswith("sfp_") or len(key) < 12 or any(ch.isspace() for ch in key):
+        raise SystemExit("Subfrost key format check failed. Expected a non-empty sfp_ key; no connection attempted.")
     return "pool", key
 
 
