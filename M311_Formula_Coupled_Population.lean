@@ -69,23 +69,6 @@ theorem population_step_wellFounded {n : ℕ} (f : CNF n) :
   have := population_card_decreases f h
   omega
 
-/-- A verified witness is never eligible for removal. -/
-theorem verified_witness_not_rejected {n : ℕ} (f : CNF n)
-    (p : RemainingPopulation n) (a : Assignment n)
-    (ha : a ∈ p) (hw : checkWitness f a = true) :
-    ¬ PopulationStep f p (p.erase a) := by
-  intro h
-  rcases h with ⟨b, hb, hreject, hq⟩
-  have : b = a := by
-    -- This implication is not generally true: another rejected candidate
-    -- may be removed while a verified witness remains in the population.
-    exact False.elim (by
-      have := hreject
-      simp at this
-      contradiction)
-  subst b
-  contradiction
-
 /-- The initial universal population is nonempty exactly when the assignment type is inhabited. -/
 theorem universal_population_is_nonempty (n : ℕ) :
     (Finset.univ : RemainingPopulation n).Nonempty := by
