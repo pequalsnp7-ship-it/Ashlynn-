@@ -3,17 +3,7 @@ name: M-311 Lean 4 Kernel Verification
 on:
   push:
     branches: [main]
-    paths:
-      - '**.lean'
-      - 'lakefile.lean'
-      - 'lean-toolchain'
-      - '.github/workflows/lean4-kernel.yml'
   pull_request:
-    paths:
-      - '**.lean'
-      - 'lakefile.lean'
-      - 'lean-toolchain'
-      - '.github/workflows/lean4-kernel.yml'
   workflow_dispatch:
 
 permissions:
