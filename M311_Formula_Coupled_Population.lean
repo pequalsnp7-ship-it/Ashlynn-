@@ -128,9 +128,10 @@ theorem population_step_excludes_stationary {n : ℕ} {f : CNF n}
 
 /-- The transition relation is well-founded: live-population size is a rank. -/
 theorem population_step_wellFounded {n : ℕ} {f : CNF n} :
-    WellFounded (PopulationStep (f := f)) := by
+    WellFounded (fun next current : PopulationState f =>
+      PopulationStep current next) := by
   apply (measure (fun s : PopulationState f => s.remaining.card)).wf
-  intro s t h
+  intro next current h
   have hcard := population_card_decreases h
   omega
 
