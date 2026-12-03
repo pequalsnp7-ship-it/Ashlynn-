@@ -68,6 +68,12 @@ theorem nsis_seb_preserves_cycle_order
     a.controller.cycle ≤ b.controller.cycle :=
   seb_cycle_monotone h
 
+theorem nsis_seb_preserves_entry_admissibility
+    {a b : NSISMiningState}
+    (h : NSISSEBTransition a b) :
+    EntryAdmissible b.controller :=
+  seb_preserves_entry_admissible h
+
 /--
 An explicit marker for the missing historical Egan Value equation.
 A future source-backed definition can populate eganSource without changing
