@@ -74,15 +74,13 @@ A future source-backed definition can populate eganSource without changing
 the rest of the state representation.
 -/
 def EganEquationRecovered (s : NSISMiningState) : Prop :=
-  s.eganSource.isSome
+  ∃ spec, s.eganSource = some spec
 
-/-- Frequency/IHO controller admissibility does not certify Bitcoin consensus. -/
-theorem nsis_admissibility_is_not_consensus
+theorem controller_admissibility_preserved_by_minkowski_stage
+    (stage : M311.Core.MinkowskiStage)
     (s : NSISMiningState) :
-    NSISControllerAdmissible s →
-    NSISControllerAdmissible s := by
-  intro h
-  exact h
+    NSISControllerAdmissible (applyMinkowskiStage stage s) ↔
+      NSISControllerAdmissible s := Iff.rfl
 
 end Entry11
 end Bitcoin
