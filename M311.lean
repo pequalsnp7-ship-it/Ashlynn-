@@ -11,3 +11,4 @@ import M311_Progress_Rank_Contract
 import M311_NSIS_Composed_Progress_Kernel
 import M311_Fixed_Register_Capacity
 import M311_SAT_Scalable_Register
+import M311_SAT_Register_Bridge
