@@ -84,6 +84,30 @@ theorem register_domain_is_finite (n : ℕ) :
     Fintype.card (RegisterBank n) = pStar ^ n :=
   register_bank_cardinality n
 
+
+/-- A total finite decision procedure over the complete M-311 bank domain. -/
+def registerBankDecision {n : ℕ} (f : CNF n) : Bool :=
+  decide (RegisterSAT f)
+
+/-- The register-native exhaustive procedure is sound and complete for SAT. -/
+theorem registerBankDecision_correct {n : ℕ} (f : CNF n) :
+    registerBankDecision f = true ↔ IsSAT f := by
+  simp [registerBankDecision, registerSAT_iff_IsSAT]
+
+/-- NO from the register-native procedure is a complete UNSAT result. -/
+theorem registerBankDecision_no_iff {n : ℕ} (f : CNF n) :
+    registerBankDecision f = false ↔ ¬ IsSAT f := by
+  simp [registerBankDecision, registerSAT_iff_IsSAT]
+
+/--
+The register-native decision procedure ranges over (P*)^n banks. This is a
+finite total decision construction, but its explicit domain cardinality is
+exponential in n and therefore does not establish polynomial-time SAT.
+-/
+theorem registerBankDecision_domain_size {n : ℕ} (f : CNF n) :
+    Fintype.card (RegisterBank n) = pStar ^ n :=
+  register_bank_cardinality n
+
 end RegisterBridge
 end SAT
 end Complexity
