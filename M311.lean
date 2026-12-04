@@ -9,5 +9,5 @@ import M311_SAT_Symbolic_Population
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 import M311_NSIS_Composed_Progress_Kernel
-
 import M311_Fixed_Register_Capacity
+import M311_SAT_Scalable_Register
