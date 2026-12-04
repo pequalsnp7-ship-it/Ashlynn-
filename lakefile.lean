@@ -22,4 +22,5 @@ lean_lib M311_SAT_Symbolic_Population
 lean_lib M311_NSIS_Composed_Progress_Kernel
 lean_lib M311_Fixed_Register_Capacity
 lean_lib M311_SAT_Scalable_Register
+lean_lib M311_SAT_Register_Bridge
 lean_lib M311
