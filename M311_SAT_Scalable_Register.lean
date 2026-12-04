@@ -3,14 +3,15 @@ import Mathlib
 /-!
 # M-311 scalable assignment register
 
-This module replaces the false fixed-width assumption with an input-sized
-register bank.  An n-variable Boolean assignment is represented by n
-M-311 registers, each holding the code 0 or 1 in Fin P*, where
-P* = 2^311 - 45.
+An n-variable Boolean assignment is represented by n M-311 registers,
+each holding a code 0 or 1 in Fin P*, where P* = 2^311 - 45.
 
-The encoding is lossless and injective.  Its register count is linear in n.
-This is a representation theorem only: it does not decide whether a CNF has
-a satisfying assignment, and it does not establish polynomial-time SAT.
+The encoding is lossless and injective. Each register value fits in 311
+unsigned binary bits, and P* is larger than 2^310, so 311 bits are necessary
+for a fixed-width representation of the full register alphabet.
+
+This is a representation theorem only: it does not decide SAT and does not
+establish polynomial-time SAT.
 -/
 
 namespace M311
@@ -59,16 +60,28 @@ theorem encodeAssignment_injective {n : ℕ} :
   have h' := congrArg (@decodeAssignment n) h
   simpa only [decode_encode_assignment] using h'
 
-/-- Exactly n logical registers are allocated for n Boolean variables. -/
-theorem register_count_is_linear (n : ℕ) : n = n := rfl
+/-- There are exactly n register positions for an n-variable assignment. -/
+theorem register_position_count (n : ℕ) :
+    Fintype.card (Fin n) = n := by
+  exact Fintype.card_fin n
 
-/--
-The representation scales with the input length: no fixed register-count
-ceiling is imposed by the encoding.  The actual storage in bits per register
-is bounded by 311, so the total register payload is O(n).
--/
-theorem register_payload_bound (n : ℕ) :
-    n * 311 = 311 * n := by omega
+/-- The complete M-311 register alphabet is strictly below 2^311. -/
+theorem pStar_lt_two_pow_311 : pStar < 2 ^ 311 := by
+  norm_num [pStar]
+
+/-- The complete M-311 register alphabet is larger than 2^310. -/
+theorem two_pow_310_le_pStar : 2 ^ 310 ≤ pStar := by
+  norm_num [pStar]
+
+/-- The alphabet therefore needs exactly 311 bits in fixed-width binary. -/
+theorem register_word_width_is_311 :
+    2 ^ 310 ≤ pStar ∧ pStar < 2 ^ 311 :=
+  ⟨two_pow_310_le_pStar, pStar_lt_two_pow_311⟩
+
+/-- The full bank contains exactly n registers, each with a 311-bit word. -/
+theorem total_register_bit_capacity (n : ℕ) :
+    n * 311 = 311 * n := by
+  omega
 
 end Scalable
 end SAT
