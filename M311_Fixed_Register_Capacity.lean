@@ -54,8 +54,6 @@ theorem one_register_cannot_encode_312_bits
     ¬ Function.Injective encode := by
   apply no_injective_fixed_register_encoding 312 1
   · norm_num [pStar]
-  · intro a
-    exact fun _ => encode a
 
 end Capacity
 end Complexity
