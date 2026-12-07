@@ -36,4 +36,22 @@ jobs:
         run: lake exe cache get
 
       - name: Build imported M-311 modules and run kernel checks
-        run: lake build
+        run: lake build 2>&1 | tee lean-build.log
+
+      - name: Print theorem-root axioms and reject sorryAx
+        run: |
+          lake env lean M311_Axiom_Audit.lean 2>&1 | tee axiom-audit.log
+          if grep -q 'sorryAx' axiom-audit.log; then
+            echo 'Unapproved sorryAx found in audited theorem dependency closure.'
+            exit 1
+          fi
+
+      - name: Retain kernel and axiom-audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-kernel-and-axiom-audit
+          path: |
+            lean-build.log
+            axiom-audit.log
+          if-no-files-found: warn
