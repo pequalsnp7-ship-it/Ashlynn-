@@ -16,3 +16,12 @@ The output is retained as a workflow artifact.
 #print axioms M311.Complexity.SAT.symbolicPopulation_nonempty_iff
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
 #print axioms M311.Complexity.Progress.no_strict_nat_rank_for_current_seb
+
+#print axioms M311.Complexity.SAT.population_step_wellFounded
+#print axioms M311.Complexity.SAT.empty_remaining_is_unsat
+#print axioms M311.Complexity.SAT.population_terminal_iff
+#print axioms M311.Complexity.SAT.terminal_state_decides
+#print axioms M311.Complexity.SAT.verified_assignment_is_live
+#print axioms M311.Complexity.SAT.seb_coupled_nonterminal_has_step
+#print axioms M311.Complexity.SAT.seb_coupled_population_progress
+#print axioms M311.Complexity.SAT.seb_coupled_empty_population_is_unsat
