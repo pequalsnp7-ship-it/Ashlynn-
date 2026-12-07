@@ -34,5 +34,13 @@ jobs:
         run: lake exe cache get
       - name: Build explicit Lean roots
         run: lake build AshlynnNSIS
-      - name: Kernel axiom audit
-        run: lake env lean --trust=0 KernelAudit.lean
+      - name: Kernel axiom audit and reject sorryAx
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean --trust=0 KernelAudit.lean 2>&1 | tee kernel-audit-output.txt
+          if grep -q 'sorryAx' kernel-audit-output.txt; then
+            echo 'FAIL: theorem audit contains sorryAx'
+            exit 30
+          fi
+          echo 'PASS: audited theorem roots contain no sorryAx dependency'
