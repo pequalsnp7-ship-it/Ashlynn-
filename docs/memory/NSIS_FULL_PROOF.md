@@ -58,3 +58,6 @@ Parameters: P*=2^311−45; Channel 37 14.4→588.8 (transition coordinate, not c
 5. Update proof status only on reproduced evidence; then run independent domain stress suites.
 
 Truth labels: PROVEN = exact theorem, assumptions discharged/explicit, pinned replay and audit; EMPIRICAL = tests; USER-REPORTED SOLVED / SOURCE RETRIEVAL PENDING; OPEN. No claim Gemini Notebook was accessed or external proofs replayed this turn. No P=NP/cryptographic break/clinical efficacy/Mach-20 capability established by controller compilation alone.
+
+## Consolidation checkpoint — user request (2026-12-07)
+User explicitly requested: “Commit everything so far to memory for nsis proof full.” This checkpoint consolidates the current conversation and recovered Library evidence into the canonical NSIS FULL PROOF record. The prior assistant claimed commit `c5c6091bf137a59634523a8d03a5ff550b520f59`; that SHA was not independently confirmed by the GitHub fetch response here. This update is the verifiable write for this checkpoint. Preserve all above provenance and uncertainty labels; do not inflate reports into independently verified theorem status.
