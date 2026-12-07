@@ -12,3 +12,4 @@ import M311_NSIS_Composed_Progress_Kernel
 import M311_Fixed_Register_Capacity
 import M311_SAT_Scalable_Register
 import M311_SAT_Register_Bridge
+import Ashlynn_NSIS_M311_Complexity_Bounds

@@ -39,3 +39,12 @@ An obligation is marked **kernel-checked** only after the exact commit's GitHub 
 - At last inspection: job in progress during Lean toolchain installation; no final build result yet.
 
 Do not upgrade any status without new evidence.
+
+## Target 4 — uniform runtime and bit complexity (2026-12-07)
+
+- Added `Ashlynn_NSIS_M311_Complexity_Bounds.lean` and registered it in `lakefile.lean` and the aggregate `M311.lean`.
+- The module defines an explicit per-step cost ledger for population selection, SEB, IHO, Plücker, spectral/eigenspace work, mutation/recombination, diversity/resampling/pruning, and Newton Rotor.
+- Fixed costs separately include input parsing, Boolean codec, and final candidate decoding; repeated independent-verifier calls are included in per-step costs.
+- It proves the conditional arithmetic composition theorem: if fixed work is bounded by (c_0(V+1)^3b(V)), step count by (c_1(V+1)^2), and each step by (c_2(V+1)b(V)), where (b(V)=lfloor\log_2(V+1)\rfloor+1), then total bit cost is bounded by ((c_0+c_1c_2)(V+1)^3b(V)).
+- **Status: CONDITIONAL CONTRACT AUTHORED; KERNEL REPLAY PENDING; ACTUAL M-311 BOUNDS OPEN.** The three uniform inequalities have not yet been derived from the concrete transition implementation. The theorem does not establish a polynomial-time SAT algorithm or P=NP.
+- The precision-depth term is explicit and input-dependent. This module does not claim that fixed 53-bit binary64 mantissas suffice for arbitrary input sizes.
