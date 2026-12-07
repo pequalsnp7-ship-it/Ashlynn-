@@ -137,29 +137,6 @@ theorem uniform_model_meets_target4 (C : UniformCostModel) :
   intro V
   exact total_bit_cost_bound C V
 
-/--
-The actual M-311 instantiation must supply these data from its concrete
-transition code.  In particular, step_count_bound must be discharged from
-a proved progress/reachability argument, not from a configured run budget.
--/
-structure ConcreteInstantiationObligations where
-  model : UniformCostModel
-  actualStepCount_eq : Prop
-  actualStepCosts_eq : Prop
-  progressRank_proves_step_bound : Prop
-  fixedCost_bound_from_implementation : Prop
-  layerCosts_bound_from_implementation : Prop
-  noTargetLeakage_in_cost_model : Prop
-
-/-- The abstract theorem is conditional on a genuine concrete instantiation. -/
-theorem concrete_target4_of_instantiation
-    (I : ConcreteInstantiationObligations)
-    (hsteps : I.progressRank_proves_step_bound)
-    (hfixed : I.fixedCost_bound_from_implementation)
-    (hlayers : I.layerCosts_bound_from_implementation) :
-    MeetsTarget4 I.model := by
-  exact uniform_model_meets_target4 I.model
-
 end Target4
 end Complexity
 end M311
