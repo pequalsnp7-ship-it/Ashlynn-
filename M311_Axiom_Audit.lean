@@ -25,3 +25,6 @@ The output is retained as a workflow artifact.
 #print axioms M311.Complexity.SAT.seb_coupled_nonterminal_has_step
 #print axioms M311.Complexity.SAT.seb_coupled_population_progress
 #print axioms M311.Complexity.SAT.seb_coupled_empty_population_is_unsat
+
+#print axioms M311.Complexity.Progress.rank_relation_wellFounded
+#print axioms M311.Complexity.Progress.descending_nat_chain_bound
