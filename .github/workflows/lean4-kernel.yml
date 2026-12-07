@@ -35,14 +35,18 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
-        run: lake build 2>&1 | tee lean-build.log
-
-      - name: Print theorem-root axioms and reject sorryAx
+      - name: Build aggregate and theorem-audit roots
         run: |
+          set -o pipefail
+          lake build M311 M311_Axiom_Audit 2>&1 | tee lean-build.log
+
+      - name: Print theorem-root axioms and reject proof placeholders
+        shell: bash
+        run: |
+          set -o pipefail
           lake env lean M311_Axiom_Audit.lean 2>&1 | tee axiom-audit.log
-          if grep -q 'sorryAx' axiom-audit.log; then
-            echo 'Unapproved sorryAx found in audited theorem dependency closure.'
+          if grep -Eq 'sorryAx|admitAx' axiom-audit.log; then
+            echo 'Unapproved proof placeholder found in audited theorem dependency closure.'
             exit 1
           fi
 
