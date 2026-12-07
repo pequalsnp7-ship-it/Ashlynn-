@@ -32,7 +32,7 @@ jobs:
         run: lake update
       - name: Fetch Mathlib cache
         run: lake exe cache get
-      - name: Build ranking specification
-        run: lake build
+      - name: Build explicit Lean roots
+        run: lake build AshlynnNSIS
       - name: Kernel axiom audit
-        run: lake env lean KernelAudit.lean
+        run: lake env lean --trust=0 KernelAudit.lean
