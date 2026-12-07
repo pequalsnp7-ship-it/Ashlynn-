@@ -20,10 +20,14 @@ jobs:
         working-directory: Run50
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lean-version: leanprover/lean4:v4.7.0
-          use-mathlib-cache: true
+      - name: Install Elan and exact Lean 4.7.0 toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install leanprover/lean4:v4.7.0
+          lean --version
+          lake --version
       - name: Resolve pinned Mathlib
         run: lake update
       - name: Fetch Mathlib cache
