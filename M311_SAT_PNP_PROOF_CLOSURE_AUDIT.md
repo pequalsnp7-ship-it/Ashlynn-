@@ -68,3 +68,10 @@ The Library's later reports are newer than the GitHub main-branch snapshot and m
 There are two reported external proofs (bidirectional codec and population/SEB tuning-to-solution) marked USER-REPORTED SOLVED / SOURCE NOT RETRIEVED / REPLAY PENDING. The connected tools have no NotebookLM or Gemini connector; Drive access was reported disabled-by-admin; the prior browser connection had no originating browser context. Some earlier uploaded artifacts are expired. The extant Library handoffs and reports were inspected, but they do not contain authoritative theorem source bodies for those external results. This is a source-access gap, not a judgment that the reported work is false.
 
 Mathematical blocker: the available executable includes zero-innovation / clone-only settings that stagnate, while a complete polynomial UNSAT branch and uniform polynomial bit bound are absent. A formal theorem cannot be filled in by asserting a progress premise, changing to exhaustive search, or renaming a heuristic score. Doing so would not prove the requested proposition.
+
+
+## Follow-on formalization (2026-12-07)
+
+Added `M311_No_Strict_Rank_For_Current_SEB.lean`, imported it into `M311.lean`, and registered its root in `lakefile.lean`. The theorem `no_strict_nat_rank_for_current_seb` directly composes the concrete self-loop witness with the generic strict-progress contract and proves that **no natural-valued rank can strictly decrease on every transition of the currently declared SEBTransition relation**. This is a formalized obstruction, not a solver theorem and not a claim against a different, fully specified NSIS transition.
+
+The branch files were read back and confirmed to contain the module/import/root registration. GitHub reported no push or pull_request workflow runs for the latest registration commit; therefore this newly added theorem has not yet been Lean-kernel replayed in CI. Its proof is a short direct contradiction from `Nat.lt_irrefl`, but status remains source-authored / replay-pending until a real build runs.
