@@ -1,4 +1,5 @@
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
+import M311_Progress_Rank_Contract
 
 /-!
 # SEB non-progress witness
@@ -55,6 +56,21 @@ theorem current_seb_contract_has_no_progress_guarantee :
   refine ⟨stationaryAdmissibleState, stationary_state_admissible,
     stationary_state_is_seb_self_loop, ?_⟩
   rfl
+
+
+/--
+No natural-valued rank can strictly decrease on every transition admitted
+by the current SEB relation. The stationary witness is enough to refute
+that global contract, independently of the chosen rank.
+-/
+theorem no_global_strict_progress_rank_for_current_seb :
+    ¬ ∃ rank : M311.Complexity.Progress.Rank FrequencyState,
+      M311.Complexity.Progress.StrictProgress rank SEBTransition := by
+  rintro ⟨rank, hprogress⟩
+  have hloop : SEBTransition stationaryAdmissibleState stationaryAdmissibleState :=
+    stationary_state_is_seb_self_loop
+  have hdecrease := hprogress hloop
+  exact Nat.lt_irrefl _ hdecrease
 
 end Entry11
 end Bitcoin

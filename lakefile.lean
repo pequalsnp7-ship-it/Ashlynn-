@@ -13,10 +13,14 @@ lean_lib M311_Egan_Minkowski_Foundation
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
 lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Plucker_Klein
+lean_lib M311Core
 lean_lib M311_SAT_Witness_Verifier
 lean_lib M311_SEB_NonProgress_Witness
 lean_lib M311_Progress_Rank_Contract
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
+lean_lib M311_Formula_Coupled_Population
+lean_lib M311_SAT_SEB_Coupling
+lean_lib M311_Kernel_Audit
 lean_lib M311

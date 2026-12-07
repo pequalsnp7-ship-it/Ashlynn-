@@ -41,7 +41,6 @@ theorem klein_relation_scale
     (h : KleinRelation p) :
     KleinRelation (scale c p) := by
   unfold KleinRelation scale at *
-  simp only [Int.mul_mul, Int.mul_sub, Int.mul_add]
   calc
     (c * p.p12) * (c * p.p34) -
         (c * p.p13) * (c * p.p24) +

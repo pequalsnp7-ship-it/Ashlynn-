@@ -15,11 +15,19 @@ concurrency:
 
 jobs:
   verify:
-    name: Lean 4 elaboration and kernel checking
+    name: Lean 4 elaboration, kernel checks, and Python regression
     runs-on: ubuntu-latest
     steps:
       - name: Checkout private repository
         uses: actions/checkout@v4
+
+      - name: Install Python and run Boolean codec regression
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run M-311 Python tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v
 
       - name: Install elan and pinned Lean toolchain
         run: |
@@ -35,5 +43,15 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
-        run: lake build
+      - name: Build aggregate and theorem-audit roots
+        run: lake build M311_Kernel_Audit
+
+      - name: Emit and enforce theorem-root axiom audit
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean M311_Kernel_Audit.lean 2>&1 | tee kernel-axioms.log
+          if grep -Eq 'sorryAx|admitAx' kernel-axioms.log; then
+            echo "Unapproved proof placeholder found in theorem-root audit."
+            exit 1
+          fi
