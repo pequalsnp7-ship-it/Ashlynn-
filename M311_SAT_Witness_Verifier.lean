@@ -15,7 +15,7 @@ namespace SAT
 
 /-- A literal is a variable together with its polarity. -/
 structure Literal (n : ℕ) where
-  variable : Fin n
+  varIndex : Fin n
   positive : Bool
   deriving DecidableEq, Repr
 
@@ -25,7 +25,7 @@ abbrev Assignment (n : ℕ) := Fin n → Bool
 
 /-- Boolean semantics of a signed literal. -/
 def evalLiteral {n : ℕ} (a : Assignment n) (l : Literal n) : Bool :=
-  if l.positive then a l.variable else !(a l.variable)
+  if l.positive then a l.varIndex else !(a l.variable)
 
 /-- A clause is true when at least one literal is true. -/
 def evalClause {n : ℕ} (a : Assignment n) (c : Clause n) : Bool :=
