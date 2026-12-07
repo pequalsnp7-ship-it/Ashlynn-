@@ -21,6 +21,14 @@ jobs:
       - name: Checkout private repository
         uses: actions/checkout@v4
 
+      - name: Install Python and run M-311 Boolean encoding regressions
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run M-311 Python regression tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v
+
       - name: Install elan and pinned Lean toolchain
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
