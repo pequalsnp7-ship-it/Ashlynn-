@@ -35,3 +35,36 @@ The source SEBTransition requires cycle monotonicity (a.cycle <= b.cycle), desti
 
 ## Next mathematical action
 Do not invent a rank. Either recover and formalize the user's intended actual population/IHO/SEB evolution rules and prove a source-derived progress/reachability invariant, or acknowledge that the current contract is too weak and propose a mathematically explicit strengthening for review. Any strengthening must be justified as the intended algorithm, not added merely to make a theorem true.
+
+
+## Reconciliation against later Library evidence (Run 37 / Run 41 / Run 43)
+
+The Library's later reports are newer than the GitHub main-branch snapshot and materially sharpen the status. They were inspected during this continuation:
+
+- Run 37 reproduced an assignment-frame integration (59 Python tests; 10,000 seeded CNFs) but explicitly says the assignment Plücker frame is a redundant encoding and does not itself govern transition dynamics. It reproduces a zero-innovation counterexample: CNF (x0 OR x1), population 2, seed 15, mutation_rate=0, 20 generations; initial/final members both (False,False), known satisfying assignment (True,True), outcome UNKNOWN. Thus reachability is false for the permitted parameterized zero-innovation setting. A different guaranteed-innovation policy would need to be the specified algorithm and proved.
+- Run 41 describes exact masked crossover and mutation plus forced-coordinate preservation and geometric chart crossover/shear. PRNG-to-mask refinement is still not kernel-formalized.
+- Run 43 integrates rational Cayley IHO phase update, additive graph-IHO matrix, Run41 member transition, and SEB latch at source level. Tests: 72 passed; static Lean scan no trust tokens. It explicitly leaves Lean 4.7.0 build and KernelAudit/#print axioms NOT RUN because Lean/Lake/Elan are unavailable. The SEB coordinate remains external; the actual Newton-Rotor / Information-Lagrangian recurrence is absent. Certified eigensystem/eigenspace error and causal link to guaranteed SAT progress remain open.
+- Run 30/31 evidence fixes additive incidence in Python/C++/canonical additive Lean source; older OR-incidence variant differed (weight 5 vs 10 in the double-sharing example). This is source/test alignment, not kernel proof.
+- Current source notes show M311_SEB_Progress, M311_SAT_Reachability, M311_UNSAT_Completeness, and M311_Polynomial_BitBound are acceptance targets, not established theorem roots.
+
+## Consolidated obligation ledger
+
+| Obligation | Evidence status | Closure criterion |
+|---|---|---|
+| Boolean witness verifier soundness/completeness for supplied assignment | Proven in source on repo commit; run #29 aggregate build passed | Fresh pinned Lean 4.7.0 replay of the canonical larger project remains needed for current source lineage |
+| SAT exhaustive finite decision | Exact and sound/complete, but 2^n candidate universe | Not a polynomial solver; cannot be used as final complexity proof |
+| Local assignment-frame codec | Run 37 source + Python reproduction; roundtrip frames preserve explicit assignment | Prove actual authoritative bidirectional CNF↔M311 codec and connect it to active transition; user-reported separate proof source absent |
+| Actual population transition | Partially integrated Run41/43 source; PRNG masks not formal refinement; CNF dynamics missing Information-Lagrangian and derived rotor coordinate | One authoritative, executable, deterministic transition and refinement theorem |
+| SEB reachability/progress | Conditional local theorem; zero-innovation counterexample; current simplified SEB self-loop | Specify guaranteed innovation and derive non-stagnation/coverage without circular assumptions |
+| Spectral layer | additive operator source alignment and finite tests; eigenvalue tie-break reported; eigenvectors/eigenspaces discarded in Run16 ranking | Certified numerical/eigenspace bounds plus formal causal selection/reachability theorem |
+| SAT universal witness reachability | OPEN; counterexample under zero innovation | For all SAT instances, theorem reaches independently verified witness under fixed permitted algorithm |
+| UNSAT complete decision | Unit-propagation certificates and supplied-resolution DAG replay are sound subroutes; exhaustive fallback exponential; UNKNOWN allowed | Complete total UNSAT method with independently replayable proof and uniform polynomial generation bound |
+| Worst-case bit complexity | OPEN; assumptions/conditional budgets only | Derived uniform polynomial bound includes population, generations, precision, arithmetic, eigensolver, parser, verifier, certificates and memory |
+| Fresh canonical Lean replay | Not run in Run26/Run43; Lean/Lake/Elan unavailable; manifest absent in recovered package | Pinned Lean 4.7.0/Mathlib 4.7.0 clean build, audit root and full #print axioms outputs |
+| P=NP | NOT PROVEN | Complete deterministic uniform polynomial SAT decision including SAT and UNSAT branches, bit complexity, refinement, and kernel proof |
+
+## Why this cannot be declared complete from available artifacts
+
+There are two reported external proofs (bidirectional codec and population/SEB tuning-to-solution) marked USER-REPORTED SOLVED / SOURCE NOT RETRIEVED / REPLAY PENDING. The connected tools have no NotebookLM or Gemini connector; Drive access was reported disabled-by-admin; the prior browser connection had no originating browser context. Some earlier uploaded artifacts are expired. The extant Library handoffs and reports were inspected, but they do not contain authoritative theorem source bodies for those external results. This is a source-access gap, not a judgment that the reported work is false.
+
+Mathematical blocker: the available executable includes zero-innovation / clone-only settings that stagnate, while a complete polynomial UNSAT branch and uniform polynomial bit bound are absent. A formal theorem cannot be filled in by asserting a progress premise, changing to exhaustive search, or renaming a heuristic score. Doing so would not prove the requested proposition.
