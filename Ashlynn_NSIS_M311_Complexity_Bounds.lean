@@ -8,7 +8,7 @@ pretend that the actual M-311 transition already satisfies the hypotheses.
 The concrete SEB/IHO/Pluecker/spectral/Newton-Rotor implementation must
 instantiate the cost functions and prove the three uniform bounds below.
 
-The bit-depth term is log2(V+1)+1, not a hard-coded 53-bit constant.
+Here V is the complete encoded input length in bits. The bit-depth term is log2(V+1)+1, not a hard-coded 53-bit constant.
 Consequently this theorem does not silently assume that binary64 precision
 suffices for arbitrarily large inputs.
 -/
@@ -32,6 +32,7 @@ structure StepLayerBitCosts where
   mutationRecombination : ℕ
   diversityResamplingPruning : ℕ
   newtonRotor : ℕ
+  independentVerification : ℕ
   deriving DecidableEq, Repr
 
 /-- Sum of every named per-step cost; no layer is omitted from the total. -/
@@ -43,26 +44,25 @@ def StepLayerBitCosts.total (c : StepLayerBitCosts) : ℕ :=
   c.spectralEigenspace +
   c.mutationRecombination +
   c.diversityResamplingPruning +
-  c.newtonRotor
+  c.newtonRotor +
+  c.independentVerification
 
 /-- One-time and terminal costs are accounted separately from iteration. -/
 structure FixedLayerBitCosts where
   inputParsing : ℕ
   booleanCodec : ℕ
-  candidateDecoding : ℕ
-  independentVerification : ℕ
+  finalCandidateDecoding : ℕ
   deriving DecidableEq, Repr
 
 /-- Total fixed cost, including parsing, codec, decoding, and verification. -/
 def FixedLayerBitCosts.total (c : FixedLayerBitCosts) : ℕ :=
-  c.inputParsing + c.booleanCodec +
-  c.candidateDecoding + c.independentVerification
+  c.inputParsing + c.booleanCodec + c.finalCandidateDecoding
 
 /--
 A uniform cost model for an input of V encoded bits/variables.
 
-* fixedCost accounts for parsing, Boolean codec, final decoding, and the
-  independent verifier;
+* fixedCost accounts for parsing, Boolean codec, and final candidate decoding;
+* per-step costs include all repeated independent-verifier invocations;
 * stepCount counts actual composed population transitions;
 * stepCosts accounts for all eight named M-311 per-step subsystems;
 * the three inequalities are explicit obligations for the concrete system.
