@@ -54,17 +54,17 @@ structure FixedLayerBitCosts where
   finalCandidateDecoding : ℕ
   deriving DecidableEq, Repr
 
-/-- Total fixed cost, including parsing, codec, decoding, and verification. -/
+/-- Total fixed cost, including parsing, codec, and final candidate decoding. -/
 def FixedLayerBitCosts.total (c : FixedLayerBitCosts) : ℕ :=
   c.inputParsing + c.booleanCodec + c.finalCandidateDecoding
 
 /--
-A uniform cost model for an input of V encoded bits/variables.
+A uniform cost model for an input of V encoded bits.
 
 * fixedCost accounts for parsing, Boolean codec, and final candidate decoding;
 * per-step costs include all repeated independent-verifier invocations;
 * stepCount counts actual composed population transitions;
-* stepCosts accounts for all eight named M-311 per-step subsystems;
+* stepCosts accounts for all nine named M-311 per-step subsystems;
 * the three inequalities are explicit obligations for the concrete system.
 -/
 structure UniformCostModel where
