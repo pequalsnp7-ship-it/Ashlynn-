@@ -16,6 +16,7 @@ lean_lib M311_Plucker_Klein
 lean_lib M311_SAT_Witness_Verifier
 lean_lib M311_SEB_NonProgress_Witness
 lean_lib M311_Progress_Rank_Contract
+lean_lib M311_No_Strict_Rank_For_Current_SEB
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
