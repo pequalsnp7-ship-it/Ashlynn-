@@ -28,3 +28,7 @@ The output is retained as a workflow artifact.
 
 #print axioms M311.Complexity.Progress.rank_relation_wellFounded
 #print axioms M311.Complexity.Progress.descending_nat_chain_bound
+#print axioms M311Core.BooleanStateEncoding.decode_encode
+#print axioms M311Core.BooleanStateEncoding.encode_injective
+#print axioms M311Core.BooleanStateEncoding.nonceSalt_round_trip
+#print axioms M311Core.BooleanStateEncoding.coordinate_encode
