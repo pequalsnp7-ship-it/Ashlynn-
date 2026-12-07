@@ -133,7 +133,7 @@ theorem population_step_wellFounded {n : ℕ} {f : CNF n} :
     WellFounded (fun next current : PopulationState f =>
       PopulationStep current next) := by
   exact InvImage.wf
-    (fun s : PopulationState f => s.remaining.card) Nat.lt_wf
+    (fun s : PopulationState f => s.remaining.card) Nat.lt_wfRel.wf
 
 /-- The initial live population is the full assignment universe. -/
 theorem initial_population_is_univ {n : ℕ} (f : CNF n) :
