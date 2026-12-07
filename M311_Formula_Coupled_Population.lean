@@ -132,8 +132,14 @@ theorem population_step_excludes_stationary {n : ℕ} {f : CNF n}
 theorem population_step_wellFounded {n : ℕ} {f : CNF n} :
     WellFounded (fun next current : PopulationState f =>
       PopulationStep current next) := by
-  exact InvImage.wf
-    (fun s : PopulationState f => s.remaining.card) Nat.lt_wfRel.wf
+  apply Subrelation.wf
+    (r := fun next current : PopulationState f =>
+      next.remaining.card < current.remaining.card)
+  · intro next current hstep
+    have hcard := population_card_decreases hstep
+    omega
+  · exact InvImage.wf
+      (fun s : PopulationState f => s.remaining.card) Nat.lt_wfRel.wf
 
 /-- The initial live population is the full assignment universe. -/
 theorem initial_population_is_univ {n : ℕ} (f : CNF n) :
