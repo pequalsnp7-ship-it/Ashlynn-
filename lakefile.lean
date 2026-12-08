@@ -26,3 +26,7 @@ lean_lib M311_Formula_Coupled_Population
 lean_lib M311_SAT_SEB_Coupling
 lean_lib M311_SEB_Coupled_WellFounded
 lean_lib M311
+
+lean_lib M311_SAT_Scalable_Register
+lean_lib M311_SAT_Register_Bridge
+lean_lib M311_Fixed_Register_Capacity
