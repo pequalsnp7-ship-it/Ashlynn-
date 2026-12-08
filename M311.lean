@@ -13,3 +13,7 @@ import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 import M311_No_Strict_Rank_For_Current_SEB
 import M311_SEB_Coupled_WellFounded
+
+import M311_SAT_Scalable_Register
+import M311_SAT_Register_Bridge
+import M311_Fixed_Register_Capacity
