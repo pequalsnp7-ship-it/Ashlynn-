@@ -56,3 +56,8 @@ The output is retained as a workflow artifact.
 #print axioms M311.Geometry.IHO.operatorEntryReal_symmetric
 #print axioms M311.Geometry.IHO.operatorEntryReal_nonnegative
 #print axioms M311.Geometry.wedge_coordinates_satisfy_klein
+
+#print axioms M311.Geometry.Resonance.resonantOperatorEntry_symmetric
+#print axioms M311.Geometry.Resonance.resonantOperatorEntry_nonnegative
+#print axioms M311.Geometry.Resonance.transition_preserves_admissibility
+#print axioms M311.Geometry.Resonance.transition_preserves_positive_multiplier
