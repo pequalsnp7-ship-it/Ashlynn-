@@ -1,0 +1,62 @@
+{
+  "schema": "ashlynn-nsis-m311-verification-report/v1",
+  "project": "Ashlynn NSIS / M-311",
+  "source_preservation": {
+    "existing_root_project_toolchain": "leanprover/lean4:v4.19.0",
+    "existing_mathlib_tag": "v4.19.0",
+    "existing_M311_sources_modified": false,
+    "sha256_project_isolated": true,
+    "sha256_toolchain": "leanprover/lean4:v4.33.1",
+    "sha256_dependency": {
+      "repository": "https://github.com/pure-algebra/lean4-hash",
+      "commit": "ab7eda433f0390fde7aa240189761540c9744c79",
+      "theorem": "Hash.Sha256.sha256_spec",
+      "claimed_upstream_scope": "Executable SHA-256 refines the byte-list/FIPS specification for every ByteArray input",
+      "not_claimed": [
+        "SHA-256 preimage resistance proof",
+        "SHA-256d Bitcoin header proof",
+        "nonce discovery acceleration",
+        "M-311-to-SHA candidate refinement"
+      ]
+    }
+  },
+  "proof_status": {
+    "existing_M311_project": "SOURCE PRESENT; fresh Lean kernel replay not established by this artifact",
+    "upstream_SHA256": "PINNED DEPENDENCY; must be built in CI before marked verified",
+    "sha256d_80_byte_header": "OPEN",
+    "bitcoin_byte_order_and_target_comparison": "OPEN",
+    "M311_candidate_transition_refinement": "OPEN",
+    "target_independence_protocol": "OPEN",
+    "P_equals_NP": "NOT CLAIMED"
+  },
+  "benchmark": {
+    "status": "NOT_RUN",
+    "required_comparison": "M-311 harmonic population ordering versus sequential nonce-order control",
+    "controls": [
+      "same hardware",
+      "same SHA256d implementation",
+      "same number of SHA256d evaluations",
+      "same job/header/target",
+      "same runtime budget"
+    ],
+    "measurements": [
+      "candidate-generation time",
+      "SHA256d evaluations",
+      "measured hashes per second",
+      "valid share count",
+      "pool acceptance response",
+      "energy if available"
+    ],
+    "acceptance_rule": "Do not claim increased valid-hash probability or mining advantage without preregistered repeated trials and independent share verification."
+  },
+  "release_gate": {
+    "required_commands": [
+      "cd crypto/sha256-verified && lake update",
+      "cd crypto/sha256-verified && lake build",
+      "lake build M311 M311_Axiom_Audit"
+    ],
+    "kernel_replay": "PENDING",
+    "benchmark_replay": "PENDING",
+    "external_share_receipt": "PENDING"
+  }
+}
