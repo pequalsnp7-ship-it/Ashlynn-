@@ -32,3 +32,12 @@ The output is retained as a workflow artifact.
 #print axioms M311Core.BooleanStateEncoding.encode_injective
 #print axioms M311Core.BooleanStateEncoding.nonceSalt_round_trip
 #print axioms M311Core.BooleanStateEncoding.coordinate_encode
+
+#print axioms M311.Complexity.SAT.Scalable.decode_encode_assignment
+#print axioms M311.Complexity.SAT.Scalable.encodeAssignment_injective
+#print axioms M311.Complexity.SAT.RegisterBridge.registerSAT_iff_IsSAT
+#print axioms M311.Complexity.SAT.RegisterBridge.registerUNSAT_iff_not_IsSAT
+#print axioms M311.Complexity.Capacity.no_injective_fixed_register_encoding
+#print axioms M311.Complexity.SAT.coupledPopulationRank_strictly_decreases
+#print axioms M311.Complexity.SAT.seb_coupled_step_wellFounded
+#print axioms M311.Complexity.SAT.no_infinite_seb_coupled_run
