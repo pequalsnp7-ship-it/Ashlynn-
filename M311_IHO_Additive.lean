@@ -128,10 +128,12 @@ theorem operatorEntry_symmetric {n : Nat} (charts : Fin n → FactorChart)
 theorem operatorEntryReal_symmetric {n : Nat} (charts : Fin n → FactorChart)
     (i j : Fin n) :
     operatorEntryReal charts i j = operatorEntryReal charts j i := by
+  change ((operatorEntry charts i j : ℝ) = (operatorEntry charts j i : ℝ))
   exact_mod_cast operatorEntry_symmetric charts i j
 
 theorem operatorEntryReal_nonnegative {n : Nat} (charts : Fin n → FactorChart)
     (i j : Fin n) : 0 ≤ operatorEntryReal charts i j := by
+  change (0 : ℝ) ≤ (operatorEntry charts i j : ℝ)
   exact_mod_cast operatorEntry_nonnegative charts i j
 
 theorem every_chart_is_klein_valid {n : Nat} (charts : Fin n → FactorChart)
