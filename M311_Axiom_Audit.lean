@@ -41,3 +41,7 @@ The output is retained as a workflow artifact.
 #print axioms M311.Complexity.SAT.coupledPopulationRank_strictly_decreases
 #print axioms M311.Complexity.SAT.seb_coupled_step_wellFounded
 #print axioms M311.Complexity.SAT.no_infinite_seb_coupled_run
+
+#print axioms M311.Spectral.quadraticForm_eq_eigenvalue_mul_normSq
+#print axioms M311.Spectral.eigenvalue_mem_interval_of_quadratic_bounds
+#print axioms M311.Spectral.certificate_sound
