@@ -17,3 +17,4 @@ import M311_SEB_Coupled_WellFounded
 import M311_SAT_Scalable_Register
 import M311_SAT_Register_Bridge
 import M311_Fixed_Register_Capacity
+import M311_Spectral_Eigenvalue_Bridge
