@@ -17,7 +17,7 @@ namespace Complexity
 namespace SAT
 
 /-- The live verified-candidate population size is the product-system rank. -/
-def coupledPopulationRank {n : ℕ} {f : CNF n}
+noncomputable def coupledPopulationRank {n : ℕ} {f : CNF n}
     (s : SEBCoupledState f) : ℕ :=
   s.population.remaining.card
 
