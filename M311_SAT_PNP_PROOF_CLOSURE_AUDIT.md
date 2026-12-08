@@ -75,3 +75,12 @@ Mathematical blocker: the available executable includes zero-innovation / clone-
 Added `M311_No_Strict_Rank_For_Current_SEB.lean`, imported it into `M311.lean`, and registered its root in `lakefile.lean`. The theorem `no_strict_nat_rank_for_current_seb` directly composes the concrete self-loop witness with the generic strict-progress contract and proves that **no natural-valued rank can strictly decrease on every transition of the currently declared SEBTransition relation**. This is a formalized obstruction, not a solver theorem and not a claim against a different, fully specified NSIS transition.
 
 The branch files were read back and confirmed to contain the module/import/root registration. GitHub reported no push or pull_request workflow runs for the latest registration commit; therefore this newly added theorem has not yet been Lean-kernel replayed in CI. Its proof is a short direct contradiction from `Nat.lt_irrefl`, but status remains source-authored / replay-pending until a real build runs.
+
+
+## Correction: controller-only rank versus coupled-system rank (2026-12-07)
+
+The stationary SEB self-loop must be scoped correctly. It proves that no rank can strictly decrease on every transition of the **controller-only** relation `SEBTransition`. It does NOT prove that the **product SAT-population × SEB system** lacks progress. The product transition also requires `PopulationStep`, and `seb_coupled_population_progress` proves that every such product step strictly decreases the finite live-population cardinality. Therefore the correct product rank is `s.population.remaining.card`, even while the SEB controller coordinate is stationary.
+
+Added `M311_SEB_Coupled_WellFounded.lean` with `coupledPopulationRank_strictly_decreases` and `seb_coupled_step_wellFounded`; registered it in `M311.lean` and `lakefile.lean`. This closes well-foundedness for the currently specified finite product transition at the source level. It does NOT close polynomial complexity: the finite candidate population can still be exponential (2^n), and this transition does not establish the intended IHO/Information-Lagrangian/Newton-Rotor generation mechanism or polynomial UNSAT certificate production.
+
+The new source has been committed to the audit branch, but no GitHub Actions run was created for the push commit, and no local Lean/Lake executable is available in the execution environment. Accordingly this new theorem is SOURCE-AUTHORED / KERNEL-REPLAY-PENDING, not yet labelled kernel-verified.
