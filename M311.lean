@@ -19,3 +19,4 @@ import M311_SAT_Register_Bridge
 import M311_Fixed_Register_Capacity
 import M311_Spectral_Eigenvalue_Bridge
 import M311_IHO_Additive
+import M311_Plucker_IHO_Frequency
