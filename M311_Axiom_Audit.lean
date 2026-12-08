@@ -45,3 +45,13 @@ The output is retained as a workflow artifact.
 #print axioms M311.Spectral.quadraticForm_eq_eigenvalue_mul_normSq
 #print axioms M311.Spectral.eigenvalue_mem_interval_of_quadratic_bounds
 #print axioms M311.Spectral.certificate_sound
+
+#print axioms M311.Geometry.IHO.incidenceMultiplicity_symmetric
+#print axioms M311.Geometry.IHO.incidenceMultiplicity_bounds
+#print axioms M311.Geometry.IHO.pluckerDot_symmetric
+#print axioms M311.Geometry.IHO.ihoWeight_symmetric
+#print axioms M311.Geometry.IHO.ihoWeight_nonnegative
+#print axioms M311.Geometry.IHO.operatorEntry_symmetric
+#print axioms M311.Geometry.IHO.operatorEntry_nonnegative
+#print axioms M311.Geometry.IHO.operatorEntryReal_symmetric
+#print axioms M311.Geometry.IHO.operatorEntryReal_nonnegative
