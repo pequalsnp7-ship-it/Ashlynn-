@@ -58,6 +58,14 @@ jobs:
             exit 1
           fi
 
+      - name: Kernel-check M-311 prime modulus certificate
+        run: |
+          elan toolchain install leanprover/lean4:v4.33.0
+          cd crypto/pstar-primality
+          lake update
+          lake exe cache get
+          lake build M311PStarPrimality
+
       - name: Build pinned SHA-256 verification package
         run: |
           cd crypto/sha256-verified
