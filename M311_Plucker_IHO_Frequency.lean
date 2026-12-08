@@ -7,8 +7,9 @@ import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 
 A single state carries concrete Gr(2,4) factor charts and the Channel-37
 frequency/SEB controller. The IHO operator is modulated by the exact rational
-frequency multiplier. Each chart stores its Klein proof, so admissibility is
-part of the state rather than an external annotation.
+frequency multiplier, coerced into the real-valued operator domain. Each chart
+stores its Klein proof, so admissibility is part of the state rather than an
+external annotation.
 
 This module proves algebraic coupling, symmetry, nonnegativity, and
 preservation of the Plucker and frequency admissibility invariants. It does
@@ -32,11 +33,10 @@ def StateAdmissible {n : Nat} (s : PluckerIHOFrequencyState n) : Prop :=
   EntryAdmissible s.frequency ∧
     ∀ i : Fin n, KleinRelation (s.charts i).coordinates
 
-/-- Exact frequency-modulated additive IHO matrix entry. -/
+/-- Exact frequency-modulated additive IHO matrix entry in the real domain. -/
 def resonantOperatorEntry {n : Nat}
-    (s : PluckerIHOFrequencyState n) (i j : Fin n) : ℚ :=
-  s.frequency.multiplier *
-    (operatorEntryReal s.charts i j : ℚ)
+    (s : PluckerIHOFrequencyState n) (i j : Fin n) : ℝ :=
+  s.frequency.multiplier * operatorEntryReal s.charts i j
 
 /-- The frequency multiplier is strictly positive in either SEB mode. -/
 theorem modeMultiplier_positive (m : FrequencyMode) :
@@ -56,8 +56,8 @@ theorem resonantOperatorEntry_nonnegative {n : Nat}
     (hfreq : 0 < s.frequency.multiplier) :
     0 ≤ resonantOperatorEntry s i j := by
   unfold resonantOperatorEntry
-  exact mul_nonneg (le_of_lt hfreq)
-    (by exact_mod_cast operatorEntryReal_nonnegative s.charts i j)
+  exact mul_nonneg (le_of_lt (by exact_mod_cast hfreq))
+    (operatorEntryReal_nonnegative s.charts i j)
 
 /-- A valid coupled state has a Klein-valid chart at every population index. -/
 theorem state_chart_klein {n : Nat}
