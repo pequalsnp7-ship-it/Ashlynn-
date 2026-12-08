@@ -55,3 +55,4 @@ The output is retained as a workflow artifact.
 #print axioms M311.Geometry.IHO.operatorEntry_nonnegative
 #print axioms M311.Geometry.IHO.operatorEntryReal_symmetric
 #print axioms M311.Geometry.IHO.operatorEntryReal_nonnegative
+#print axioms M311.Geometry.wedge_coordinates_satisfy_klein
