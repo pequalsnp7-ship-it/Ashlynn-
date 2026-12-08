@@ -58,6 +58,12 @@ jobs:
             exit 1
           fi
 
+      - name: Build pinned SHA-256 verification package
+        run: |
+          cd crypto/sha256-verified
+          lake update
+          lake build
+
       - name: Retain kernel and axiom-audit logs
         if: always()
         uses: actions/upload-artifact@v4
