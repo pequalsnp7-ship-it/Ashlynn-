@@ -61,6 +61,8 @@ theorem basis12_on_klein :
 end Geometry
 end M311
 
+namespace M311
+namespace Geometry
 
 /-- A vector in the four-dimensional integer coordinate space. -/
 structure Vector4 where
@@ -94,3 +96,6 @@ theorem wedge_coordinates_are_minors (u v : Vector4) :
     (wedgeCoordinates u v).p24 = u.x2 * v.x4 - u.x4 * v.x2 ∧
     (wedgeCoordinates u v).p34 = u.x3 * v.x4 - u.x4 * v.x3 := by
   simp [wedgeCoordinates]
+
+end Geometry
+end M311
