@@ -32,3 +32,5 @@ lean_lib M311_SAT_Register_Bridge
 lean_lib M311_Fixed_Register_Capacity
 
 lean_lib M311_Spectral_Eigenvalue_Bridge
+
+lean_lib M311_IHO_Additive
