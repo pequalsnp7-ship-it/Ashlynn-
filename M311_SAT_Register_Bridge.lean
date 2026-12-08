@@ -86,8 +86,9 @@ theorem register_domain_is_finite (n : ℕ) :
 
 
 /-- A total finite decision procedure over the complete M-311 bank domain. -/
-def registerBankDecision {n : ℕ} (f : CNF n) : Bool :=
-  decide (RegisterSAT f)
+noncomputable def registerBankDecision {n : ℕ} (f : CNF n) : Bool := by
+  classical
+  exact decide (RegisterSAT f)
 
 /-- The register-native exhaustive procedure is sound and complete for SAT. -/
 theorem registerBankDecision_correct {n : ℕ} (f : CNF n) :
