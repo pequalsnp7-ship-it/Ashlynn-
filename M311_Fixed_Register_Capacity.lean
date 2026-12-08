@@ -50,10 +50,9 @@ A single fixed M-311 register cannot losslessly encode all 312-bit
 Boolean assignments: there are 2^312 assignments but only pStar codes.
 -/
 theorem one_register_cannot_encode_312_bits
-    (encode : BooleanAssignments 312 → Fin pStar) :
+    (encode : BooleanAssignments 312 → FixedRegisterCode 1) :
     ¬ Function.Injective encode := by
-  apply no_injective_fixed_register_encoding 312 1
-  · norm_num [pStar]
+  exact no_injective_fixed_register_encoding 312 1 (by norm_num [pStar]) encode
 
 end Capacity
 end Complexity
