@@ -24,4 +24,5 @@ lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
 lean_lib M311_Formula_Coupled_Population
 lean_lib M311_SAT_SEB_Coupling
+lean_lib M311_SEB_Coupled_WellFounded
 lean_lib M311
