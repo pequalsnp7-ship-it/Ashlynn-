@@ -27,51 +27,51 @@ def quadraticForm {n : Nat} (Q : Fin n → Fin n → ℝ)
     (v : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, v i * matVec Q v i
 
-/-- An exact eigenpair identifies the quadratic form with λ times norm squared. -/
+/-- An exact eigenpair identifies the quadratic form with lam times norm squared. -/
 theorem quadraticForm_eq_eigenvalue_mul_normSq
-    {n : Nat} (Q : Fin n → Fin n → ℝ) (v : Fin n → ℝ) (λ : ℝ)
-    (hEigen : ∀ i : Fin n, matVec Q v i = λ * v i) :
-    quadraticForm Q v = λ * normSq v := by
+    {n : Nat} (Q : Fin n → Fin n → ℝ) (v : Fin n → ℝ) (lam : ℝ)
+    (hEigen : ∀ i : Fin n, matVec Q v i = lam * v i) :
+    quadraticForm Q v = lam * normSq v := by
   unfold quadraticForm normSq
   calc
     (∑ i : Fin n, v i * matVec Q v i) =
-        ∑ i : Fin n, λ * (v i * v i) := by
+        ∑ i : Fin n, lam * (v i * v i) := by
       apply Finset.sum_congr rfl
       intro i hi
       rw [hEigen i]
       ring
-    _ = λ * ∑ i : Fin n, v i * v i := by
+    _ = lam * ∑ i : Fin n, v i * v i := by
       rw [Finset.mul_sum]
 
 /-- Exact eigenvalue interval consequence of quadratic-form bounds. -/
 theorem eigenvalue_mem_interval_of_quadratic_bounds
     {n : Nat} (Q : Fin n → Fin n → ℝ) (v : Fin n → ℝ)
-    (λ Δ : ℝ)
-    (hEigen : ∀ i : Fin n, matVec Q v i = λ * v i)
+    (lam Δ : ℝ)
+    (hEigen : ∀ i : Fin n, matVec Q v i = lam * v i)
     (hNorm : 0 < normSq v)
     (hLower : 0 ≤ quadraticForm Q v)
     (hUpper : quadraticForm Q v ≤ (2 * Δ) * normSq v) :
-    0 ≤ λ ∧ λ ≤ 2 * Δ := by
-  have hIdentity := quadraticForm_eq_eigenvalue_mul_normSq Q v λ hEigen
+    0 ≤ lam ∧ lam ≤ 2 * Δ := by
+  have hIdentity := quadraticForm_eq_eigenvalue_mul_normSq Q v lam hEigen
   rw [hIdentity] at hLower hUpper
   constructor <;> nlinarith
 
 /-- Proof-carrying exact interval certificate for one eigenpair. -/
 structure EigenvalueIntervalCertificate
     {n : Nat} (Q : Fin n → Fin n → ℝ) (v : Fin n → ℝ)
-    (λ Δ : ℝ) : Prop where
-  eigen : ∀ i : Fin n, matVec Q v i = λ * v i
+    (lam Δ : ℝ) : Prop where
+  eigen : ∀ i : Fin n, matVec Q v i = lam * v i
   nonzero : 0 < normSq v
   lower : 0 ≤ quadraticForm Q v
   upper : quadraticForm Q v ≤ (2 * Δ) * normSq v
 
 theorem certificate_sound
     {n : Nat} (Q : Fin n → Fin n → ℝ) (v : Fin n → ℝ)
-    (λ Δ : ℝ)
-    (h : EigenvalueIntervalCertificate Q v λ Δ) :
-    0 ≤ λ ∧ λ ≤ 2 * Δ :=
+    (lam Δ : ℝ)
+    (h : EigenvalueIntervalCertificate Q v lam Δ) :
+    0 ≤ lam ∧ lam ≤ 2 * Δ :=
   eigenvalue_mem_interval_of_quadratic_bounds
-    Q v λ Δ h.eigen h.nonzero h.lower h.upper
+    Q v lam Δ h.eigen h.nonzero h.lower h.upper
 
 end Spectral
 end M311
