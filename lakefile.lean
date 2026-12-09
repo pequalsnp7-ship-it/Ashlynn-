@@ -27,4 +27,5 @@ lean_lib M311_Bitcoin_Boolean_State
 lean_lib M311_Bitcoin_Scalable_Population
 lean_lib M311_Bitcoin_TargetBlind_Scheduler
 lean_lib M311_Bitcoin_Structured_Header
+lean_lib M311_Bitcoin_Header_Serialization
 lean_lib M311
