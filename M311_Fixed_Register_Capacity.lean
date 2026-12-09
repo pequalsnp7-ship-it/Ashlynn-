@@ -59,6 +59,7 @@ theorem one_register_cannot_encode_312_bits
     omega
   let encode' : BooleanAssignments 312 → FixedRegisterCode 1 :=
     fun a _ => encode a
+  intro hinj
   have hinj' : Function.Injective encode' := by
     intro a b hab
     apply hinj
