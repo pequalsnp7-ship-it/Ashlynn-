@@ -35,3 +35,8 @@ must be reported explicitly; this is not a claim of axiom-freedom.
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_klein
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_witness
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_cycle_progress
+
+#print axioms M311.Bitcoin.Entry11.seb_crossing_point_engages
+#print axioms M311.Bitcoin.Entry11.seb_release_equality_holds
+#print axioms M311.Bitcoin.Entry11.seb_release_below_boundary
+#print axioms M311.Bitcoin.Entry11.seb_hysteresis_band_holds
