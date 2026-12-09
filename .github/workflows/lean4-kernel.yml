@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, nsis-composed-progress-kernel]
   pull_request:
   workflow_dispatch:
 
@@ -36,4 +36,19 @@ jobs:
         run: lake exe cache get
 
       - name: Build imported M-311 modules and run kernel checks
-        run: lake build
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            lake build
+            lake build M311
+            lake env lean M311.lean
+          } 2>&1 | tee m311-lean-build.log
+
+      - name: Upload complete Lean diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-lean-build-log
+          path: m311-lean-build.log
+          if-no-files-found: warn
