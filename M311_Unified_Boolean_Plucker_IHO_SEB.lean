@@ -82,8 +82,8 @@ specified by the rational Channel 37 controller. -/
 theorem step_frequency_is_SEBTransition (s : State)
     (h : FrequencyIHOCodeAdmissible s.frequency) :
     SEBTransition (decodeFrequencyIHO s.frequency)
-      (decodeFrequencyIHO (step (n := 8) (f := []) s).frequency) := by
-  simpa [step] using decode_integerSEBStep_is_SEBTransition s.frequency h
+      (decodeFrequencyIHO (integerSEBStep s.frequency)) := by
+  exact decode_integerSEBStep_is_SEBTransition s.frequency h
 
 /-- The coupled population's frequency cycle advances strictly. -/
 theorem step_cycle_advances (f : CNF 8) (s : State) :
