@@ -198,6 +198,19 @@ theorem verifierSelection_progress_and_preservation {n : ℕ} (f : CNF n)
   exact ⟨verifierSelection_strict_rank_of_rejected f s nextFreq hRejected,
     (verifierSelection_sat_iff f s nextFreq).mpr hHasSat⟩
 
+
+/-- Once verifier selection has run, repeating the same selection cannot
+change the candidate set. Thus this transition alone has no iterative
+candidate-generation mechanism: after one pass it reaches a population
+fixed point, while the controller state may continue changing separately. -/
+theorem verifierSelection_candidate_idempotent {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n)
+    (nextFreq : M311.Bitcoin.Entry11.FrequencyState) :
+    (verifierSelection f (verifierSelection f s nextFreq) nextFreq).candidates =
+      (verifierSelection f s nextFreq).candidates := by
+  ext a
+  simp [verifierSelection]
+
 end SAT
 end Complexity
 end M311
