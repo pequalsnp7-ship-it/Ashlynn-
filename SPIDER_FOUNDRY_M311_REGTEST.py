@@ -199,38 +199,42 @@ def build_block(template, payout_script, nonce, scheduler):
     tx_count = 1 + len(tx_data)
 
     nonce_cursor = nonce
-    hashes = 0
-    hash_started = time.perf_counter()
-    bool_started = time.perf_counter()
+    total_hashes = 0
+    window_hashes = 0
     bool_ops = 0
+    bool_elapsed = 0.0
+    hash_elapsed = 0.0
     while nonce_cursor < NONCE_LIMIT:
         start, end = scheduler.next_batch(nonce_cursor, NONCE_LIMIT - nonce_cursor)
         for n in range(start, end):
             header = (struct.pack("<I", version) + prev + root +
                       struct.pack("<I", block_time) + bits_le +
                       struct.pack("<I", n))
+            t0 = time.perf_counter()
             ones, transitions = boolean_state_metrics(header)
+            bool_elapsed += time.perf_counter() - t0
             bool_ops += 640 + 639
+            t1 = time.perf_counter()
             digest = sha256d(header)
-            hashes += 1
+            hash_elapsed += time.perf_counter() - t1
+            total_hashes += 1
+            window_hashes += 1
             if int.from_bytes(digest, "little") <= target:
                 block = (header + varint(tx_count) + coinbase +
                          b"".join(tx_data))
-                scheduler.observe(time.perf_counter() - bool_started,
-                                  bool_ops, time.perf_counter() - hash_started,
-                                  hashes)
-                return block, n, hashes, ones, transitions
+                scheduler.observe(bool_elapsed, bool_ops, hash_elapsed,
+                                  window_hashes)
+                return block, n, total_hashes, ones, transitions
         nonce_cursor = end
         # Periodic feedback update: same consensus work, new batch cadence.
-        if hashes >= 4096 and hashes % 4096 < scheduler.batch_size:
-            scheduler.observe(time.perf_counter() - bool_started,
-                              bool_ops, time.perf_counter() - hash_started,
-                              hashes)
-            bool_started = time.perf_counter()
-            hash_started = bool_started
+        if window_hashes >= 4096:
+            scheduler.observe(bool_elapsed, bool_ops, hash_elapsed,
+                              window_hashes)
+            window_hashes = 0
             bool_ops = 0
-            hashes = 0
-    return None, None, hashes, None, None
+            bool_elapsed = 0.0
+            hash_elapsed = 0.0
+    return None, None, total_hashes, None, None
 
 
 def main():
