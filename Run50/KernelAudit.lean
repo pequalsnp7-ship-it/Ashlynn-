@@ -1,0 +1,8 @@
+import Ashlynn_NSIS_M311_Darwinistic_Ranking
+
+#print axioms AshlynnNSIS.M311DarwinisticRanking.alignment_advantage_is_survival_dominance
+#print axioms AshlynnNSIS.M311DarwinisticRanking.separation_advantage_is_survival_dominance
+#print axioms AshlynnNSIS.M311DarwinisticRanking.clause_advantage_is_survival_dominance
+#print axioms AshlynnNSIS.M311DarwinisticRanking.energy_advantage_is_survival_dominance
+#print axioms AshlynnNSIS.M311DarwinisticRanking.spectral_clause_tradeoff_is_nondominated
+#print axioms AshlynnNSIS.M311DarwinisticRanking.dominates_irrefl

@@ -1,0 +1,46 @@
+name: Run50 Lean 4.7.0 kernel replay
+on:
+  push:
+    branches: [nsis-composed-progress-kernel]
+    paths:
+      - 'Run50/**'
+      - '.github/workflows/run50-kernel.yml'
+  pull_request:
+    paths:
+      - 'Run50/**'
+      - '.github/workflows/run50-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Run50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Elan and exact Lean 4.7.0 toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install leanprover/lean4:v4.7.0
+          lean --version
+          lake --version
+      - name: Resolve pinned Mathlib
+        run: lake update
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build explicit Lean roots
+        run: lake build AshlynnNSIS
+      - name: Kernel axiom audit and reject sorryAx
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean --trust=0 KernelAudit.lean 2>&1 | tee kernel-audit-output.txt
+          if grep -q 'sorryAx' kernel-audit-output.txt; then
+            echo 'FAIL: theorem audit contains sorryAx'
+            exit 30
+          fi
+          echo 'PASS: audited theorem roots contain no sorryAx dependency'

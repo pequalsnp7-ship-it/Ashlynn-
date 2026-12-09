@@ -8,7 +8,7 @@ population evolution into a termination proof. It deliberately does not
 invent a formula-derived rank or claim that the present SEB transitions
 satisfy this condition.
 
-A future concrete NSIS proof must instantiate `rank` using only
+A future concrete NSIS proof must instantiate rank using only
 problem-derived, non-target-leaking information, then prove that every
 nonterminal concrete transition strictly decreases it and that its initial
 value is polynomially bounded in the encoded input length.
@@ -30,11 +30,11 @@ def rankRelation {State : Type} (rank : Rank State) :
 theorem rank_relation_wellFounded {State : Type}
     (rank : Rank State) :
     WellFounded (rankRelation rank) := by
-  exact InvImage.wf rank Nat.lt_wf
+  exact measure_wf rank
 
 /--
 The required progress obligation: each actual nonterminal transition
-strictly decreases the same rank. Here `step current next` is the
+strictly decreases the same rank. Here step current next is the
 forward transition relation.
 -/
 def StrictProgress {State : Type}
@@ -74,9 +74,13 @@ theorem descending_nat_chain_bound :
             apply ih y
             · rfl
             · intro i hi
-              exact hdec (i + 1) (by simpa using hi)
+              have hidx : i + 1 + 1 < (B :: y :: ys).length := by
+                simp at hi ⊢
+                omega
+              exact hdec (i + 1) hidx
           have hfirst : y < B := by
-            have := hdec 0 (by simp)
+            have hidx : 0 + 1 < (B :: y :: ys).length := by simp
+            have := hdec 0 hidx
             simpa using this
           simp at htailBound ⊢
           omega
