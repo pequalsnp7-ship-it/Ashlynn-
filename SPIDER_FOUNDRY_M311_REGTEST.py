@@ -141,8 +141,9 @@ class M311FeedbackScheduler:
         self.sha_hashes_per_second = hashes / max(hash_elapsed, 1e-9)
         # Adapt scheduling granularity to measured Boolean-state throughput.
         # This is a batching policy, not a claim that SHA hashes become faster.
-        ratio = self.boolean_ops_per_second / max(self.sha_hashes_per_second, 1.0)
-        proposed = int(64 * max(1.0, min(1024.0, ratio)))
+        ratio = int(self.boolean_ops_per_second) // max(
+            1, int(self.sha_hashes_per_second))
+        proposed = 64 * max(1, min(1024, ratio))
         self.batch_size = max(64, min(65536, proposed))
         self.epoch += 1
 
