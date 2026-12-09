@@ -25,5 +25,4 @@ lean_lib M311_SAT_Scalable_Register
 lean_lib M311_SAT_Register_Bridge
 lean_lib M311_Bitcoin_Boolean_State
 lean_lib M311_Bitcoin_Scalable_Population
-lean_lib M311_Plucker_Klein
 lean_lib M311
