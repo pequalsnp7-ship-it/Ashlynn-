@@ -88,8 +88,9 @@ theorem register_domain_is_finite (n : ℕ) :
 /-- Classical finite-domain decision specification over all register banks.
 This is noncomputable here; an executable implementation must supply an
 explicit representation and enumeration of register banks. -/
-noncomputable def registerBankDecision {n : ℕ} (f : CNF n) : Bool :=
-  decide (RegisterSAT f)
+noncomputable def registerBankDecision {n : ℕ} (f : CNF n) : Bool := by
+  classical
+  exact decide (RegisterSAT f)
 
 /-- The register-domain decision specification is sound and complete for SAT. -/
 theorem registerBankDecision_correct {n : ℕ} (f : CNF n) :
