@@ -57,7 +57,13 @@ theorem one_register_cannot_encode_312_bits
     rw [pow_one, pow_succ]
     unfold pStar
     omega
-  exact no_injective_fixed_register_encoding 312 1 hcapacity encode
+  let encode' : BooleanAssignments 312 → FixedRegisterCode 1 :=
+    fun a _ => encode a
+  have hinj' : Function.Injective encode' := by
+    intro a b hab
+    apply encode
+    exact congrFun hab 0
+  exact no_injective_fixed_register_encoding 312 1 hcapacity encode' hinj'
 
 end Capacity
 end Complexity
