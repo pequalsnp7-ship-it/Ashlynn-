@@ -6,6 +6,7 @@ on:
     paths:
       - "SPIDER_FOUNDRY_M311_REGTEST.py"
       - "ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py"
+      - "M311_SHA256D_PAIRED_BENCHMARK.py"
       - "test_spider_foundry_m311_regtest.py"
       - ".github/workflows/m311-regtest-unit.yml"
   pull_request:
@@ -23,6 +24,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile miner and tests
-        run: python -m py_compile SPIDER_FOUNDRY_M311_REGTEST.py ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py test_spider_foundry_m311_regtest.py
-      - name: Run offline bridge tests
+        run: python -m py_compile SPIDER_FOUNDRY_M311_REGTEST.py ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py M311_SHA256D_PAIRED_BENCHMARK.py test_spider_foundry_m311_regtest.py
+      - name: Benchmark smoke test\n        run: python M311_SHA256D_PAIRED_BENCHMARK.py --trials 2 --hashes 2000 --workers 2 --agents 17 --output /tmp/m311-benchmark-smoke.json\n      - name: Run offline bridge tests
         run: python -m unittest -v test_spider_foundry_m311_regtest.py
