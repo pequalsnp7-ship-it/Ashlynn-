@@ -52,8 +52,12 @@ Boolean assignments: there are 2^312 assignments but only pStar codes.
 theorem one_register_cannot_encode_312_bits
     (encode : BooleanAssignments 312 → Fin pStar) :
     ¬ Function.Injective encode := by
-  apply no_injective_fixed_register_encoding 312 1
-  · norm_num [pStar]
+  have hpow : 0 < 2 ^ 311 := by positivity
+  have hcapacity : pStar ^ 1 < 2 ^ 312 := by
+    rw [pow_one, pow_succ]
+    unfold pStar
+    omega
+  exact no_injective_fixed_register_encoding 312 1 hcapacity encode
 
 end Capacity
 end Complexity
