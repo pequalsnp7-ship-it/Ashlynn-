@@ -30,7 +30,17 @@ def rankRelation {State : Type} (rank : Rank State) :
 theorem rank_relation_wellFounded {State : Type}
     (rank : Rank State) :
     WellFounded (rankRelation rank) := by
-  exact measure_wf rank
+  have hacc : ∀ n, ∀ x, rank x = n → Acc (rankRelation rank) x := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro x hx
+      apply Acc.intro
+      intro y hy
+      apply ih (rank y)
+      · simpa [rankRelation, hx] using hy
+      · rfl
+  exact hacc (rank x) x rfl
 
 /--
 The required progress obligation: each actual nonterminal transition
@@ -58,7 +68,7 @@ theorem descending_nat_chain_bound :
     ∀ (B : ℕ) (xs : List ℕ),
       xs.head? = some B →
       (∀ i, i + 1 < xs.length →
-        xs[i + 1] < xs[i]) →
+        xs[i + 1]'(by omega) < xs[i]'(by omega)) →
       xs.length ≤ B + 1 := by
   intro B xs hhead hdec
   induction xs generalizing B with
