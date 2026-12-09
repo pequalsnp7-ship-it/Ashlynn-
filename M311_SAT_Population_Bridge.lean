@@ -124,6 +124,80 @@ theorem no_valid_progress_from_stuck_state
   intro t ht
   exact hNoStep ⟨t, ht⟩
 
+
+/-! ## Concrete verifier-driven population selection
+
+This transition is executable over a finite candidate population. It retains
+exactly the candidates accepted by the independent CNF witness checker.
+It is a correctness reference, not an efficient way to generate or inspect
+an exponentially large initial population.
+-/
+
+/-- One verifier-driven population update, carrying the next controller state. -/
+def verifierSelection {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n)
+    (nextFreq : M311.Bitcoin.Entry11.FrequencyState) :
+    CoupledPopulationState n :=
+  { candidates := s.candidates.filter (fun a => checkWitness f a)
+    freq := nextFreq }
+
+/-- Every selected candidate is an independently accepted witness. -/
+theorem mem_verifierSelection {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n) (nextFreq : M311.Bitcoin.Entry11.FrequencyState)
+    (a : Assignment n) :
+    a ∈ (verifierSelection f s nextFreq).candidates ↔
+      a ∈ s.candidates ∧ checkWitness f a = true := by
+  simp [verifierSelection]
+
+/-- Selection preserves existence of a witness, in both directions. -/
+theorem verifierSelection_sat_iff {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n) (nextFreq : M311.Bitcoin.Entry11.FrequencyState) :
+    (∃ a ∈ (verifierSelection f s nextFreq).candidates,
+      checkWitness f a = true) ↔
+    (∃ a ∈ s.candidates, checkWitness f a = true) := by
+  constructor
+  · rintro ⟨a, ha, hcheck⟩
+    exact ⟨a, (mem_verifierSelection f s nextFreq a).mp ha |>.1, hcheck⟩
+  · rintro ⟨a, ha, hcheck⟩
+    exact ⟨a, (mem_verifierSelection f s nextFreq a).mpr ⟨ha, hcheck⟩, hcheck⟩
+
+/-- Every selected member is a subset of the prior candidate population. -/
+theorem verifierSelection_subset {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n) (nextFreq : M311.Bitcoin.Entry11.FrequencyState) :
+    (verifierSelection f s nextFreq).candidates ⊆ s.candidates := by
+  intro a ha
+  exact (mem_verifierSelection f s nextFreq a).mp ha |>.1
+
+/-- If at least one candidate fails the verifier, selection strictly lowers
+the finite candidate-count rank while retaining every satisfying witness. -/
+theorem verifierSelection_strict_rank_of_rejected {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n) (nextFreq : M311.Bitcoin.Entry11.FrequencyState)
+    (hRejected : ∃ a ∈ s.candidates, checkWitness f a = false) :
+    coupledRank (verifierSelection f s nextFreq) < coupledRank s := by
+  apply Finset.card_lt_card
+  apply Finset.ssubset_iff_subset_ne.mpr
+  constructor
+  · exact verifierSelection_subset f s nextFreq
+  · intro hEq
+    rcases hRejected with ⟨a, ha, hfalse⟩
+    have hmem : a ∈ (verifierSelection f s nextFreq).candidates := by
+      rw [hEq]
+      exact ha
+    have htrue := (mem_verifierSelection f s nextFreq a).mp hmem |>.2
+    simp [hfalse] at htrue
+
+/-- A single verifier-selection update has both exact witness preservation
+and strict finite-rank descent whenever a rejected candidate is present. -/
+theorem verifierSelection_progress_and_preservation {n : ℕ} (f : CNF n)
+    (s : CoupledPopulationState n) (nextFreq : M311.Bitcoin.Entry11.FrequencyState)
+    (hRejected : ∃ a ∈ s.candidates, checkWitness f a = false)
+    (hHasSat : ∃ a ∈ s.candidates, checkWitness f a = true) :
+    coupledRank (verifierSelection f s nextFreq) < coupledRank s ∧
+    ∃ a ∈ (verifierSelection f s nextFreq).candidates,
+      checkWitness f a = true := by
+  exact ⟨verifierSelection_strict_rank_of_rejected f s nextFreq hRejected,
+    (verifierSelection_sat_iff f s nextFreq).mpr hHasSat⟩
+
 end SAT
 end Complexity
 end M311
