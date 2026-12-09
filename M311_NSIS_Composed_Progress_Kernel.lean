@@ -44,8 +44,9 @@ theorem goal_reachable
       · exact ⟨x, Reach.refl x, hinv, hg⟩
       · obtain ⟨y, hstep, hrank⟩ := C.strict_progress x hinv hg
         have hyinv : C.invariant y := C.invariant_step hinv hstep
+        have hrank' : C.rank y < n := by omega
         obtain ⟨z, hreach, hzinv, hgoal⟩ :=
-          ih (C.rank y) hrank y rfl hyinv
+          ih (C.rank y) hrank' y rfl hyinv
         exact ⟨z, Reach.trans (Reach.one hstep) hreach, hzinv, hgoal⟩
   exact aux (C.rank s) s rfl (C.initial_invariant s)
 
