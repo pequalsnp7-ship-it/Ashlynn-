@@ -153,9 +153,10 @@ def sha256d (message : Array UInt8) : Digest :=
 
 def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
   (Array.range 80).map fun byteIndex =>
-    UInt8.ofNat (∑ bitIndex in [0:8],
-      if bits ⟨byteIndex*8+bitIndex, by omega⟩
-      then 2^bitIndex else 0)
+    UInt8.ofNat ((List.range 8).foldl
+      (fun acc bitIndex =>
+        acc + if bits ⟨byteIndex*8+bitIndex, by omega⟩
+          then 2^bitIndex else 0) 0)
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
   fun i =>
@@ -166,6 +167,20 @@ def digestToBits (digest : Digest) : BooleanState.DigestBits :=
 /-- SHA-256d exposed with the exact Boolean-state function signature. -/
 def sha256dBits : BooleanState.SHA256dBits :=
   fun header => digestToBits (sha256d (headerBytes header))
+
+/-- The existing Boolean candidate checker, now instantiated with executable
+    double-SHA-256 rather than an abstract hash parameter. -/
+def evalBitcoinCandidate (target : Nat)
+    (candidate : BooleanState.CandidateState) : Bool :=
+  BooleanState.evalCandidate sha256dBits target candidate
+
+/-- Acceptance of an M-311 Bitcoin candidate is equivalent to the original
+    Boolean contract with the executable SHA-256d function supplied. -/
+theorem evalBitcoinCandidate_correct
+    (target : Nat) (candidate : BooleanState.CandidateState) :
+    evalBitcoinCandidate target candidate = true ↔
+      BooleanState.CandidateValid sha256dBits target candidate := by
+  exact BooleanState.evalCandidate_correct sha256dBits target candidate
 
 /-- Padding always appends the mandatory 0x80 delimiter. -/
 theorem padded_size_multiple_64 (message : Array UInt8) :
