@@ -38,14 +38,16 @@ def scan_contiguous(args):
 def scan_lanes(args):
     prefix, base_nonce, count, lane_count, worker_index, worker_count = args
     checksum = 0
+    local_count = 0
     # Logical lane k owns offsets k, k+lane_count, ...
     for lane in range(worker_index, lane_count, worker_count):
         offset = lane
         while offset < count:
             d = sha256d(prefix + struct.pack("<I", base_nonce + offset))
             checksum ^= int.from_bytes(d[:8], "little")
+            local_count += 1
             offset += lane_count
-    return count, checksum
+    return local_count, checksum
 
 
 def run_arm(executor, mode, prefix, total_hashes, workers, agents):
@@ -129,6 +131,8 @@ def main():
                 observed[mode] = run_arm(executor, mode, prefix,
                                          args.hashes, args.workers, args.agents)
             # Pair ratio >1 means M-311 arm had higher measured throughput.
+            if observed["m311"]["checksum"] != observed["baseline"]["checksum"]:
+                raise RuntimeError("arms hashed different candidate sets")
             ratio = (observed["m311"]["hashes_per_second"] /
                      observed["baseline"]["hashes_per_second"])
             ratios.append(ratio)
