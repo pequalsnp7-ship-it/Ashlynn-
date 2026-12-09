@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""
+ASHLYNN NSIS / M-311 — CKPool Solo Stratum V1 mainnet client.
+Python 3.10+, standard library only.
+
+This submits Stratum shares to CKPool. CKPool submits a block if a submitted
+share also meets the Bitcoin network target. A pool-accepted share is NOT
+necessarily a block. This client never changes Bitcoin consensus.
+
+M-311 role: deterministic, target-blind nonce-lane allocation and telemetry.
+No polynomial-time or mining-speedup claim is made.
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import socket
+import ssl
+import struct
+import sys
+import threading
+import time
+
+MASK32 = 0xffffffff
+DIFF1_TARGET = 0xffff << (8 * (0x1d - 3))
+
+
+def sha256d(data: bytes) -> bytes:
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
+
+
+def compact_target(bits_hex: str) -> int:
+    bits = int(bits_hex, 16)
+    exponent, mantissa = bits >> 24, bits & 0x007fffff
+    if bits & 0x00800000 or mantissa == 0:
+        raise ValueError("invalid compact target")
+    target = (mantissa << (8 * (exponent - 3)) if exponent >= 3
+              else mantissa >> (8 * (3 - exponent)))
+    if not 0 < target < (1 << 256):
+        raise ValueError("compact target outside uint256")
+    return target
+
+
+def swap_words(data: bytes) -> bytes:
+    if len(data) % 4:
+        raise ValueError("word-swapped field length is not divisible by four")
+    return b"".join(data[i:i+4][::-1] for i in range(0, len(data), 4))
+
+
+def varint(n: int) -> bytes:
+    if n < 0xfd:
+        return bytes([n])
+    if n <= 0xffff:
+        return b"\xfd" + struct.pack("<H", n)
+    if n <= MASK32:
+        return b"\xfe" + struct.pack("<I", n)
+    return b"\xff" + struct.pack("<Q", n)
+
+
+def merkle_root(coinbase_txid: bytes, branches: list) -> bytes:
+    root = coinbase_txid
+    for branch_hex in branches:
+        branch = bytes.fromhex(branch_hex)
+        if len(branch) != 32:
+            raise ValueError("invalid merkle branch element")
+        root = sha256d(root + branch)
+    return root
+
+
+def build_header(job: dict, extranonce1: bytes, extranonce2: bytes,
+                 ntime_hex: str, nonce: int) -> bytes:
+    version = struct.pack("<I", int(job["version"], 16))
+    prev = swap_words(bytes.fromhex(job["prevhash"]))
+    coinbase = (bytes.fromhex(job["coinb1"]) + extranonce1 +
+                extranonce2 + bytes.fromhex(job["coinb2"]))
+    root = merkle_root(sha256d(coinbase), job["merkle_branch"])
+    # Stratum V1 merkle root is converted to Bitcoin header byte order.
+    root = root[::-1]
+    ntime = struct.pack("<I", int(ntime_hex, 16))
+    nbits = struct.pack("<I", int(job["nbits"], 16))
+    return version + prev + root + ntime + nbits + struct.pack("<I", nonce)
+
+
+class Stratum:
+    def __init__(self, host, port, user, password, timeout=30):
+        self.host, self.port = host, port
+        self.user, self.password = user, password
+        self.timeout = timeout
+        self.sock = None
+        self.file = None
+        self.next_id = 1
+        self.pending = {}
+        self.extranonce1 = b""
+        self.extranonce2_size = 0
+        self.difficulty = 1.0
+        self.job = None
+        self.ntime = None
+        self.accepted = 0
+        self.rejected = 0
+        self.submitted = 0
+        self.last_message = time.time()
+
+    def connect(self):
+        raw = socket.create_connection((self.host, self.port), self.timeout)
+        self.sock = raw
+        self.file = raw.makefile("rwb", buffering=0)
+        self.send("mining.subscribe", ["Ashlynn-NSIS-M311/1.0"])
+        deadline = time.time() + self.timeout
+        while self.extranonce1 is None or self.extranonce2_size is None:
+            if time.time() > deadline:
+                raise TimeoutError("Stratum subscribe timed out")
+            msg = self.read_message()
+            if msg is None:
+                continue
+            self.handle_message(msg)
+        result = self.request("mining.authorize", [self.user, self.password])
+        if result is not True:
+            raise RuntimeError("CKPool authorization failed: " + repr(result))
+        print("Stratum authorized; extranonce2 bytes =", self.extranonce2_size,
+              flush=True)
+
+    def send(self, method, params, request_id=None):
+        if request_id is None:
+            request_id = self.next_id
+            self.next_id += 1
+        obj = {"id": request_id, "method": method, "params": params}
+        self.file.write((json.dumps(obj, separators=(",", ":")) + "\n").encode())
+        self.last_message = time.time()
+        return request_id
+
+    def request(self, method, params):
+        rid = self.send(method, params)
+        deadline = time.time() + self.timeout
+        while time.time() < deadline:
+            msg = self.read_message()
+            if msg is None:
+                continue
+            if msg.get("id") == rid:
+                if msg.get("error"):
+                    raise RuntimeError(method + " error: " + repr(msg["error"]))
+                return msg.get("result")
+            self.handle_message(msg)
+        raise TimeoutError(method + " response timed out")
+
+    def read_message(self):
+        line = self.file.readline()
+        if not line:
+            raise ConnectionError("Stratum connection closed")
+        try:
+            msg = json.loads(line.decode("utf-8"))
+        except Exception as exc:
+            raise ValueError("invalid Stratum JSON: " + repr(exc))
+        self.last_message = time.time()
+        return msg
+
+    def handle_message(self, msg):
+        method, params = msg.get("method"), msg.get("params", [])
+        if method == "mining.set_difficulty":
+            self.difficulty = float(params[0])
+            print("Pool share difficulty:", self.difficulty, flush=True)
+        elif method == "mining.set_extranonce":
+            self.extranonce1 = bytes.fromhex(params[0])
+            self.extranonce2_size = int(params[1])
+        elif method == "mining.notify":
+            if len(params) < 9:
+                raise ValueError("malformed mining.notify")
+            self.job = {
+                "job_id": params[0], "prevhash": params[1],
+                "coinb1": params[2], "coinb2": params[3],
+                "merkle_branch": params[4], "version": params[5],
+                "nbits": params[6], "ntime": params[7],
+                "clean": bool(params[8])
+            }
+            self.ntime = params[7]
+            print("New job:", self.job["job_id"], "clean=",
+                  self.job["clean"], "network target=",
+                  hex(compact_target(self.job["nbits"])), flush=True)
+        elif method == "client.show_message":
+            print("Pool message:", params, flush=True)
+        elif method == "mining.set_version_mask":
+            # Version rolling is intentionally not enabled unless implemented
+            # and independently tested; ignore the optional notification.
+            pass
+
+    def pump(self):
+        msg = self.read_message()
+        if msg.get("id") is not None:
+            if msg.get("error"):
+                print("Stratum response error:", msg["error"], flush=True)
+            return
+        self.handle_message(msg)
+
+    def submit(self, job, extranonce2, ntime, nonce, digest, net_target):
+        params = [self.user, job["job_id"], extranonce2.hex(),
+                  ntime, "%08x" % nonce]
+        self.submitted += 1
+        rid = self.send("mining.submit", params)
+        deadline = time.time() + self.timeout
+        while time.time() < deadline:
+            msg = self.read_message()
+            if msg.get("id") == rid:
+                if msg.get("result") is True:
+                    self.accepted += 1
+                    is_block = int.from_bytes(digest, "little") <= net_target
+                    label = "NETWORK-TARGET BLOCK CANDIDATE" if is_block else "share"
+                    print("POOL ACCEPTED", label, "job=", job["job_id"],
+                          "nonce=%08x" % nonce, "accepted=", self.accepted,
+                          flush=True)
+                    return True
+                self.rejected += 1
+                print("POOL REJECTED:", msg.get("error"),
+                      "rejected=", self.rejected, flush=True)
+                return False
+            if msg.get("method"):
+                self.handle_message(msg)
+        raise TimeoutError("mining.submit response timed out")
+
+
+def mine_loop(client, lane_count, max_runtime, max_hashes, report_every):
+    start = time.time()
+    total = 0
+    extranonce_counter = 0
+    last_job_id = None
+    nonce_cursor = 0
+    print("M-311 nonce lanes:", lane_count,
+          "(deterministic disjoint modulo partition; one Python hash loop)",
+          flush=True)
+    while time.time() - start < max_runtime and total < max_hashes:
+        if client.job is None:
+            client.pump()
+            continue
+        job = client.job
+        if job["job_id"] != last_job_id:
+            last_job_id = job["job_id"]
+            nonce_cursor = 0
+            extranonce_counter = 0
+        en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
+        extranonce_counter += 1
+        if extranonce_counter >= 1 << (8 * client.extranonce2_size):
+            extranonce_counter = 0
+        network_target = compact_target(job["nbits"])
+        share_target = min((1 << 256) - 1,
+                           int(DIFF1_TARGET / max(client.difficulty, 1e-300)))
+        ntime = job["ntime"]
+        # Each pass covers the complete 32-bit nonce domain exactly once.
+        # M-311 lanes are interleaved: lane k owns k, k+lane_count, ...
+        while nonce_cursor < (1 << 32):
+            if client.job is None or client.job["job_id"] != last_job_id:
+                break
+            for lane in range(lane_count):
+                nonce = nonce_cursor + lane
+                if nonce >= (1 << 32):
+                    break
+                header = build_header(job, client.extranonce1, en2,
+                                      ntime, nonce)
+                digest = sha256d(header)
+                total += 1
+                hval = int.from_bytes(digest, "little")
+                if hval <= share_target:
+                    client.submit(job, en2, ntime, nonce, digest,
+                                  network_target)
+                if total >= max_hashes:
+                    break
+            nonce_cursor += lane_count
+            if total and total % report_every < lane_count:
+                elapsed = max(time.time() - start, 1e-9)
+                print("TELEMETRY hashes=", total, "H/s=", round(total/elapsed, 2),
+                      "pool_accepted=", client.accepted,
+                      "pool_rejected=", client.rejected,
+                      "elapsed_s=", round(elapsed, 1), flush=True)
+            # Keep reading asynchronous clean-job/difficulty messages.
+            client.sock.settimeout(0.001)
+            try:
+                client.pump()
+            except socket.timeout:
+                pass
+            finally:
+                client.sock.settimeout(client.timeout)
+        if nonce_cursor >= (1 << 32):
+            print("Nonce domain exhausted for extranonce2; rotating extranonce2.",
+                  flush=True)
+    elapsed = max(time.time() - start, 1e-9)
+    print("STOP hashes=", total, "H/s=", round(total/elapsed, 2),
+          "pool_accepted=", client.accepted,
+          "pool_rejected=", client.rejected,
+          "submissions=", client.submitted, flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="CKPool Solo mainnet Stratum V1 client")
+    ap.add_argument("--host", default="stratum.ckpool.org")
+    ap.add_argument("--port", type=int, default=3333)
+    ap.add_argument("--user", default="bc1qk8m5tjulfndxz2x843sjncxh8qsmqgq66ymkgp.keke1")
+    ap.add_argument("--password", default="x")
+    ap.add_argument("--agents", type=int, default=min(os.cpu_count() or 1, 8),
+                    help="1..1000 logical nonce lanes; Python loop is single-process")
+    ap.add_argument("--seconds", type=int, default=300)
+    ap.add_argument("--max-hashes", type=int, default=1000000)
+    ap.add_argument("--report-every", type=int, default=5000)
+    args = ap.parse_args()
+    if not 1 <= args.agents <= 1000:
+        ap.error("--agents must be between 1 and 1000")
+    if args.seconds <= 0 or args.max_hashes <= 0 or args.report_every <= 0:
+        ap.error("runtime, hash cap and report interval must be positive")
+    print("Connecting to CKPool Solo mainnet:", args.host, args.port,
+          "payout identity:", args.user.split(".", 1)[0], flush=True)
+    print("WARNING: pool share acceptance is not proof that a block was found.",
+          flush=True)
+    client = Stratum(args.host, args.port, args.user, args.password)
+    client.extranonce1 = None
+    client.extranonce2_size = None
+    client.connect()
+    try:
+        mine_loop(client, args.agents, args.seconds, args.max_hashes,
+                  args.report_every)
+    finally:
+        try:
+            client.file.close()
+            client.sock.close()
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()
