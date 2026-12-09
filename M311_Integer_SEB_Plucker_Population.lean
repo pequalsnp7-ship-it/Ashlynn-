@@ -44,12 +44,16 @@ theorem crossing_iff_integer_tick (t : ℤ) :
     channelCrossing ≤ (t : ℚ) / 10000 ↔ 5888000 ≤ t := by
   constructor
   · intro h
-    norm_num [channelCrossing] at h ⊢
-    nlinarith
+    have hmul := mul_le_mul_of_nonneg_right h
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [channelCrossing] at hmul
+    exact_mod_cast hmul
   · intro h
     have hq : (5888000 : ℚ) ≤ (t : ℚ) := by exact_mod_cast h
-    norm_num [channelCrossing]
-    nlinarith
+    have hdiv := div_le_div_of_nonneg_right hq
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [channelCrossing] at hdiv ⊢
+    exact hdiv
 
 /-- The decoded frequency is below the release boundary exactly when its
 integer tick is at most 5,887,500. -/
@@ -57,12 +61,16 @@ theorem release_iff_integer_tick (t : ℤ) :
     (t : ℚ) / 10000 ≤ releaseThreshold ↔ t ≤ 5887500 := by
   constructor
   · intro h
-    norm_num [releaseThreshold, channelCrossing, hysteresis] at h ⊢
-    nlinarith
+    have hmul := mul_le_mul_of_nonneg_right h
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [releaseThreshold, channelCrossing, hysteresis] at hmul
+    exact_mod_cast hmul
   · intro h
     have hq : (t : ℚ) ≤ (5887500 : ℚ) := by exact_mod_cast h
-    norm_num [releaseThreshold, channelCrossing, hysteresis]
-    nlinarith
+    have hdiv := div_le_div_of_nonneg_right hq
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [releaseThreshold, channelCrossing, hysteresis] at hdiv ⊢
+    exact hdiv
 
 /-- Integer mode selection agrees exactly with the rational hysteresis rule. -/
 theorem integerModeUpdate_matches_rational
@@ -91,7 +99,7 @@ theorem decode_integerSEBStep_is_SEBTransition
         nlinarith
       · rfl
     · constructor
-      · simp [integerSEBStep, decodeFrequencyIHO,
+      · simp [integerSEBStep, decodeFrequencyIHO, fixedPointScale,
           integerModeUpdate_matches_rational]
       · constructor
         · change (21 : ℚ) / 5 ≤ (c.ihoTick : ℚ) / 10000
