@@ -61,9 +61,9 @@ theorem one_register_cannot_encode_312_bits
     fun a _ => encode a
   have hinj' : Function.Injective encode' := by
     intro a b hab
-    apply encode
+    apply hinj
     exact congrFun hab 0
-  exact no_injective_fixed_register_encoding 312 1 hcapacity encode' hinj'
+  exact (no_injective_fixed_register_encoding 312 1 hcapacity encode') hinj'
 
 end Capacity
 end Complexity
