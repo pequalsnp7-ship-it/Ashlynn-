@@ -313,7 +313,7 @@ def main():
     ap.add_argument("--port", type=int, default=3333)
     ap.add_argument("--user", default="bc1qk8m5tjulfndxz2x843sjncxh8qsmqgq66ymkgp.keke1")
     ap.add_argument("--password", default="x")
-    ap.add_argument("--agents", type=int, default=min(os.cpu_count() or 1, 8),
+    ap.add_argument("--agents", type=int, default=1000,
                     help="1..1000 logical nonce lanes")
     ap.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 8),
                     help="parallel CPU worker processes (default: up to 8)")
