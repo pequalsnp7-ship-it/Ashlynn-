@@ -1,0 +1,11 @@
+name = "M311PStarPrimality"
+version = "0.1.0"
+defaultTargets = ["M311PStarPrimality"]
+
+[[require]]
+name = "PrimeCert"
+git = "https://github.com/b-mehta/PrimeCert"
+rev = "0803c2f6bd289c09704c7d352bb8fcf770cbb9b2"
+
+[[lean_lib]]
+name = "M311PStarPrimality"

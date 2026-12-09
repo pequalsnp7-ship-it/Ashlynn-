@@ -21,6 +21,14 @@ jobs:
       - name: Checkout private repository
         uses: actions/checkout@v4
 
+      - name: Install Python and run M-311 Boolean encoding regressions
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run M-311 Python regression tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v
+
       - name: Install elan and pinned Lean toolchain
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -35,5 +43,41 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
-        run: lake build
+      - name: Build aggregate and theorem-audit roots
+        run: |
+          set -o pipefail
+          lake build M311 M311_Axiom_Audit 2>&1 | tee lean-build.log
+
+      - name: Print theorem-root axioms and reject proof placeholders
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean M311_Axiom_Audit.lean 2>&1 | tee axiom-audit.log
+          if grep -Eq 'sorryAx|admitAx' axiom-audit.log; then
+            echo 'Unapproved proof placeholder found in audited theorem dependency closure.'
+            exit 1
+          fi
+
+      - name: Kernel-check M-311 prime modulus certificate
+        run: |
+          elan toolchain install leanprover/lean4:v4.33.0
+          cd crypto/pstar-primality
+          lake update
+          lake exe cache get
+          lake build M311PStarPrimality
+
+      - name: Build pinned SHA-256 verification package
+        run: |
+          cd crypto/sha256-verified
+          lake update
+          lake build
+
+      - name: Retain kernel and axiom-audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-kernel-and-axiom-audit
+          path: |
+            lean-build.log
+            axiom-audit.log
+          if-no-files-found: warn
