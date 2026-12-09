@@ -7,6 +7,7 @@ import M311_NSIS_Composed_Progress_Kernel
 import M311_SAT_Register_Bridge
 import M311_Frequency_Plucker_Encoding
 import M311_Integer_SEB_Plucker_Population
+import M311_Unified_Boolean_Plucker_IHO_SEB
 
 /-!
 # Kernel dependency audit
@@ -40,3 +41,12 @@ must be reported explicitly; this is not a claim of axiom-freedom.
 #print axioms M311.Bitcoin.Entry11.seb_release_equality_holds
 #print axioms M311.Bitcoin.Entry11.seb_release_below_boundary
 #print axioms M311.Bitcoin.Entry11.seb_hysteresis_band_holds
+
+#print axioms M311.Unified.boolean_projection_satisfies_klein
+#print axioms M311.Unified.step_membership
+#print axioms M311.Unified.step_survivors_verified
+#print axioms M311.Unified.step_preserves_existing_witness
+#print axioms M311.Unified.step_frequency_is_SEBTransition
+#print axioms M311.Unified.step_cycle_advances
+#print axioms M311.Unified.step_preserves_unified_invariant
+#print axioms M311.Unified.acceptance_requires_boolean_verification
