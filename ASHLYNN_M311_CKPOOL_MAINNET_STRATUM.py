@@ -318,7 +318,7 @@ def main():
     ap.add_argument("--password", default="x")
     ap.add_argument("--agents", type=int, default=1000,
                     help="1..1000 logical nonce lanes")
-    ap.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 8),
+    ap.add_argument("--workers", type=int, default=(os.cpu_count() or 1),
                     help="parallel CPU worker processes (default: up to 8)")
     ap.add_argument("--seconds", type=int, default=300)
     ap.add_argument("--max-hashes", type=int, default=1000000)
