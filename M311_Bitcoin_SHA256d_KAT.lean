@@ -29,4 +29,24 @@ theorem genesis_digest_uses_consensus_little_endian_value :
       0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f := by
   native_decide
 
+/-- The genesis header's Merkle-root bytes in Bitcoin wire order. -/
+def genesisMerkleRoot : Array UInt8 := #[0x3b, 0xa3, 0xed, 0xfd, 0x7a, 0x7b, 0x12, 0xb2, 0x7a, 0xc7, 0x2c, 0x3e, 0x67, 0x76, 0x8f, 0x61, 0x7f, 0xc8, 0x1b, 0xc3, 0x88, 0x8a, 0x51, 0x32, 0x3a, 0x9f, 0xb8, 0xaa, 0x4b, 0x1e, 0x5e, 0x4a]
+
+/-- Structured fields reconstructed from the published genesis header. -/
+def genesisFields : M311.Bitcoin.HeaderModel.HeaderFields where
+  version := UInt32.ofNat 1
+  previousBlock := fun _ => 0
+  merkleRoot := fun i => genesisMerkleRoot[i.val]!
+  timestamp := UInt32.ofNat 0x495fab29
+  nBits := UInt32.ofNat 0x1d00ffff
+  nonce := ⟨0x7c2bac1d, by norm_num⟩
+
+/-- The structured-header serializer and 640-bit Boolean bridge reconstruct
+    the exact 80 bytes used by the independent genesis SHA-256d vector. -/
+theorem genesis_header_serialization_matches_wire_bytes :
+    M311.Bitcoin.SHA256d.headerBytes
+      (M311.Bitcoin.HeaderBooleanBridge.serializeBits genesisFields) =
+      genesisHeader := by
+  native_decide
+
 end M311.Bitcoin.SHA256d.KAT
