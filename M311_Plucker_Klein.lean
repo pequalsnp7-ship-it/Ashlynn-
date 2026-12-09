@@ -76,6 +76,15 @@ structure Plucker6 (R : Type*) where
 def KleinEquation [CommRing R] (p : Plucker6 R) : Prop :=
   p.p12 * p.p34 - p.p13 * p.p24 + p.p14 * p.p23 = 0
 
+/-- Extensionality for the six explicitly stored Plücker coordinates. -/
+@[ext] theorem Plucker6.ext {R : Type*} {p q : Plucker6 R}
+    (h12 : p.p12 = q.p12) (h13 : p.p13 = q.p13)
+    (h14 : p.p14 = q.p14) (h23 : p.p23 = q.p23)
+    (h24 : p.p24 = q.p24) (h34 : p.p34 = q.p34) : p = q := by
+  cases p
+  cases q
+  simp_all
+
 /-- The six 2x2 minors of the two spanning vectors u and v. -/
 def pluckerEncode [CommRing R] (u v : Vec4 R) : Plucker6 R where
   p12 := u 0 * v 1 - u 1 * v 0
@@ -204,7 +213,7 @@ def scaledDistanceSquared
 def proteinContact8A (x y : Fin 3 → ℤ) : Prop :=
   scaledDistanceSquared x y ≤ 6400
 
-theorem proteinContact8A_decidable
+instance proteinContact8A_decidable
     (x y : Fin 3 → ℤ) :
     Decidable (proteinContact8A x y) := by
   unfold proteinContact8A scaledDistanceSquared
