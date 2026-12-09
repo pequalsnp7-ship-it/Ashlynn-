@@ -38,6 +38,7 @@ theorem rank_relation_wellFounded {State : Type}
       apply Acc.intro
       intro y hy
       exact ih (rank y) (by simpa [rankRelation, hx] using hy) y rfl
+  intro x
   exact hacc (rank x) x rfl
 
 /--
@@ -82,8 +83,10 @@ theorem descending_nat_chain_bound :
             apply ih y
             · rfl
             · intro i hi
+              have htail : i + 1 < (y :: ys).length := by
+                simpa using hi
               have hidx : i + 1 + 1 < (B :: y :: ys).length := by
-                simp at hi ⊢
+                simp only [List.length_cons]
                 omega
               exact hdec (i + 1) hidx
           have hfirst : y < B := by
