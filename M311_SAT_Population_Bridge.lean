@@ -69,7 +69,7 @@ theorem population_size_is_exponential (n : ℕ) :
 structure CoupledPopulationState (n : ℕ) where
   candidates : Finset (Assignment n)
   freq : M311.Bitcoin.Entry11.FrequencyState
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Set-valued view of the finite candidate population. -/
 def symbolicPopulation {n : ℕ} (s : CoupledPopulationState n) :
