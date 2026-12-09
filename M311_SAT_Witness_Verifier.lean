@@ -3,7 +3,7 @@ import Mathlib
 /-!
 # SAT witness verifier: soundness and completeness
 
-This module formalizes the *verification* side of SAT. It does not claim to
+This module formalizes the verification side of SAT. It does not claim to
 find a satisfying assignment, encode arbitrary formulas into one 311-bit
 word, prove SEB reachability, or establish a polynomial running time.
 The assignment is supplied as a witness.
@@ -15,8 +15,8 @@ namespace SAT
 
 /-- A literal is a variable together with its polarity. -/
 structure Literal (n : ℕ) where
-  variable : Fin n
-  positive : Bool
+  varIndex : Fin n
+  isPositive : Bool
   deriving DecidableEq, Repr
 
 abbrev Clause (n : ℕ) := List (Literal n)
@@ -25,7 +25,7 @@ abbrev Assignment (n : ℕ) := Fin n → Bool
 
 /-- Boolean semantics of a signed literal. -/
 def evalLiteral {n : ℕ} (a : Assignment n) (l : Literal n) : Bool :=
-  if l.positive then a l.variable else !(a l.variable)
+  if l.isPositive then a l.varIndex else !(a l.varIndex)
 
 /-- A clause is true when at least one literal is true. -/
 def evalClause {n : ℕ} (a : Assignment n) (c : Clause n) : Bool :=
