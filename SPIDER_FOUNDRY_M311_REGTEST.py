@@ -188,7 +188,8 @@ def build_block(template, payout_script, nonce, scheduler):
     coinbase, coinbase_txid = make_coinbase(
         template["height"], template["coinbasevalue"],
         payout_script, commitment)
-    txids = [coinbase_txid]
+    # Bitcoin merkle trees consume internal uint256 byte order, not txid display order.
+    txids = [coinbase_txid[::-1]]
     txids.extend(bytes.fromhex(tx["txid"])[::-1] for tx in txs)
     root = merkle_root(txids)
     target = compact_target(template["bits"])
