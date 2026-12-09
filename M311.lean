@@ -17,3 +17,5 @@ import M311_Frequency_Plucker_Encoding
 import M311_Integer_SEB_Plucker_Population
 
 import M311_Unified_Boolean_Plucker_IHO_SEB
+
+import M311_Boolean_Plucker_Noninjectivity
