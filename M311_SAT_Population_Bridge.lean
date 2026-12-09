@@ -72,13 +72,13 @@ structure CoupledPopulationState (n : ℕ) where
   deriving DecidableEq
 
 /-- Set-valued view of the finite candidate population. -/
-def symbolicPopulation {n : ℕ} (s : CoupledPopulationState n) :
+def coupledCandidateSet {n : ℕ} (s : CoupledPopulationState n) :
     Set (Assignment n) :=
   {a | a ∈ s.candidates}
 
-@[simp] theorem mem_symbolicPopulation {n : ℕ}
+@[simp] theorem mem_coupledCandidateSet {n : ℕ}
     (s : CoupledPopulationState n) (a : Assignment n) :
-    a ∈ symbolicPopulation s ↔ a ∈ s.candidates := Iff.rfl
+    a ∈ coupledCandidateSet s ↔ a ∈ s.candidates := Iff.rfl
 
 /-- Candidate-count rank; it does not by itself measure frequency bit-cost. -/
 def coupledRank {n : ℕ} (s : CoupledPopulationState n) : ℕ :=
