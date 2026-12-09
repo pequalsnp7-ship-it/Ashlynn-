@@ -20,3 +20,8 @@ must be reported explicitly; this is not a claim of axiom-freedom.
 #print axioms M311.Complexity.SAT.verifierSelection_progress_and_preservation
 #print axioms M311.NSIS.Architecture.goal_reachable
 #print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_correct
+#print axioms M311.Encoding.decodeFrequencyIHO_admissible
+#print axioms M311.Encoding.unpack_pack_plucker
+#print axioms M311.Encoding.pack_unpack_plucker
+#print axioms M311.Encoding.packed_wedge_satisfies_klein
+#print axioms M311.Encoding.packed_m311_wedge_satisfies_klein
