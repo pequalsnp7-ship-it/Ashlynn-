@@ -37,9 +37,7 @@ theorem rank_relation_wellFounded {State : Type}
       intro x hx
       apply Acc.intro
       intro y hy
-      apply ih (rank y)
-      · simpa [rankRelation, hx] using hy
-      · rfl
+      exact ih (rank y) (by simpa [rankRelation, hx] using hy) y rfl
   exact hacc (rank x) x rfl
 
 /--
