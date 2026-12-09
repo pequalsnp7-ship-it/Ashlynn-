@@ -23,6 +23,8 @@ lean_lib M311_NSIS_Composed_Progress_Kernel
 lean_lib M311_Fixed_Register_Capacity
 lean_lib M311_SAT_Scalable_Register
 lean_lib M311_SAT_Register_Bridge
+lean_lib M311_Axiom_Audit
+lean_lib M311_Frequency_Plucker_Encoding
 lean_lib M311_Bitcoin_Boolean_State
 lean_lib M311_Bitcoin_Scalable_Population
 lean_lib M311_Bitcoin_TargetBlind_Scheduler
