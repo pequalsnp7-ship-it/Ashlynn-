@@ -22,6 +22,7 @@ import struct
 import sys
 import threading
 import time
+from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 
 MASK32 = 0xffffffff
