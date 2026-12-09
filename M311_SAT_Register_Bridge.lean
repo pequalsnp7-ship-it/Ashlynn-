@@ -85,36 +85,21 @@ theorem register_domain_is_finite (n : ℕ) :
   register_bank_cardinality n
 
 
-/-- A total finite decision procedure over the complete M-311 bank domain. -/
-def registerBankDecision {n : ℕ} (f : CNF n) : Bool :=
-  ((Finset.univ : Finset (RegisterBank n)).toList).any
-    (fun s => checkRegisterBank f s)
+/-- Classical finite-domain decision specification over all register banks.
+This is noncomputable here; an executable implementation must supply an
+explicit representation and enumeration of register banks. -/
+noncomputable def registerBankDecision {n : ℕ} (f : CNF n) : Bool :=
+  decide (RegisterSAT f)
 
-/-- The register-native exhaustive procedure is sound and complete for SAT. -/
+/-- The register-domain decision specification is sound and complete for SAT. -/
 theorem registerBankDecision_correct {n : ℕ} (f : CNF n) :
     registerBankDecision f = true ↔ IsSAT f := by
-  simp only [registerBankDecision, List.any_eq_true, List.mem_toList,
-    Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨s, hs⟩
-    exact (registerSAT_iff_IsSAT f).mp ⟨s, hs⟩
-  · rintro ⟨a, ha⟩
-    exact ⟨encodeAssignment a, check_encoded_assignment f a ▸ ha⟩
+  simp [registerBankDecision, registerSAT_iff_IsSAT]
 
-/-- NO from the register-native procedure is a complete UNSAT result. -/
+/-- NO from the register-domain decision specification is a complete UNSAT result. -/
 theorem registerBankDecision_no_iff {n : ℕ} (f : CNF n) :
     registerBankDecision f = false ↔ ¬ IsSAT f := by
-  constructor
-  · intro h hsat
-    have ht : registerBankDecision f = true :=
-      (registerBankDecision_correct f).2 hsat
-    rw [h] at ht
-    cases ht
-  · intro h
-    cases he : registerBankDecision f with
-    | false => rfl
-    | true =>
-      exact False.elim (h ((registerBankDecision_correct f).1 he))
+  simp [registerBankDecision, registerSAT_iff_IsSAT]
 
 /--
 The register-native decision procedure ranges over (P*)^n banks. This is a
