@@ -8,7 +8,8 @@ share also meets the Bitcoin network target. A pool-accepted share is NOT
 necessarily a block. This client never changes Bitcoin consensus.
 
 M-311 role: deterministic, target-blind nonce-lane allocation and telemetry.
-No polynomial-time or mining-speedup claim is made.
+Logical lanes are distributed across parallel CPU worker processes. No
+polynomial-time or mining-speedup claim is made.
 """
 import argparse
 import hashlib
@@ -79,6 +80,21 @@ def build_header(job: dict, extranonce1: bytes, extranonce2: bytes,
     ntime = struct.pack("<I", int(ntime_hex, 16))
     nbits = struct.pack("<I", int(job["nbits"], 16))
     return version + prev + root + ntime + nbits + struct.pack("<I", nonce)
+
+
+def scan_agent_group(args):
+    """Scan disjoint M-311 logical nonce lanes in one CPU worker process."""
+    prefix, share_target, base_nonce, count, agent_count, lanes = args
+    hits = []
+    for lane in lanes:
+        offset = lane
+        while offset < count:
+            nonce = base_nonce + offset
+            digest = sha256d(prefix + struct.pack("<I", nonce))
+            if int.from_bytes(digest, "little") <= share_target:
+                hits.append((nonce, digest.hex()))
+            offset += agent_count
+    return hits
 
 
 class Stratum:
@@ -214,72 +230,72 @@ class Stratum:
         raise TimeoutError("mining.submit response timed out")
 
 
-def mine_loop(client, lane_count, max_runtime, max_hashes, report_every):
+def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
+              report_every):
     start = time.time()
     total = 0
     extranonce_counter = 0
     last_job_id = None
     nonce_cursor = 0
-    print("M-311 nonce lanes:", lane_count,
-          "(deterministic disjoint modulo partition; one Python hash loop)",
-          flush=True)
-    while time.time() - start < max_runtime and total < max_hashes:
-        if client.job is None:
-            client.pump()
-            continue
-        job = client.job
-        if job["job_id"] != last_job_id:
-            last_job_id = job["job_id"]
-            nonce_cursor = 0
-            extranonce_counter = 0
-        en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
-        extranonce_counter += 1
-        if extranonce_counter >= 1 << (8 * client.extranonce2_size):
-            extranonce_counter = 0
-        network_target = compact_target(job["nbits"])
-        share_target = min((1 << 256) - 1,
-                           int(DIFF1_TARGET / max(client.difficulty, 1e-300)))
-        ntime = job["ntime"]
-        # Each pass covers the complete 32-bit nonce domain exactly once.
-        # M-311 lanes are interleaved: lane k owns k, k+lane_count, ...
-        while nonce_cursor < (1 << 32):
-            if client.job is None or client.job["job_id"] != last_job_id:
-                break
-            for lane in range(lane_count):
-                nonce = nonce_cursor + lane
-                if nonce >= (1 << 32):
-                    break
-                header = build_header(job, client.extranonce1, en2,
-                                      ntime, nonce)
-                digest = sha256d(header)
-                total += 1
-                hval = int.from_bytes(digest, "little")
-                if hval <= share_target:
-                    client.submit(job, en2, ntime, nonce, digest,
+    lane_groups = [
+        [lane for lane in range(lane_count) if lane % worker_count == worker]
+        for worker in range(worker_count)
+    ]
+    print("M-311 logical lanes:", lane_count,
+          "| active CPU worker processes:", worker_count, flush=True)
+    with ProcessPoolExecutor(max_workers=worker_count) as executor:
+        while time.time() - start < max_runtime and total < max_hashes:
+            if client.job is None:
+                client.pump()
+                continue
+            job = client.job
+            if job["job_id"] != last_job_id:
+                last_job_id = job["job_id"]
+                nonce_cursor = 0
+                extranonce_counter = 0
+            en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
+            network_target = compact_target(job["nbits"])
+            share_target = min((1 << 256) - 1,
+                               int(DIFF1_TARGET / max(client.difficulty, 1e-300)))
+            prefix = build_header(job, client.extranonce1, en2,
+                                  job["ntime"], 0)[:76]
+            batch_limit = min(lane_count * 128, 32768)
+            count = min(batch_limit, (1 << 32) - nonce_cursor,
+                        max_hashes - total)
+            tasks = [
+                (prefix, share_target, nonce_cursor, count, lane_count, lanes)
+                for lanes in lane_groups
+            ]
+            results = list(executor.map(scan_agent_group, tasks))
+            total += count
+            for hits in results:
+                for nonce, digest_hex in hits:
+                    digest = bytes.fromhex(digest_hex)
+                    client.submit(job, en2, job["ntime"], nonce, digest,
                                   network_target)
-                if total >= max_hashes:
-                    break
-            nonce_cursor += lane_count
-            if total and total % report_every < lane_count:
-                elapsed = max(time.time() - start, 1e-9)
+            elapsed = max(time.time() - start, 1e-9)
+            if total and total % report_every < batch_limit:
                 print("TELEMETRY hashes=", total, "H/s=", round(total/elapsed, 2),
                       "pool_accepted=", client.accepted,
                       "pool_rejected=", client.rejected,
                       "elapsed_s=", round(elapsed, 1), flush=True)
-            # Keep reading asynchronous clean-job/difficulty messages.
+            nonce_cursor += count
             readable, _, _ = select.select([client.sock], [], [], 0)
             if readable:
                 client.pump()
-        if nonce_cursor >= (1 << 32):
-            print("Nonce domain exhausted for extranonce2; rotating extranonce2.",
-                  flush=True)
-            nonce_cursor = 0
+            if client.job is not None and client.job["job_id"] != last_job_id:
+                continue
+            if nonce_cursor >= (1 << 32):
+                print("Nonce domain exhausted; rotating extranonce2.", flush=True)
+                extranonce_counter += 1
+                if extranonce_counter >= (1 << (8 * client.extranonce2_size)):
+                    extranonce_counter = 0
+                nonce_cursor = 0
     elapsed = max(time.time() - start, 1e-9)
     print("STOP hashes=", total, "H/s=", round(total/elapsed, 2),
           "pool_accepted=", client.accepted,
           "pool_rejected=", client.rejected,
           "submissions=", client.submitted, flush=True)
-
 
 def main():
     ap = argparse.ArgumentParser(description="CKPool Solo mainnet Stratum V1 client")
@@ -288,13 +304,17 @@ def main():
     ap.add_argument("--user", default="bc1qk8m5tjulfndxz2x843sjncxh8qsmqgq66ymkgp.keke1")
     ap.add_argument("--password", default="x")
     ap.add_argument("--agents", type=int, default=min(os.cpu_count() or 1, 8),
-                    help="1..1000 logical nonce lanes; Python loop is single-process")
+                    help="1..1000 logical nonce lanes")
+    ap.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 8),
+                    help="parallel CPU worker processes (default: up to 8)")
     ap.add_argument("--seconds", type=int, default=300)
     ap.add_argument("--max-hashes", type=int, default=1000000)
     ap.add_argument("--report-every", type=int, default=5000)
     args = ap.parse_args()
     if not 1 <= args.agents <= 1000:
         ap.error("--agents must be between 1 and 1000")
+    if not 1 <= args.workers <= (os.cpu_count() or 1):
+        ap.error("--workers must be between 1 and detected CPU count")
     if args.seconds <= 0 or args.max_hashes <= 0 or args.report_every <= 0:
         ap.error("runtime, hash cap and report interval must be positive")
     print("Connecting to CKPool Solo mainnet:", args.host, args.port,
@@ -306,8 +326,8 @@ def main():
     client.extranonce2_size = None
     client.connect()
     try:
-        mine_loop(client, args.agents, args.seconds, args.max_hashes,
-                  args.report_every)
+        mine_loop(client, args.agents, args.workers, args.seconds,
+                  args.max_hashes, args.report_every)
     finally:
         try:
             client.file.close()
