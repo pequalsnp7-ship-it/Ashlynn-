@@ -70,6 +70,42 @@ theorem multivector_encoding_preserves_acceptance
         (nonceCandidate headerForNonce controller n) := by
   rfl
 
+/-- Number of basis-vector swaps needed to order the concatenated blades.
+    The Euclidean Cl(5,0) metric contributes no negative square factors. -/
+def bladeCrossingCount (a b : Fin 32) : Nat :=
+  ((List.range 5).flatMap fun i =>
+    (List.range 5).filter fun j =>
+      (i > j) && a.val.testBit i && b.val.testBit j).length
+
+/-- The sign in the Euclidean geometric product of two basis blades. -/
+def bladeProductSign (a b : Fin 32) : Int :=
+  if bladeCrossingCount a b % 2 = 0 then 1 else -1
+
+/-- Coefficient contributed by basis blade a times basis blade b
+    to output blade c. Blade identity is symmetric difference (bitwise XOR). -/
+def basisBladeProductCoefficient (a b c : Fin 32) : Int :=
+  if Nat.xor a.val b.val = c.val then bladeProductSign a b else 0
+
+/-- Full bilinear geometric product on the 32-dimensional Cl(5,0)
+    coefficient representation. This is an executable algebraic operation;
+    it is not asserted to accelerate or replace Bitcoin SHA-256d. -/
+def geometricProduct (x y : Multivector) : Multivector :=
+  fun c =>
+    ∑ a : Fin 32, ∑ b : Fin 32,
+      basisBladeProductCoefficient a b c * x a * y b
+
+/-- A basis-blade product has support only at the XOR blade index. -/
+theorem basis_product_off_support (a b c : Fin 32)
+    (h : Nat.xor a.val b.val ≠ c.val) :
+    basisBladeProductCoefficient a b c = 0 := by
+  simp [basisBladeProductCoefficient, h]
+
+/-- The geometric product is zero when its right operand is zero. -/
+theorem geometric_product_zero_right (x : Multivector) :
+    geometricProduct x (fun _ => 0) = fun _ => 0 := by
+  funext c
+  simp [geometricProduct]
+
 end MultivectorBridge
 end Bitcoin
 end M311
