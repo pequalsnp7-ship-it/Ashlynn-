@@ -92,6 +92,30 @@ theorem seb_uses_crossing_and_hysteresis
     nextMode .high f = (if f < releaseThreshold then .low else .high) := by
   constructor <;> rfl
 
+/-- Regression test: the exact 588.8 point engages the controller. -/
+theorem seb_crossing_point_engages :
+    nextMode .low channelCrossing = .high := by
+  simp [nextMode]
+
+/-- Regression test: exactly 588.75 does NOT release an engaged controller. -/
+theorem seb_release_equality_holds :
+    nextMode .high releaseThreshold = .high := by
+  simp [nextMode]
+
+/-- Regression test: release occurs immediately below 588.75. -/
+theorem seb_release_below_boundary :
+    ∀ f : ℚ, f < releaseThreshold →
+      nextMode .high f = .low := by
+  intro f hf
+  simp [nextMode, hf]
+
+/-- Regression test: the hysteresis band preserves either prior mode. -/
+theorem seb_hysteresis_band_holds :
+    ∀ f : ℚ, releaseThreshold ≤ f → f < channelCrossing →
+      nextMode .low f = .low ∧ nextMode .high f = .high := by
+  intro f hlo hhi
+  simp [nextMode, not_le.mpr hhi, not_lt.mpr hlo]
+
 theorem release_threshold_exact :
     releaseThreshold = (11775 : ℚ) / 20 := by
   norm_num [releaseThreshold, channelCrossing, hysteresis]
