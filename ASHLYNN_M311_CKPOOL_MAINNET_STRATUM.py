@@ -256,11 +256,12 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                 extranonce_counter = 0
             en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
             network_target = compact_target(job["nbits"])
-            if not math.isfinite(client.difficulty) or client.difficulty <= 0:
+            job_difficulty = client.difficulty
+            if not math.isfinite(job_difficulty) or job_difficulty <= 0:
                 raise RuntimeError("Pool supplied invalid share difficulty")
             share_target = min((1 << 256) - 1,
                                int(Decimal(DIFF1_TARGET) /
-                                   Decimal(str(client.difficulty))))
+                                   Decimal(str(job_difficulty))))
             prefix = build_header(job, client.extranonce1, en2,
                                   job["ntime"], 0)[:76]
             batch_limit = min(lane_count * 128, 32768)
@@ -273,10 +274,12 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
             results = list(executor.map(scan_agent_group, tasks))
             total += count
             # Drain queued pool notifications before submitting any old-job hit.
-            readable, _, _ = select.select([client.sock], [], [], 0)
-            if readable:
+            while True:
+                readable, _, _ = select.select([client.sock], [], [], 0)
+                if not readable:
+                    break
                 client.pump()
-            if client.job is not None and client.job["job_id"] != last_job_id:
+            if client.job is not job or client.difficulty != job_difficulty:
                 continue
             for hits in results:
                 for nonce, digest_hex in hits:
