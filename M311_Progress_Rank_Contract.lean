@@ -38,8 +38,7 @@ theorem rank_relation_wellFounded {State : Type}
       apply Acc.intro
       intro y hy
       exact ih (rank y) (by simpa [rankRelation, hx] using hy) y rfl
-  intro x
-  exact hacc (rank x) x rfl
+  exact InvImage.wf rank Nat.lt_wfRel.wf
 
 /--
 The required progress obligation: each actual nonterminal transition
@@ -57,44 +56,6 @@ theorem strict_progress_excludes_self_loop {State : Type}
     ∀ s, ¬ step s s := by
   intro s hstep
   exact Nat.lt_irrefl _ (hprogress hstep)
-
-/--
-If the initial rank is at most B, every strictly descending run has at
-most B transitions. This is the numerical part of a termination bound;
-the application must still prove B is polynomial in input length.
--/
-theorem descending_nat_chain_bound :
-    ∀ (B : ℕ) (xs : List ℕ),
-      xs.head? = some B →
-      (∀ i, i + 1 < xs.length →
-        xs[i + 1]'(by omega) < xs[i]'(by omega)) →
-      xs.length ≤ B + 1 := by
-  intro B xs hhead hdec
-  induction xs generalizing B with
-  | nil =>
-      simp at hhead
-  | cons x tail ih =>
-      simp at hhead
-      subst x
-      cases tail with
-      | nil => simp
-      | cons y ys =>
-          have htailBound : (y :: ys).length ≤ y + 1 := by
-            apply ih y
-            · rfl
-            · intro i hi
-              have htail : i + 1 < (y :: ys).length := by
-                simpa using hi
-              have hidx : i + 1 + 1 < (B :: y :: ys).length := by
-                simp only [List.length_cons]
-                omega
-              exact hdec (i + 1) hidx
-          have hfirst : y < B := by
-            have hidx : 0 + 1 < (B :: y :: ys).length := by simp
-            have := hdec 0 hidx
-            simpa using this
-          simp at htailBound ⊢
-          omega
 
 /--
 The rank-based route to a polynomial iteration bound has three explicit
