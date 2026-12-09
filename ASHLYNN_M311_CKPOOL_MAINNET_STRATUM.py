@@ -16,7 +16,7 @@ import json
 import math
 import os
 import socket
-import ssl
+import select
 import struct
 import sys
 import threading
@@ -76,7 +76,6 @@ def build_header(job: dict, extranonce1: bytes, extranonce2: bytes,
                 extranonce2 + bytes.fromhex(job["coinb2"]))
     root = merkle_root(sha256d(coinbase), job["merkle_branch"])
     # Stratum V1 merkle root is converted to Bitcoin header byte order.
-    root = root[::-1]
     ntime = struct.pack("<I", int(ntime_hex, 16))
     nbits = struct.pack("<I", int(job["nbits"], 16))
     return version + prev + root + ntime + nbits + struct.pack("<I", nonce)
@@ -102,18 +101,16 @@ class Stratum:
         self.last_message = time.time()
 
     def connect(self):
-        raw = socket.create_connection((self.host, self.port), self.timeout)
-        self.sock = raw
-        self.file = raw.makefile("rwb", buffering=0)
-        self.send("mining.subscribe", ["Ashlynn-NSIS-M311/1.0"])
-        deadline = time.time() + self.timeout
-        while self.extranonce1 is None or self.extranonce2_size is None:
-            if time.time() > deadline:
-                raise TimeoutError("Stratum subscribe timed out")
-            msg = self.read_message()
-            if msg is None:
-                continue
-            self.handle_message(msg)
+        self.sock = socket.create_connection((self.host, self.port), self.timeout)
+        self.file = self.sock.makefile("rwb", buffering=0)
+        result = self.request("mining.subscribe",
+                              ["Ashlynn-NSIS-M311/1.0"])
+        if not isinstance(result, list) or len(result) < 3:
+            raise RuntimeError("Malformed mining.subscribe result: " + repr(result))
+        self.extranonce1 = bytes.fromhex(result[1])
+        self.extranonce2_size = int(result[2])
+        if self.extranonce2_size < 0 or self.extranonce2_size > 16:
+            raise RuntimeError("Unsupported extranonce2 size")
         result = self.request("mining.authorize", [self.user, self.password])
         if result is not True:
             raise RuntimeError("CKPool authorization failed: " + repr(result))
@@ -270,16 +267,13 @@ def mine_loop(client, lane_count, max_runtime, max_hashes, report_every):
                       "pool_rejected=", client.rejected,
                       "elapsed_s=", round(elapsed, 1), flush=True)
             # Keep reading asynchronous clean-job/difficulty messages.
-            client.sock.settimeout(0.001)
-            try:
+            readable, _, _ = select.select([client.sock], [], [], 0)
+            if readable:
                 client.pump()
-            except socket.timeout:
-                pass
-            finally:
-                client.sock.settimeout(client.timeout)
         if nonce_cursor >= (1 << 32):
             print("Nonce domain exhausted for extranonce2; rotating extranonce2.",
                   flush=True)
+            nonce_cursor = 0
     elapsed = max(time.time() - start, 1e-9)
     print("STOP hashes=", total, "H/s=", round(total/elapsed, 2),
           "pool_accepted=", client.accepted,
