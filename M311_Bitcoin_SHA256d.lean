@@ -160,7 +160,7 @@ def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
   fun i =>
-    let byteIndex := 31 - i.val / 8
+    let byteIndex := i.val / 8
     let bitIndex := i.val % 8
     decide (((digest[byteIndex]!).toNat / 2^bitIndex) % 2 = 1)
 
