@@ -36,4 +36,7 @@ jobs:
         run: lake exe cache get
 
       - name: Build imported M-311 modules and run kernel checks
-        run: lake build
+        run: |
+          lake build
+          lake build M311
+          lake env lean M311.lean
