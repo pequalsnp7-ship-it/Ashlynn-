@@ -28,7 +28,7 @@ def integerModeUpdate (mode : FrequencyMode) (frequencyTick : ℤ) :
     FrequencyMode :=
   match mode with
   | .low => if 5888000 ≤ frequencyTick then .high else .low
-  | .high => if frequencyTick ≤ 5887500 then .low else .high
+  | .high => if frequencyTick < 5887500 then .low else .high
 
 /-- A deterministic SEB controller tick: preserve measurements, update mode,
 and advance the cycle exactly once. -/
@@ -55,20 +55,20 @@ theorem crossing_iff_integer_tick (t : ℤ) :
     norm_num [channelCrossing] at hdiv ⊢
     exact hdiv
 
-/-- The decoded frequency is below the release boundary exactly when its
-integer tick is at most 5,887,500. -/
+/-- The decoded frequency is strictly below the release boundary exactly when its
+integer tick is less than 5,887,500. -/
 theorem release_iff_integer_tick (t : ℤ) :
-    (t : ℚ) / 10000 ≤ releaseThreshold ↔ t ≤ 5887500 := by
+    (t : ℚ) / 10000 < releaseThreshold ↔ t < 5887500 := by
   constructor
   · intro h
-    have hmul := mul_le_mul_of_nonneg_right h
-      (by norm_num : (0 : ℚ) ≤ 10000)
+    have hmul := mul_lt_mul_of_pos_right h
+      (by norm_num : (0 : ℚ) < 10000)
     norm_num [releaseThreshold, channelCrossing, hysteresis] at hmul
     exact_mod_cast hmul
   · intro h
-    have hq : (t : ℚ) ≤ (5887500 : ℚ) := by exact_mod_cast h
-    have hdiv := div_le_div_of_nonneg_right hq
-      (by norm_num : (0 : ℚ) ≤ 10000)
+    have hq : (t : ℚ) < (5887500 : ℚ) := by exact_mod_cast h
+    have hdiv := div_lt_div_of_pos_right hq
+      (by norm_num : (0 : ℚ) < 10000)
     norm_num [releaseThreshold, channelCrossing, hysteresis] at hdiv ⊢
     exact hdiv
 
