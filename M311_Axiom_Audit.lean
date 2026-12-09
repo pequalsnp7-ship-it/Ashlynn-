@@ -1,0 +1,22 @@
+import M311_SAT_Witness_Verifier
+import M311_Plucker_Klein
+import M311_Bitcoin_Entry11_Frequency_IHO_SEB
+import M311_SAT_Population_Bridge
+import M311_SEB_NonProgress_Witness
+import M311_NSIS_Composed_Progress_Kernel
+import M311_SAT_Register_Bridge
+
+/-!
+# Kernel dependency audit
+
+These commands emit Lean's axiom dependencies for representative theorems.
+The build log is the audit record. Standard Lean/Mathlib axioms, if present,
+must be reported explicitly; this is not a claim of axiom-freedom.
+-/
+
+#print axioms M311.Complexity.SAT.witness_checker_sound
+#print axioms M311.Geometry.pluckerEncode_klein
+#print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
+#print axioms M311.Complexity.SAT.verifierSelection_progress_and_preservation
+#print axioms M311.NSIS.Architecture.goal_reachable
+#print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_correct
