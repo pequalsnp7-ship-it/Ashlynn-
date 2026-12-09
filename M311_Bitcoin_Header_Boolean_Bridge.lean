@@ -46,8 +46,8 @@ theorem bit_index_bit_in_range (i : Fin 640) :
     NSIS Bitcoin candidate-state header. -/
 theorem serialized_bits_type_is_existing_header
     (h : HeaderFields) :
-    serializeBits h : HeaderBits := by
-  exact serializeBits h
+    ∃ bits : HeaderBits, bits = serializeBits h := by
+  exact ⟨serializeBits h, rfl⟩
 
 /-- Nonce rolling preserves all Boolean bits belonging to the first 76 bytes. -/
 theorem nonce_roll_preserves_first_608_bits
