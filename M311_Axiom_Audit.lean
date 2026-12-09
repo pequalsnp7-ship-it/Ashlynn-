@@ -6,6 +6,7 @@ import M311_SEB_NonProgress_Witness
 import M311_NSIS_Composed_Progress_Kernel
 import M311_SAT_Register_Bridge
 import M311_Frequency_Plucker_Encoding
+import M311_Integer_SEB_Plucker_Population
 
 /-!
 # Kernel dependency audit
