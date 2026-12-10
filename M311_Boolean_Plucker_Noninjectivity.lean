@@ -14,6 +14,8 @@ namespace M311
 namespace Unified
 
 open M311.Complexity.SAT
+open M311.Geometry
+open M311.Encoding
 
 /-- Assignment with every bit false. -/
 def allFalseAssignment : Assignment 8 := fun _ => false
@@ -38,7 +40,7 @@ theorem boolean_plucker_projection_collision :
   fin_cases i <;>
     simp [assignmentPlucker, assignmentLeft, assignmentRight,
       boolResidue, allFalseAssignment, finalBitAssignment,
-      pluckerEncode, packPlucker] <;> norm_num
+      M311.Geometry.pluckerEncode, M311.Encoding.packPlucker] <;> norm_num
 
 /-- The Boolean-to-Pluecker projection is not injective on 8-bit assignments. -/
 theorem boolean_plucker_projection_not_injective :
