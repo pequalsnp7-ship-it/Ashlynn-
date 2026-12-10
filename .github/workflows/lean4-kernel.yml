@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding]
+    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lean 4 elaboration and kernel checking
+    name: Lean 4 elaboration, kernel checking, and theorem-root axiom audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout private repository
@@ -38,17 +38,30 @@ jobs:
       - name: Build imported M-311 modules and run kernel checks
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           {
             lake build
             lake build M311
             lake env lean M311.lean
           } 2>&1 | tee m311-lean-build.log
 
+      - name: Run E1 theorem-root axiom audit and reject sorryAx
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean --trust=0 M311_Axiom_Audit.lean 2>&1 | tee m311-kernel-axiom-audit.txt
+          if grep -q 'sorryAx' m311-kernel-axiom-audit.txt; then
+            echo 'FAIL: an audited theorem root depends on sorryAx'
+            exit 30
+          fi
+          echo 'PASS: audited E1 and M-311 theorem roots contain no sorryAx dependency'
+
       - name: Upload complete Lean diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m311-lean-build-log
-          path: m311-lean-build.log
+          name: m311-kernel-verification-diagnostics
+          path: |
+            m311-lean-build.log
+            m311-kernel-axiom-audit.txt
           if-no-files-found: warn
