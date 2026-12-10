@@ -8,6 +8,7 @@ import M311_SAT_Register_Bridge
 import M311_Frequency_Plucker_Encoding
 import M311_Integer_SEB_Plucker_Population
 import M311_Lossless_Assignment_Grassmannian
+import M311_Deterministic_Innovation
 import M311_Unified_Boolean_Plucker_IHO_SEB
 import M311_Boolean_Plucker_Noninjectivity
 
@@ -43,6 +44,10 @@ must be reported explicitly; this is not a claim of axiom-freedom.
 #print axioms M311.Geometry.AssignmentCodec.encodeAssignment_injective
 #print axioms M311.Geometry.AssignmentCodec.encodeAssignment_all_klein
 #print axioms M311.Geometry.AssignmentCodec.decodeState_encodeState
+#print axioms M311.Complexity.Innovation.probe_flips_scheduled_free
+#print axioms M311.Complexity.Innovation.every_free_coordinate_changes
+#print axioms M311.Complexity.Innovation.retained_probe_is_member
+#print axioms M311.Complexity.Innovation.selected_probe_is_nonstationary
 
 #print axioms M311.Bitcoin.Entry11.seb_crossing_point_engages
 #print axioms M311.Bitcoin.Entry11.seb_release_equality_holds
