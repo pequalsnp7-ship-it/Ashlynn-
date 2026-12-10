@@ -60,7 +60,10 @@ theorem every_free_coordinate_changes {d k : ℕ}
   refine ⟨slot, ?_⟩
   have hflip := probe_flips_scheduled_free schedule fixed a slot hk (by
     simpa [hslot] using hfree)
-  simpa [hslot] using hflip
+  have hflip' : probeAt schedule fixed a slot.val hk i = !a i := by
+    simpa [hslot] using hflip
+  rw [hflip']
+  cases a i <;> decide
 
 /-- The probe is retained as the first member of the next population. -/
 def retainProbe {d : ℕ} (population : List (Fin d → Bool))
