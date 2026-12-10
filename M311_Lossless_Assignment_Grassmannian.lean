@@ -109,7 +109,8 @@ def IsCanonicalState {n : ℕ} (s : AssignmentFrames n) : Prop :=
 
 theorem encodeState_is_canonical {n : ℕ} (a : Fin n → Bool) :
     IsCanonicalState (encodeState a) := by
-  rfl
+  simpa [IsCanonicalState] using
+    congrArg (encodeState) (decodeState_encodeState a)
 
 end AssignmentCodec
 end Geometry
