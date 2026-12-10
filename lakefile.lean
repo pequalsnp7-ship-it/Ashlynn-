@@ -23,6 +23,8 @@ lean_lib M311_NSIS_Composed_Progress_Kernel
 lean_lib M311_Fixed_Register_Capacity
 lean_lib M311_SAT_Scalable_Register
 lean_lib M311_SAT_Register_Bridge
+lean_lib M311_Frequency_Plucker_Encoding
+lean_lib M311_Integer_SEB_Plucker_Population
 lean_lib M311_Bitcoin_Boolean_State
 lean_lib M311_Bitcoin_Scalable_Population
 lean_lib M311_Bitcoin_TargetBlind_Scheduler
@@ -34,4 +36,9 @@ lean_lib M311_Bitcoin_Header_Serialization
 lean_lib M311_Bitcoin_Header_Boolean_Bridge
 lean_lib M311_Bitcoin_SHA256d
 lean_lib M311_Bitcoin_SHA256d_KAT
+lean_lib M311_Lossless_Assignment_Grassmannian
+lean_lib M311_Deterministic_Innovation
+lean_lib M311_Unified_Boolean_Plucker_IHO_SEB
+lean_lib M311_Boolean_Plucker_Noninjectivity
+lean_lib M311_Axiom_Audit
 lean_lib M311

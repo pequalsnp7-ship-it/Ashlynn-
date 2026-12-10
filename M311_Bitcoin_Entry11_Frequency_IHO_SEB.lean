@@ -63,14 +63,14 @@ def releaseThreshold : ℚ := channelCrossing - hysteresis
 /--
 SEB mode update:
 * low -> high at or above the 588.8 crossing;
-* high -> low only at or below 588.75;
+* high -> low only below 588.75;
 * otherwise retain the prior mode.
 This is a Schmitt-trigger-style hysteresis rule.
 -/
 def nextMode (current : FrequencyMode) (nextFrequency : ℚ) : FrequencyMode :=
   match current with
   | .low => if channelCrossing ≤ nextFrequency then .high else .low
-  | .high => if nextFrequency ≤ releaseThreshold then .low else .high
+  | .high => if nextFrequency < releaseThreshold then .low else .high
 
 /-- SEB transition: monotone cycle, valid next IHO state, and correct mode update. -/
 def SEBTransition (a b : FrequencyState) : Prop :=
@@ -89,8 +89,32 @@ theorem seb_preserves_entry_admissible {a b : FrequencyState}
 theorem seb_uses_crossing_and_hysteresis
     (f : ℚ) :
     nextMode .low f = (if channelCrossing ≤ f then .high else .low) ∧
-    nextMode .high f = (if f ≤ releaseThreshold then .low else .high) := by
+    nextMode .high f = (if f < releaseThreshold then .low else .high) := by
   constructor <;> rfl
+
+/-- Regression test: the exact 588.8 point engages the controller. -/
+theorem seb_crossing_point_engages :
+    nextMode .low channelCrossing = .high := by
+  simp [nextMode]
+
+/-- Regression test: exactly 588.75 does NOT release an engaged controller. -/
+theorem seb_release_equality_holds :
+    nextMode .high releaseThreshold = .high := by
+  simp [nextMode]
+
+/-- Regression test: release occurs immediately below 588.75. -/
+theorem seb_release_below_boundary :
+    ∀ f : ℚ, f < releaseThreshold →
+      nextMode .high f = .low := by
+  intro f hf
+  simp [nextMode, hf]
+
+/-- Regression test: the hysteresis band preserves either prior mode. -/
+theorem seb_hysteresis_band_holds :
+    ∀ f : ℚ, releaseThreshold ≤ f → f < channelCrossing →
+      nextMode .low f = .low ∧ nextMode .high f = .high := by
+  intro f hlo hhi
+  simp [nextMode, not_le.mpr hhi, not_lt.mpr hlo]
 
 theorem release_threshold_exact :
     releaseThreshold = (11775 : ℚ) / 20 := by

@@ -5,18 +5,84 @@ import M311_SAT_Population_Bridge
 import M311_SEB_NonProgress_Witness
 import M311_NSIS_Composed_Progress_Kernel
 import M311_SAT_Register_Bridge
+import M311_Frequency_Plucker_Encoding
+import M311_Integer_SEB_Plucker_Population
+import M311_Lossless_Assignment_Grassmannian
+import M311_Deterministic_Innovation
+import M311_Unified_Boolean_Plucker_IHO_SEB
+import M311_Boolean_Plucker_Noninjectivity
 
 /-!
-# Kernel dependency audit
+# M-311 E1 theorem-root kernel dependency audit
 
-These commands emit Lean's axiom dependencies for representative theorems.
-The build log is the audit record. Standard Lean/Mathlib axioms, if present,
-must be reported explicitly; this is not a claim of axiom-freedom.
+Lean's kernel checks each imported declaration during elaboration. These
+commands expose the transitive axiom dependencies of the named theorem roots.
+The CI workflow runs this file with --trust=0 and rejects any sorryAx result.
+Standard Lean/Mathlib axioms are reported, not hidden or mislabeled as
+project-specific axioms.
+
+Scope: this audit verifies the listed theorem roots and their dependencies.
+It does not turn semantic equivalence into an efficient search algorithm,
+and it does not prove SAT reachability or polynomial complexity.
 -/
 
+-- Independent SAT witness checker.
+#print axioms M311.Complexity.SAT.evalClause_correct
+#print axioms M311.Complexity.SAT.evalCNF_correct
 #print axioms M311.Complexity.SAT.witness_checker_sound
-#print axioms M311.Geometry.pluckerEncode_klein
+#print axioms M311.Complexity.SAT.witness_checker_complete
+
+-- E1: M-311 register encoding and SAT/UNSAT semantic bridge.
+#print axioms M311.Complexity.SAT.Scalable.decode_encode_assignment
+#print axioms M311.Complexity.SAT.Scalable.encodeAssignment_injective
+#print axioms M311.Complexity.SAT.Scalable.register_word_width_is_311
+#print axioms M311.Complexity.SAT.RegisterBridge.check_encoded_assignment
+#print axioms M311.Complexity.SAT.RegisterBridge.registerSAT_iff_IsSAT
+#print axioms M311.Complexity.SAT.RegisterBridge.registerUNSAT_iff_not_IsSAT
+#print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_correct
+#print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_no_iff
+
+-- Integer Channel 37 / IHO and Pluecker serialization.
+#print axioms M311.Encoding.decodeFrequencyIHO_admissible
+#print axioms M311.Encoding.unpack_pack_plucker
+#print axioms M311.Encoding.pack_unpack_plucker
+#print axioms M311.Encoding.packed_wedge_satisfies_klein
+#print axioms M311.Encoding.crossing_iff_integer_tick
+#print axioms M311.Encoding.release_iff_integer_tick
+#print axioms M311.Encoding.integerModeUpdate_matches_rational
+#print axioms M311.Encoding.decode_integerSEBStep_is_SEBTransition
+#print axioms M311.Encoding.integerSEBStep_strict_cycle
+#print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_klein
+#print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_witness
+#print axioms M311.Complexity.SAT.pluckerCoupledStep_cycle_progress
+
+-- Lossless Grassmannian assignment codec and deterministic innovation.
+#print axioms M311.Geometry.AssignmentCodec.decodeAssignment_encodeAssignment
+#print axioms M311.Geometry.AssignmentCodec.encodeAssignment_injective
+#print axioms M311.Geometry.AssignmentCodec.encodeAssignment_all_klein
+#print axioms M311.Geometry.AssignmentCodec.decodeState_encodeState
+#print axioms M311.Complexity.Innovation.probe_flips_scheduled_free
+#print axioms M311.Complexity.Innovation.every_free_coordinate_changes
+#print axioms M311.Complexity.Innovation.retained_probe_is_member
+#print axioms M311.Complexity.Innovation.selected_probe_is_nonstationary
+
+-- Existing controller, progress, and unified invariant roots.
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
 #print axioms M311.Complexity.SAT.verifierSelection_progress_and_preservation
+#print axioms M311.Complexity.SAT.verifierSelection_candidate_idempotent
 #print axioms M311.NSIS.Architecture.goal_reachable
-#print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_correct
+
+#print axioms M311.Bitcoin.Entry11.seb_crossing_point_engages
+#print axioms M311.Bitcoin.Entry11.seb_release_equality_holds
+#print axioms M311.Bitcoin.Entry11.seb_release_below_boundary
+#print axioms M311.Bitcoin.Entry11.seb_hysteresis_band_holds
+
+#print axioms M311.Unified.boolean_projection_satisfies_klein
+#print axioms M311.Unified.step_membership
+#print axioms M311.Unified.step_survivors_verified
+#print axioms M311.Unified.step_preserves_existing_witness
+#print axioms M311.Unified.step_frequency_is_SEBTransition
+#print axioms M311.Unified.step_cycle_advances
+#print axioms M311.Unified.step_preserves_unified_invariant
+#print axioms M311.Unified.acceptance_requires_boolean_verification
+#print axioms M311.Unified.boolean_plucker_projection_not_injective
