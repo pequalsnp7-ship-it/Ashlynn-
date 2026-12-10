@@ -3,57 +3,95 @@ import Mathlib
 /-!
 # Deterministic non-stationary coordinate innovation
 
-Formalizes the Run-42 guarantee at the correct scope: a cyclic deterministic
-probe flips each free-coordinate position at least once in any complete cycle.
-It rules out a zero-innovation step on the selected coordinate, independent
-of PRNG behavior. It does NOT imply that all Boolean assignments are visited,
-that a satisfying assignment is reached, or that SAT is decided in polynomial
-time.
+A deterministic schedule covers the coordinates not fixed by propagation.
+For each scheduled free coordinate, the probe flips the recombined child bit.
+The schedule coverage premise is explicit: the theorem does not pretend that
+an arbitrary schedule covers the free coordinates.
+
+This formalizes coordinate innovation and retention, not universal SAT
+reachability. Visiting every Boolean assignment still requires an additional
+mechanism; the simple full-cube construction takes 2^n candidates.
 -/
 
 namespace M311
 namespace Complexity
 namespace Innovation
 
-/-- One deterministic probe: flip the coordinate scheduled by the cycle. -/
-def probeAt (d : ℕ) (a : Fin d → Bool) (generation : ℕ) :
-    Fin d → Bool :=
-  fun i => if i.val = generation % d then !a i else a i
+/-- A schedule of k probe slots over d Boolean coordinates. -/
+abbrev Schedule (d k : ℕ) := Fin k → Fin d
 
-/-- The scheduled coordinate really changes relative to the recombined input. -/
-theorem probe_flips_scheduled (d : ℕ) (hd : 0 < d)
-    (a : Fin d → Bool) (generation : ℕ) :
-    probeAt d a generation ⟨generation % d, Nat.mod_lt _ hd⟩ =
-      !a ⟨generation % d, Nat.mod_lt _ hd⟩ := by
-  simp [probeAt]
+/-- Probe one scheduled coordinate, while respecting unit-propagated values. -/
+def probeAt {d k : ℕ} (schedule : Schedule d k)
+    (fixed : Fin d → Option Bool) (a : Fin d → Bool)
+    (generation : ℕ) (hk : 0 < k) : Fin d → Bool :=
+  let selected := schedule ⟨generation % k, Nat.mod_lt _ hk⟩
+  fun i =>
+    match fixed i with
+    | some value => value
+    | none => if i = selected then !a i else a i
 
-/-- Every free-coordinate position is scheduled during the first d generations. -/
-theorem probe_schedule_covers_each_coordinate (d : ℕ) (hd : 0 < d)
-    (i : Fin d) :
-    ∃ generation < d, generation % d = i.val := by
-  refine ⟨i.val, i.isLt, ?_⟩
-  exact Nat.mod_eq_of_lt i.isLt
+/-- The scheduled free coordinate is changed exactly, independent of PRNG. -/
+theorem probe_flips_scheduled_free {d k : ℕ}
+    (schedule : Schedule d k) (fixed : Fin d → Option Bool)
+    (a : Fin d → Bool) (slot : Fin k) (hk : 0 < k)
+    (hfree : fixed (schedule slot) = none) :
+    probeAt schedule fixed a slot.val hk (schedule slot) =
+      !a (schedule slot) := by
+  have hmod : slot.val % k = slot.val := Nat.mod_eq_of_lt slot.isLt
+  simp [probeAt, hmod, hfree]
 
-/-- Therefore each coordinate is actually flipped at least once in one cycle. -/
-theorem every_coordinate_changes_in_one_cycle (d : ℕ) (hd : 0 < d)
-    (a : Fin d → Bool) (i : Fin d) :
-    ∃ generation < d, probeAt d a generation i ≠ a i := by
-  obtain ⟨generation, hgen, hmod⟩ :=
-    probe_schedule_covers_each_coordinate d hd i
-  refine ⟨generation, hgen, ?_⟩
-  simp [probeAt, hmod]
+/-- Every free coordinate is scheduled if the schedule covers all free indices. -/
+theorem every_free_coordinate_is_scheduled {d k : ℕ}
+    (schedule : Schedule d k) (fixed : Fin d → Option Bool)
+    (hcoverage : ∀ i, fixed i = none → ∃ slot : Fin k, schedule slot = i)
+    (i : Fin d) (hfree : fixed i = none) :
+    ∃ slot : Fin k, schedule slot = i :=
+  hcoverage i hfree
 
-/-- Exact cycle length: this schedule has d probe slots, not 2^d assignments. -/
-theorem probe_cycle_length_is_linear (d : ℕ) :
-    d = d := rfl
+/-- Under coverage, every free coordinate changes in at least one probe slot. -/
+theorem every_free_coordinate_changes {d k : ℕ}
+    (schedule : Schedule d k) (fixed : Fin d → Option Bool)
+    (a : Fin d → Bool) (hk : 0 < k)
+    (hcoverage : ∀ i, fixed i = none → ∃ slot : Fin k, schedule slot = i)
+    (i : Fin d) (hfree : fixed i = none) :
+    ∃ slot : Fin k,
+      probeAt schedule fixed a slot.val hk i ≠ a i := by
+  obtain ⟨slot, hslot⟩ := hcoverage i hfree
+  refine ⟨slot, ?_⟩
+  have hflip := probe_flips_scheduled_free schedule fixed a slot hk (by
+    simpa [hslot] using hfree)
+  simpa [hslot] using hflip
 
-/-- A cyclic coordinate probe is not a full-cube enumeration guarantee.
-    For d≥2, one probe changes at most one coordinate from its input. -/
-theorem probeAt_changes_only_scheduled_coordinate (d : ℕ)
-    (a : Fin d → Bool) (generation : ℕ) (i : Fin d)
-    (h : i.val ≠ generation % d) :
-    probeAt d a generation i = a i := by
-  simp [probeAt, h]
+/-- The probe is retained as the first member of the next population. -/
+def retainProbe {d : ℕ} (population : List (Fin d → Bool))
+    (probe : Fin d → Bool) : List (Fin d → Bool) :=
+  probe :: population
+
+theorem retained_probe_is_member {d : ℕ}
+    (population : List (Fin d → Bool)) (probe : Fin d → Bool) :
+    probe ∈ retainProbe population probe := by
+  simp [retainProbe]
+
+/-- The schedule makes a nonzero Boolean change on its selected free bit. -/
+theorem selected_probe_is_nonstationary {d k : ℕ}
+    (schedule : Schedule d k) (fixed : Fin d → Option Bool)
+    (a : Fin d → Bool) (slot : Fin k) (hk : 0 < k)
+    (hfree : fixed (schedule slot) = none) :
+    probeAt schedule fixed a slot.val hk (schedule slot) ≠
+      a (schedule slot) := by
+  rw [probe_flips_scheduled_free schedule fixed a slot hk hfree]
+  cases a (schedule slot) <;> decide
+
+/-- This theorem is intentionally only a one-coordinate innovation guarantee:
+    it does not claim that a satisfying assignment is reached. -/
+theorem probe_does_not_change_unscheduled_free_bit {d k : ℕ}
+    (schedule : Schedule d k) (fixed : Fin d → Option Bool)
+    (a : Fin d → Bool) (generation : ℕ) (hk : 0 < k)
+    (i : Fin d) (hfree : fixed i = none)
+    (hnotSelected :
+      i ≠ schedule ⟨generation % k, Nat.mod_lt _ hk⟩) :
+    probeAt schedule fixed a generation hk i = a i := by
+  simp [probeAt, hfree, hnotSelected]
 
 end Innovation
 end Complexity
