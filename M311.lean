@@ -12,10 +12,9 @@ import M311_NSIS_Composed_Progress_Kernel
 import M311_Fixed_Register_Capacity
 import M311_SAT_Scalable_Register
 import M311_SAT_Register_Bridge
-import M311_Axiom_Audit
 import M311_Frequency_Plucker_Encoding
 import M311_Integer_SEB_Plucker_Population
-
+import M311_Lossless_Assignment_Grassmannian
 import M311_Unified_Boolean_Plucker_IHO_SEB
-
 import M311_Boolean_Plucker_Noninjectivity
+import M311_Axiom_Audit
