@@ -8,6 +8,7 @@ import M311_SAT_Register_Bridge
 import M311_Frequency_Plucker_Encoding
 import M311_Integer_SEB_Plucker_Population
 import M311_Unified_Boolean_Plucker_IHO_SEB
+import M311_Boolean_Plucker_Noninjectivity
 
 /-!
 # Kernel dependency audit
@@ -51,5 +52,4 @@ must be reported explicitly; this is not a claim of axiom-freedom.
 #print axioms M311.Unified.step_cycle_advances
 #print axioms M311.Unified.step_preserves_unified_invariant
 #print axioms M311.Unified.acceptance_requires_boolean_verification
-
 #print axioms M311.Unified.boolean_plucker_projection_not_injective
