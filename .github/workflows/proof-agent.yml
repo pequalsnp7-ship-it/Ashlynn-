@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m py_compile app.py test_agent.py
+      - run: python -m py_compile app.py test_agent.py qlearning.py multivector.py lean_gate.py
         working-directory: proof-agent
       - run: python -m unittest -v
         working-directory: proof-agent
