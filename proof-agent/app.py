@@ -17,7 +17,7 @@ def run(f,popn=128,seed=311):
  with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time())
  log("start",f"{n} variables, {len(C)} clauses")
  g=0
- while not stop.is_set():
+ while not stop.is_set() and g < 100:
   R=sorted(((sum(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C),a) for a in P),key=lambda z:z[0],reverse=True);best,a=R[0]
   with lock:S.update(generation=g,evaluations=S["evaluations"]+len(P),best_score=best)
   if verify(C,a):
