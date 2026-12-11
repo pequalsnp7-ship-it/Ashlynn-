@@ -142,6 +142,45 @@ theorem iho_reference_exact :
     ihoReference = (1787 : ℚ) / 2000 := by
   norm_num [ihoReference]
 
+/-- The calibrated IHO band has exact width 3/10. -/
+theorem iho_band_width_exact : ihoUpper - ihoLower = (3 : ℚ) / 10 := by
+  norm_num [ihoUpper, ihoLower]
+
+/-- The IHO admissible interval is nonempty (4.2 is an admissible endpoint). -/
+theorem iho_band_nonempty : ∃ x : ℚ, ihoLower ≤ x ∧ x ≤ ihoUpper := by
+  exact ⟨ihoLower, le_rfl, by norm_num [ihoLower, ihoUpper]⟩
+
+/-- Exact hysteresis gap: the release point lies strictly below the upward crossing. -/
+theorem hysteresis_gap_exact :
+    channelCrossing - releaseThreshold = hysteresis := by
+  unfold releaseThreshold
+  ring
+
+/-- With fixed input frequency, one SEB mode update is idempotent.
+    This captures stateful hysteresis without asserting physical convergence. -/
+theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
+    nextMode (nextMode m f) f = nextMode m f := by
+  cases m <;> by_cases h : channelCrossing ≤ f <;>
+    by_cases hr : f ≤ releaseThreshold <;>
+    simp [nextMode, h, hr] <;> linarith [hysteresis_gap_exact]
+
+/-- Every SEB transition lands in the exact IHO band. -/
+theorem seb_transition_iho_admissible {a b : FrequencyState}
+    (h : SEBTransition a b) : IHOAdmissible b := h.2.2.2
+
+/-- Every SEB transition lands in a frequency-admissible state. -/
+theorem seb_transition_frequency_admissible {a b : FrequencyState}
+    (h : SEBTransition a b) : FrequencyAdmissible b := h.2.1
+
+/-- The controller's exact calibration constants require no axioms. -/
+theorem calibration_constants_exact :
+    channelStart = (72 : ℚ) / 5 ∧
+    channelCrossing = (2944 : ℚ) / 5 ∧
+    multiplierLow = 32 ∧ multiplierHigh = (67 : ℚ) / 2 ∧
+    hysteresis = (1 : ℚ) / 20 := by
+  norm_num [channelStart, channelCrossing, multiplierLow,
+    multiplierHigh, hysteresis]
+
 end Entry11
 end Bitcoin
 end M311
