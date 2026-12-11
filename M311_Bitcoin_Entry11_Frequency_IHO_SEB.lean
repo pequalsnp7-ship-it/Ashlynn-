@@ -160,9 +160,19 @@ theorem hysteresis_gap_exact :
     This captures stateful hysteresis without asserting physical convergence. -/
 theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
     nextMode (nextMode m f) f = nextMode m f := by
-  cases m <;> by_cases h : channelCrossing ≤ f <;>
-    by_cases hr : f ≤ releaseThreshold <;>
-    simp [nextMode, h, hr] <;> linarith [hysteresis_gap_exact]
+  cases m
+  · by_cases h : channelCrossing ≤ f
+    · have hr : ¬ f ≤ releaseThreshold := by
+        intro hr
+        norm_num [channelCrossing, releaseThreshold, hysteresis] at h hr
+      simp [nextMode, h, hr]
+    · simp [nextMode, h]
+  · by_cases hr : f ≤ releaseThreshold
+    · have h : ¬ channelCrossing ≤ f := by
+        intro h
+        norm_num [channelCrossing, releaseThreshold, hysteresis] at h hr
+      simp [nextMode, h, hr]
+    · simp [nextMode, hr]
 
 /-- Every SEB transition lands in the exact IHO band. -/
 theorem seb_transition_iho_admissible {a b : FrequencyState}
