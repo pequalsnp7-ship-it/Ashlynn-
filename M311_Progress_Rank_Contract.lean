@@ -30,7 +30,7 @@ def rankRelation {State : Type} (rank : Rank State) :
 theorem rank_relation_wellFounded {State : Type}
     (rank : Rank State) :
     WellFounded (rankRelation rank) := by
-  exact InvImage.wf rank Nat.lt_wf
+  exact InvImage.wf rank Nat.lt_wfRel.wf
 
 /--
 The required progress obligation: each actual nonterminal transition
@@ -74,7 +74,7 @@ theorem descending_nat_chain_bound :
             apply ih y
             · rfl
             · intro i hi
-              exact hdec (i + 1) (by simpa using hi)
+              exact hdec (i + 1) (by omega)
           have hfirst : y < B := by
             have := hdec 0 (by simp)
             simpa using this
