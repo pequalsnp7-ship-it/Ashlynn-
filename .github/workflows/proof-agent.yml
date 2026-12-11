@@ -1,0 +1,19 @@
+name: proof-agent-tests
+on:
+  push:
+    paths:
+      - 'proof-agent/**'
+      - '.github/workflows/proof-agent.yml'
+  workflow_dispatch:
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile app.py test_agent.py
+        working-directory: proof-agent
+      - run: python -m unittest -v
+        working-directory: proof-agent
