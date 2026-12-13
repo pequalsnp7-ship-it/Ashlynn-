@@ -141,7 +141,11 @@ theorem coupledStep_decreases (X : Population n K) (mode : SpectralMode X)
   | cons q qs =>
       rcases q with ⟨r, i⟩
       have hmem : (r, i) ∈ admissibleMoves X mode f := by simp [hm]
-      exact (List.mem_filter.mp hmem).2.1
+      have hpair : informationLagrangian (flipMember X r i) f <
+          informationLagrangian X f ∧
+          0 < spectralFlipScore X mode r i :=
+        of_decide_eq_true (List.mem_filter.mp hmem |>.2)
+      exact hpair.1
 
 /-- Every accepted transition decreases a natural-valued potential.
 Consequently a trajectory cannot make infinitely many accepted transitions.
@@ -151,13 +155,13 @@ theorem no_infinite_strict_descent (X : Population n K) (f : CNF n)
     (hdec : ∀ t, informationLagrangian (Y (t + 1)) f <
       informationLagrangian (Y t) f) :
     False := by
-  have hmono : ∀ t, informationLagrangian (Y t) f ≤
-      informationLagrangian (Y 0) f - t := by
+  have hmono : ∀ t, informationLagrangian (Y t) f + t ≤
+      informationLagrangian (Y 0) f := by
     intro t
     induction t with
     | zero => simp
     | succ t ih =>
-        have hs := hdec t
+        have hs := Nat.succ_le_of_lt (hdec t)
         omega
   have hlarge := hmono (informationLagrangian (Y 0) f + 1)
   omega
