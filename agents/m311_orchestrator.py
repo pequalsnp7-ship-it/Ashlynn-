@@ -13,6 +13,7 @@ LANES = {
  "proof_audit": ["Identify Lean theorem gaps, assumptions, axioms, and sorry","Suggest minimal kernel-checkable lemma decomposition"]
 }
 ACTIONS=list(LANES)
+FACETS = ["derive definitions and minimal Lean lemma", "search concrete small counterexamples", "prove transition invariant by induction", "audit soundness and completeness", "identify hidden assumptions", "bound runtime in bit operations", "bound memory and state size", "analyze adversarial input families", "decompose into kernel-checkable lemmas", "prove alternate encoding equivalence", "audit termination", "separate experiments from universal claims"]
 def loadq(p):
  try:return json.loads(Path(p).read_text())
  except:return {"q":{},"visits":{}}
@@ -40,7 +41,7 @@ def main():
  # only budgeted representatives execute. This avoids duplicate prompt/API churn.
  candidates=[]
  for i in range(args.logical_agents):
-  lane=choose(q,rng); objective=rng.choice(LANES[lane])
+  lane=choose(q,rng); objective=rng.choice(LANES[lane])+"; focus: "+FACETS[i % len(FACETS)]
   fingerprint=hashlib.sha256((lane+"|"+objective).encode()).hexdigest()[:16]
   candidates.append({"logical_agent":i,"lane":lane,"objective":objective,"fingerprint":fingerprint})
  unique={}
@@ -58,9 +59,14 @@ def main():
   fs=[pool.submit(run,c) for c in selected]
   for f in as_completed(fs):results.append(f.result())
  for r in results:
-  lane=r["lane"]; status=r["result"].get("status")
-  # reward only validated useful statuses; proposals are neutral until Lean-backed outcome.
-  update(q,lane,1.0 if status=="kernel_verified" else 0.0)
+  lane=r["lane"]; result=r["result"]; status=result.get("status")
+  response=result.get("response","")
+  # Proxy reward improves routing only; it is not proof validation.
+  proxy=0.25 if status=="proposal_only" and len(response)>500 and "proof" in response.lower() else 0.0
+  reward=1.0 if status=="kernel_verified" else proxy
+  update(q,lane,reward)
+  r["routing_reward"]=reward
+  r["reward_semantics"]="heuristic proposal proxy, not theorem validation"
  (out/"worker-results.json").write_text(json.dumps(results,indent=2))
  Path(args.qfile).parent.mkdir(parents=True,exist_ok=True);Path(args.qfile).write_text(json.dumps(q,indent=2))
  print(json.dumps({"logical_agents":args.logical_agents,"pruned":args.logical_agents-len(unique),"selected":len(selected),"parallel_cap":args.max_parallel,"api_enabled":bool(os.getenv("OPENAI_API_KEY")),"artifact":str(out)},indent=2))
