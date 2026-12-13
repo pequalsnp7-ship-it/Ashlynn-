@@ -169,12 +169,7 @@ theorem current_controller_not_globally_reachable :
     induction t with
     | zero => rfl
     | succ t ih =>
-        change CoupledPopulation.exactCoupledStep
-          ((fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[t]
-            stationaryPopulation) witnessFormula =
-          CoupledPopulation.exactCoupledStep (localControllerRun t)
-            witnessFormula
-        rw [ih]
+        simp only [Function.iterate_succ_apply', localControllerRun, ih]
   rw [hrun, localController_never_reaches_zero_energy] at hzero
   omega
 
