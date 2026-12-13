@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ashlynn NSIS · Verification Status</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121b30;--line:#26344e;--muted:#9eacc4;--text:#edf3ff;--accent:#8bb7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#17294a 0,transparent 45%),var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:34px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(28px,5vw,44px);margin:8px 0}p{color:var(--muted);line-height:1.6}.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:24px 0}.card{background:linear-gradient(145deg,#15223a,#10182a);border:1px solid var(--line);border-radius:16px;padding:19px}.k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.v{font-size:25px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.status{font-weight:700}.success{color:#6ee7b7}.failure{color:#fca5a5}.pending{color:#fcd34d}.muted{color:var(--muted)}a{color:var(--accent)}small{color:var(--muted)}.notice{font-size:13px;border-left:3px solid var(--accent);padding:10px 14px;background:#101a2d;border-radius:6px;margin-top:20px}
+</style>
+</head>
+<body><div id="root"></div>
+<script type="text/babel">
+const {useEffect,useState}=React;
+function App(){
+ const [data,setData]=useState(null),[err,setErr]=useState(false);
+ async function refresh(){try{const r=await fetch('./status.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();setData(await r.json());setErr(false)}catch(e){setErr(true)}}
+ useEffect(()=>{refresh();const t=setInterval(refresh,30000);return()=>clearInterval(t)},[]);
+ const state=data?.conclusion||data?.status||'Awaiting first published run';
+ const cls=state==='success'?'success':state==='failure'?'failure':'pending';
+ return <main>
+  <div className="top"><div><div className="eyebrow">Ashlynn NSIS / M-311</div><h1>Verification status</h1><p>Live, read-only view of the formal verification pipeline.</p></div><div className="pill">● Refreshes every 30 seconds</div></div>
+  <div className="grid">
+   <div className="card"><div className="k">Latest build</div><div className={'v status '+cls}>{state.replaceAll('_',' ')}</div></div>
+   <div className="card"><div className="k">Run number</div><div className="v">{data?.run_number??'—'}</div></div>
+   <div className="card"><div className="k">Last update (UTC)</div><div className="v" style={{fontSize:18}}>{data?.updated_at?new Date(data.updated_at).toLocaleString():'Waiting'}</div></div>
+   <div className="card"><div className="k">Revision</div><div className="v" style={{fontSize:18}}>{data?.revision??'—'}</div></div>
+  </div>
+  <section className="panel"><div className="k">Verification stages</div>
+   {data?.checks?.length?data.checks.map((x,i)=><div className="row" key={i}><span>{x.name}</span><span className={'status '+(x.conclusion==='success'?'success':x.conclusion==='failure'?'failure':'pending')}>{x.conclusion||x.status||'queued'}</span></div>):<p>{err?'Status feed is not available yet.':'No published run data yet.'}</p>}
+  </section>
+  <section className="panel"><div className="k">What this page reports</div><p>Build execution and check outcomes only. A successful build means the configured Lean compilation and audit workflow completed successfully; it is not, by itself, a claim that every broader research objective has been proved.</p>
+   {data?.run_url&&<p><a href={data.run_url} target="_blank" rel="noreferrer">Open official verification run ↗</a></p>}
+  </section>
+  <div className="notice">Private research details are intentionally withheld. This public view does not display source code, theorem statements, formulas, model parameters, credentials, internal logs, or network addresses.</div>
+  <p><small>{err?'Connection issue — retrying automatically.': 'Feed checked '+new Date().toLocaleTimeString()}</small></p>
+ </main>
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
