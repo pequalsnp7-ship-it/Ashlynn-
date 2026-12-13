@@ -21,3 +21,4 @@ import M311_Boolean_Plucker_Noninjectivity
 import M311_Bitcoin_Nonce_Coverage
 import M311_Protein_Folding_Polynomial_Progress
 import M311_Axiom_Audit
+import M311_Coupled_Population_Dynamics
