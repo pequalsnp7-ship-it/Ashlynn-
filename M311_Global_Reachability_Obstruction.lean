@@ -31,8 +31,8 @@ def witnessFormula : CNF 3 :=
   [ [neg y, pos x, pos x]
   , [pos x, pos z, neg z]
   , [pos z, neg z, neg z]
-  , [pos x, neg y, neg y]
-  , [pos x, neg x, pos z]
+  , [pos y, neg x, neg x]
+  , [pos y, neg y, pos z]
   , [neg z, neg x, neg z]
   , [pos x, pos y, pos x] ]
 
