@@ -69,6 +69,8 @@ jobs:
             require("fs").writeFileSync("docs/status.json", JSON.stringify(safe, null, 2));
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload dashboard
         uses: actions/upload-pages-artifact@v3
         with:
