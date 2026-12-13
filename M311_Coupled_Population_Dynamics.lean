@@ -82,10 +82,11 @@ def spectralParticipation (v : Fin n → ℤ) : ℕ :=
   (Finset.univ.filter fun i => v i ≠ 0).card
 
 /-- Spectral alignment of a proposed flip with a certified mode.
-The absolute value prevents sign convention from changing its magnitude. -/
+The mode's total support participation scales each coordinate's spectral
+weight; zero-weight coordinates are excluded from the transition. -/
 def spectralFlipScore (X : Population n K) (mode : SpectralMode X)
     (r : Fin K) (i : Fin n) : ℕ :=
-  Int.natAbs (mode.vector i)
+  Int.natAbs (mode.vector i) * spectralParticipation mode.vector
 
 /-- All possible one-bit population perturbations in canonical order. -/
 def candidateMoves : List (Fin K × Fin n) :=
