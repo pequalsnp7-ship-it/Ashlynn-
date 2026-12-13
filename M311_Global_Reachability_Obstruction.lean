@@ -42,7 +42,7 @@ def stationaryAssignment : Assignment 3 :=
 
 /-- A satisfying assignment, three flips away: x=true, y=false, z=false. -/
 def satisfyingAssignment : Assignment 3 :=
-  fun i => if i = x then true else false
+  fun i => if i = x then true else if i = y then true else false
 
 /-- The exhibited formula really is satisfiable. -/
 theorem witnessFormula_is_sat : IsSAT witnessFormula := by
@@ -101,10 +101,10 @@ theorem positive_energy_sat_trap :
 resonance rather than a single-bit local move. -/
 def flipTripleMember (X : CoupledPopulation.Population 3 1)
     (r : Fin 1) : CoupledPopulation.Population 3 1 :=
-  fun s k => if s = r then !(X s k) else X s k
+  fun s k => if s = r ∧ (k = x ∨ k = z) then !(X s k) else X s k
 
 theorem coordinated_resonance_escapes_trap :
-    CoupledPopulation.memberViolationEnergy
+    CoupledPopulation.booleanEnergy
       (flipTripleMember stationaryPopulation ⟨0, by decide⟩)
       witnessFormula = 0 := by
   decide
@@ -112,7 +112,7 @@ theorem coordinated_resonance_escapes_trap :
 theorem coordinated_escape_contrasts_local_trap :
     CoupledPopulation.exactCoupledStep stationaryPopulation witnessFormula =
       stationaryPopulation ∧
-    CoupledPopulation.memberViolationEnergy
+    CoupledPopulation.booleanEnergy
       (flipTripleMember stationaryPopulation ⟨0, by decide⟩)
       witnessFormula = 0 := by
   exact ⟨exact_controller_fixed_point, coordinated_resonance_escapes_trap⟩
@@ -154,8 +154,8 @@ theorem current_controller_not_globally_reachable :
   refine ⟨witnessFormula, witnessFormula_is_sat, stationaryPopulation,
     stationaryAssignment_positive_energy, ?_⟩
   intro t hzero
-  have hrun : CoupledPopulation.exactCoupledStep^[t]
-      stationaryPopulation witnessFormula = localControllerRun t := by
+  have hrun : (fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[t]
+      stationaryPopulation = localControllerRun t := by
     induction t with
     | zero => rfl
     | succ t ih => simp [Function.iterate_succ_apply', localControllerRun, ih]
