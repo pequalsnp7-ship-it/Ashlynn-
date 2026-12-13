@@ -26,23 +26,23 @@ private def z : Fin 3 := ⟨2, by decide⟩
 private def pos (i : Fin 3) : Literal 3 := ⟨i, true⟩
 private def neg (i : Fin 3) : Literal 3 := ⟨i, false⟩
 
-/-- A five-clause 3-CNF with a satisfiable assignment. -/
+/-- A seven-clause 3-CNF with a satisfying assignment (tautological clauses retained). -/
 def witnessFormula : CNF 3 :=
-  [ [neg z, pos x, pos y]
-  , [neg x, neg y, neg z]
-  , [neg y, neg x, pos z]
-  , [neg x, pos z, neg y]
-  , [pos y, pos z, pos x]
-  , [neg x, pos y, neg z]
-  , [pos z, pos y, neg x] ]
+  [ [neg y, pos x, pos x]
+  , [pos x, pos z, neg z]
+  , [pos z, neg z, neg z]
+  , [pos x, neg y, neg y]
+  , [pos x, neg x, pos z]
+  , [neg z, neg x, neg z]
+  , [pos x, pos y, pos x] ]
 
-/-- The positive-energy stationary assignment: x=false, y=true, z=false. -/
+/-- Positive-energy local minimum: x=false, y=true, z=true. -/
 def stationaryAssignment : Assignment 3 :=
-  fun i => if i = x then true else if i = z then true else false
+  fun i => if i = x then false else true
 
-/-- A satisfying assignment: x=false, y=false, z=true. -/
+/-- A satisfying assignment, three flips away: x=true, y=false, z=false. -/
 def satisfyingAssignment : Assignment 3 :=
-  fun i => if i = y then true else false
+  fun i => if i = x then true else false
 
 /-- The exhibited formula really is satisfiable. -/
 theorem witnessFormula_is_sat : IsSAT witnessFormula := by
@@ -97,32 +97,25 @@ theorem positive_energy_sat_trap :
   decide
 
 
-/-- A coordinated two-coordinate flip within one population member. -/
-def flipPairMember (X : CoupledPopulation.Population 3 1)
-    (r : Fin 1) (i j : Fin 3) : CoupledPopulation.Population 3 1 :=
-  fun s k =>
-    if s = r ∧ (k = i ∨ k = j) then !(X s k) else X s k
+/-- Coordinated three-coordinate transition, representing a collective
+resonance rather than a single-bit local move. -/
+def flipTripleMember (X : CoupledPopulation.Population 3 1)
+    (r : Fin 1) : CoupledPopulation.Population 3 1 :=
+  fun s k => if s = r then !(X s k) else X s k
 
-/-- The exhibited trap is escaped by a coordinated two-coordinate move:
-flipping y and z reaches the independently verified satisfying assignment. -/
-theorem two_coordinate_resonance_escapes_trap :
+theorem coordinated_resonance_escapes_trap :
     CoupledPopulation.memberViolationEnergy
-      (flipPairMember stationaryPopulation ⟨0, by decide⟩ x y ⟨0, by decide⟩)
+      (flipTripleMember stationaryPopulation ⟨0, by decide⟩)
       witnessFormula = 0 := by
   decide
 
-/-- The two-coordinate transition is a genuine global move for this example:
-it reaches zero energy, whereas the currently implemented one-coordinate
-controller is fixed at positive energy. -/
 theorem coordinated_escape_contrasts_local_trap :
     CoupledPopulation.exactCoupledStep stationaryPopulation witnessFormula =
       stationaryPopulation ∧
     CoupledPopulation.memberViolationEnergy
-      (flipPairMember stationaryPopulation ⟨0, by decide⟩ x y ⟨0, by decide⟩)
+      (flipTripleMember stationaryPopulation ⟨0, by decide⟩)
       witnessFormula = 0 := by
-  exact ⟨exact_controller_fixed_point, two_coordinate_resonance_escapes_trap⟩
-
-
+  exact ⟨exact_controller_fixed_point, coordinated_resonance_escapes_trap⟩
 
 /-- Iterate the currently implemented exact local controller from the
 positive-energy state. -/
@@ -157,7 +150,7 @@ theorem current_controller_not_globally_reachable :
         CoupledPopulation.booleanEnergy X f = 1 ∧
         ∀ t : Nat,
           CoupledPopulation.booleanEnergy
-            (CoupledPopulation.exactCoupledStep^[t] X f) f ≠ 0 := by
+            ((fun Y => CoupledPopulation.exactCoupledStep Y f)^[t] X) f ≠ 0 := by
   refine ⟨witnessFormula, witnessFormula_is_sat, stationaryPopulation,
     stationaryAssignment_positive_energy, ?_⟩
   intro t hzero
