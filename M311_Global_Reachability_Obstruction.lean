@@ -107,7 +107,7 @@ def flipPairMember (X : CoupledPopulation.Population 3 1)
 flipping y and z reaches the independently verified satisfying assignment. -/
 theorem two_coordinate_resonance_escapes_trap :
     CoupledPopulation.memberViolationEnergy
-      (flipPairMember stationaryPopulation ⟨0, by decide⟩ y z ⟨0, by decide⟩)
+      (flipPairMember stationaryPopulation ⟨0, by decide⟩ x y ⟨0, by decide⟩)
       witnessFormula = 0 := by
   decide
 
@@ -118,7 +118,7 @@ theorem coordinated_escape_contrasts_local_trap :
     CoupledPopulation.exactCoupledStep stationaryPopulation witnessFormula =
       stationaryPopulation ∧
     CoupledPopulation.memberViolationEnergy
-      (flipPairMember stationaryPopulation ⟨0, by decide⟩ y z ⟨0, by decide⟩)
+      (flipPairMember stationaryPopulation ⟨0, by decide⟩ x y ⟨0, by decide⟩)
       witnessFormula = 0 := by
   exact ⟨exact_controller_fixed_point, two_coordinate_resonance_escapes_trap⟩
 
