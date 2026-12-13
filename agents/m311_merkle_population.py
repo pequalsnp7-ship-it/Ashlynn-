@@ -90,8 +90,8 @@ def self_test() -> None:
     changed = dict(data[5]); changed["payload"] = 999
     assert not verify_proof(changed, merkle_proof(data, 5), root)
     assert merkle_root([]) == empty_root()
-    m = virtual_population_manifest(77_000_000_000_000, 1_000_000, "m311-v1")
-    assert m["shard_count"] == 77_000_000
+    m = virtual_population_manifest(77_000_000_000_000, 1_000_000_000, "m311-v1")
+    assert m["shard_count"] == 77_000
     print(json.dumps({"self_test":"PASS","records":len(data),
                       "root":root.hex(),"tamper_detection":"PASS",
                       "virtual_agents":m["logical_agents"],
