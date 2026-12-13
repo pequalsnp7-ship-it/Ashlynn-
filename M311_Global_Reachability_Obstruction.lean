@@ -121,6 +121,53 @@ theorem coordinated_escape_contrasts_local_trap :
   exact ⟨exact_controller_fixed_point, two_coordinate_resonance_escapes_trap⟩
 
 
+
+/-- Iterate the currently implemented exact local controller from the
+positive-energy state. -/
+def localControllerRun : Nat → CoupledPopulation.Population 3 1
+  | 0 => stationaryPopulation
+  | t + 1 =>
+      CoupledPopulation.exactCoupledStep (localControllerRun t)
+        witnessFormula
+
+/-- Every finite iterate remains at the same positive-energy fixed point. -/
+theorem localControllerRun_stays_trapped (t : Nat) :
+    localControllerRun t = stationaryPopulation := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+      simp [localControllerRun, ih, exact_controller_fixed_point]
+
+/-- The current local controller never reaches zero energy on this SAT
+instance, regardless of how many iterations it is allowed. -/
+theorem localController_never_reaches_zero_energy (t : Nat) :
+    CoupledPopulation.booleanEnergy (localControllerRun t)
+      witnessFormula = 1 := by
+  rw [localControllerRun_stays_trapped]
+  exact stationaryAssignment_positive_energy
+
+/-- Explicit refutation of universal reachability for the present local
+controller: a satisfiable input and initial population exist for which no
+finite number of controller iterations reaches a satisfying population. -/
+theorem current_controller_not_globally_reachable :
+    ∃ f : CNF 3, IsSAT f ∧
+      ∃ X : CoupledPopulation.Population 3 1,
+        CoupledPopulation.booleanEnergy X f = 1 ∧
+        ∀ t : Nat,
+          CoupledPopulation.booleanEnergy
+            (CoupledPopulation.exactCoupledStep^[t] X f) f ≠ 0 := by
+  refine ⟨witnessFormula, witnessFormula_is_sat, stationaryPopulation,
+    stationaryAssignment_positive_energy, ?_⟩
+  intro t hzero
+  have hrun : CoupledPopulation.exactCoupledStep^[t]
+      stationaryPopulation witnessFormula = localControllerRun t := by
+    induction t with
+    | zero => rfl
+    | succ t ih => simp [Function.iterate_succ_apply', localControllerRun, ih]
+  rw [hrun, localController_never_reaches_zero_energy] at hzero
+  omega
+
+
 end GlobalReachabilityAudit
 end SAT
 end Complexity
