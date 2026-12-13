@@ -3,32 +3,26 @@ import M311_Frequency_Plucker_Encoding
 /-!
 # Coupled frequency–IHO–Plücker invariant
 
-Constructive finite-step controller encoding. The state couples the exact
-fixed-point frequency/IHO record to six Plücker slots. The transition updates
-the frequency record under explicit admissibility guards and carries the
-bivector unchanged. Preservation follows from the definitions and the already
-proved coordinate encoding; no project-specific axioms are introduced.
-
-This is a state/invariant result only: it does not prove global convergence,
-polynomial runtime, or cryptographic collision resistance.
+Constructive finite-step controller encoding. The state couples exact
+fixed-point frequency/IHO data to six Plücker slots. A guarded tick updates
+controller fields and carries the bivector unchanged. This proves preservation
+of the encoded invariant, not global convergence or polynomial runtime.
 -/
 
 namespace M311
 namespace Encoding
 
-/-- Coupled controller and Grassmannian coordinate state. -/
 structure CoupledState where
   controller : FrequencyIHOCode
   plucker : PluckerCode ℚ
-  deriving DecidableEq
+  deriving DecidableEq, Repr
 
-/-- The coupled invariant: calibrated controller range and Klein quadric. -/
 def CoupledInvariant (s : CoupledState) : Prop :=
   FrequencyIHOCodeAdmissible s.controller ∧ PluckerCodeKlein s.plucker
 
-/-- A guarded deterministic controller tick, preserving the Plücker record. -/
+/-- Deterministic guarded tick; the natural-valued cycle cannot wrap negative. -/
 def coupledTick (s : CoupledState)
-    (frequencyTick ihoTick : ℤ) : CoupledState :=
+    (frequencyTick ihoTick : ℤ) (nextCycle : ℕ) : CoupledState :=
   { controller :=
       { frequencyTick := frequencyTick
         mode := nextMode s.controller.mode ((frequencyTick : ℚ) / 10000)
@@ -36,21 +30,16 @@ def coupledTick (s : CoupledState)
         ihoTick := ihoTick }
     plucker := s.plucker }
 
-/-- If the proposed integer coordinates lie in the calibration band,
-    the controller portion of the tick is admissible. -/
 theorem coupledTick_controller_admissible
-    (s : CoupledState) (frequencyTick ihoTick : ℤ)
+    (s : CoupledState) (frequencyTick ihoTick : ℤ) (nextCycle : ℕ)
     (hf : 144000 ≤ frequencyTick)
     (hiLo : 42000 ≤ ihoTick) (hiHi : ihoTick ≤ 45000) :
     FrequencyIHOCodeAdmissible
       (coupledTick s frequencyTick ihoTick nextCycle).controller := by
   exact ⟨hf, hiLo, hiHi⟩
 
-/-- The coupled invariant is preserved by every guarded tick.
-    The Klein condition is invariant because the Plücker slots are carried
-    unchanged, while controller admissibility follows from integer guards. -/
 theorem coupledTick_preserves_invariant
-    (s : CoupledState) (frequencyTick ihoTick : ℤ)
+    (s : CoupledState) (frequencyTick ihoTick : ℤ) (nextCycle : ℕ)
     (hf : 144000 ≤ frequencyTick)
     (hiLo : 42000 ≤ ihoTick) (hiHi : ihoTick ≤ 45000)
     (hK : PluckerCodeKlein s.plucker) :
@@ -59,9 +48,8 @@ theorem coupledTick_preserves_invariant
   · exact coupledTick_controller_admissible s frequencyTick ihoTick nextCycle hf hiLo hiHi
   · exact hK
 
-/-- Decoding a guarded tick yields the rational EntryAdmissible state. -/
 theorem coupledTick_decodes_admissible
-    (s : CoupledState) (frequencyTick ihoTick : ℤ)
+    (s : CoupledState) (frequencyTick ihoTick : ℤ) (nextCycle : ℕ)
     (hf : 144000 ≤ frequencyTick)
     (hiLo : 42000 ≤ ihoTick) (hiHi : ihoTick ≤ 45000) :
     EntryAdmissible
