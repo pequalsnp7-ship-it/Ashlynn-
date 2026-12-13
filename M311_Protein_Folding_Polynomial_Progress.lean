@@ -29,6 +29,25 @@ for every input size. The constants are part of the certificate. -/
 def PolynomiallyBounded (cost : ℕ → ℕ) : Prop :=
   ∃ C k : ℕ, ∀ n, cost n ≤ C * (n + 1) ^ k
 
+/-- Integer-valued clause-violation energy of an assignment. Each false
+clause contributes one unit; each satisfied clause contributes zero. -/
+def violationEnergy {n : ℕ} (a : Assignment n) : CNF n → ℕ
+  | [] => 0
+  | c :: cs =>
+      (if evalClause a c then 0 else 1) + violationEnergy a cs
+
+/-- The energy is exactly zero precisely when every clause is satisfied.
+This is a mathematical encoding fact, not a convergence theorem. -/
+theorem violationEnergy_zero_iff {n : ℕ} (a : Assignment n)
+    (f : CNF n) :
+    violationEnergy a f = 0 ↔ evalCNF a f = true := by
+  induction f with
+  | nil => simp [violationEnergy, evalCNF]
+  | cons c cs ih =>
+      cases hc : evalClause a c <;>
+        simp [violationEnergy, evalCNF, hc, ih]
+
+
 /-- Cost components that must not be hidden in a physical-computation claim. -/
 structure CostLedger where
   encoding : ℕ → ℕ
