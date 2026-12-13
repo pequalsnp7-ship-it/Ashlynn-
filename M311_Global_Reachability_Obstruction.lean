@@ -173,6 +173,7 @@ theorem current_controller_not_globally_reachable :
     | succ u ih =>
         simp only [Function.iterate_succ_apply']
         rw [ih]
+        rfl
   rw [hrun t, localController_never_reaches_zero_energy] at hzero
   omega
 
