@@ -50,3 +50,5 @@ lean_lib M311_Coupled_Population_Dynamics
 lean_lib M311_Population_Spectral_SEB
 
 lean_lib M311_Global_Reachability_Obstruction
+
+lean_lib M311_Merkle_Integrity_Proofs
