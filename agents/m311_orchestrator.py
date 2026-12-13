@@ -34,8 +34,8 @@ def request(prompt, model):
   return {"status":"proposal_only","response":data["choices"][0]["message"]["content"]}
  except Exception as e:return {"status":"worker_error","error":str(e)}
 def main():
- ap=argparse.ArgumentParser();ap.add_argument("--logical-agents",type=int,default=1000);ap.add_argument("--max-parallel",type=int,default=8);ap.add_argument("--budget",type=int,default=48);ap.add_argument("--seed",type=int,default=311);ap.add_argument("--qfile",default="agent-state/qtable.json");ap.add_argument("--out",default="agent-session");ap.add_argument("--model",default=os.getenv("OPENAI_MODEL","gpt-6"));args=ap.parse_args()
- if not 1<=args.logical_agents<=1000 or not 1<=args.max_parallel<=32 or not 1<=args.budget<=256:raise SystemExit("bounds: agents<=1000, parallel<=32, budget<=256")
+ ap=argparse.ArgumentParser();ap.add_argument("--logical-agents",type=int,default=1000);ap.add_argument("--max-parallel",type=int,default=32);ap.add_argument("--budget",type=int,default=48);ap.add_argument("--seed",type=int,default=311);ap.add_argument("--qfile",default="agent-state/qtable.json");ap.add_argument("--out",default="agent-session");ap.add_argument("--model",default=os.getenv("OPENAI_MODEL","gpt-6"));args=ap.parse_args()
+ if not 1<=args.logical_agents<=1000 or not 1<=args.max_parallel<=64 or not 1<=args.budget<=256:raise SystemExit("bounds: agents<=1000, parallel<=32, budget<=256")
  rng=random.Random(args.seed); q=loadq(args.qfile);out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
  # Deep pruning: 1000 logical slots collapse to unique lane/objective fingerprints;
  # only budgeted representatives execute. This avoids duplicate prompt/API churn.
