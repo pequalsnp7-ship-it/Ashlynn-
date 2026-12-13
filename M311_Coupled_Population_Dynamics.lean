@@ -84,9 +84,8 @@ def spectralParticipation (v : Fin n → ℤ) : ℕ :=
 /-- Spectral alignment of a proposed flip with a certified mode.
 The absolute value prevents sign convention from changing its magnitude. -/
 def spectralFlipScore (X : Population n K) (mode : SpectralMode X)
-    (r : Fin K) (i : Fin n) : ℤ :=
-  Int.natAbs (mode.vector i) *
-    (if X r i then 1 else -1)
+    (r : Fin K) (i : Fin n) : ℕ :=
+  Int.natAbs (mode.vector i)
 
 /-- All possible one-bit population perturbations in canonical order. -/
 def candidateMoves : List (Fin K × Fin n) :=
@@ -95,30 +94,35 @@ def candidateMoves : List (Fin K × Fin n) :=
 
 /-- A candidate is admissible when it strictly lowers the exact
 information-Lagrangian. -/
-def admissibleMoves (X : Population n K) (f : CNF n) :
-    List (Fin K × Fin n) :=
+def admissibleMoves (X : Population n K) (mode : SpectralMode X)
+    (f : CNF n) : List (Fin K × Fin n) :=
   (candidateMoves (n := n) (K := K)).filter fun q =>
-    informationLagrangian (flipMember X q.1 q.2) f <
-      informationLagrangian X f
+    decide
+      (informationLagrangian (flipMember X q.1 q.2) f <
+        informationLagrangian X f ∧
+       0 < spectralFlipScore X mode q.1 q.2)
 
 /-- Deterministic lexicographic coupled transition: choose the first
 admissible population-coordinate perturbation, or hold at a fixed point. -/
-def coupledStep (X : Population n K) (f : CNF n) : Population n K :=
-  match admissibleMoves X f with
+def coupledStep (X : Population n K) (mode : SpectralMode X)
+    (f : CNF n) : Population n K :=
+  match admissibleMoves X mode f with
   | [] => X
   | (r, i) :: _ => flipMember X r i
 
 /-- A state is stationary when no coupled one-bit perturbation lowers
 the Information-Lagrangian. -/
-def coupledStationary (X : Population n K) (f : CNF n) : Prop :=
-  admissibleMoves X f = []
+def coupledStationary (X : Population n K) (mode : SpectralMode X)
+    (f : CNF n) : Prop :=
+  admissibleMoves X mode f = []
 
 /-- The transition either holds or performs a population-coupled flip. -/
-theorem coupledStep_cases (X : Population n K) (f : CNF n) :
-    coupledStep X f = X ∨
-      ∃ r i, coupledStep X f = flipMember X r i := by
+theorem coupledStep_cases (X : Population n K) (mode : SpectralMode X)
+    (f : CNF n) :
+    coupledStep X mode f = X ∨
+      ∃ r i, coupledStep X mode f = flipMember X r i := by
   unfold coupledStep
-  cases h : admissibleMoves X f with
+  cases h : admissibleMoves X mode f with
   | nil => exact Or.inl rfl
   | cons q qs =>
       rcases q with ⟨r, i⟩
@@ -126,17 +130,17 @@ theorem coupledStep_cases (X : Population n K) (f : CNF n) :
 
 /-- If the state is not stationary, the chosen first transition is
 strictly descending in the Information-Lagrangian. -/
-theorem coupledStep_decreases (X : Population n K) (f : CNF n)
-    (h : admissibleMoves X f ≠ []) :
-    informationLagrangian (coupledStep X f) f <
+theorem coupledStep_decreases (X : Population n K) (mode : SpectralMode X)
+    (f : CNF n) (h : admissibleMoves X mode f ≠ []) :
+    informationLagrangian (coupledStep X mode f) f <
       informationLagrangian X f := by
   unfold coupledStep at *
-  cases hm : admissibleMoves X f with
+  cases hm : admissibleMoves X mode f with
   | nil => exact False.elim (h hm)
   | cons q qs =>
       rcases q with ⟨r, i⟩
-      have hmem : (r, i) ∈ admissibleMoves X f := by simp [hm]
-      exact (List.mem_filter.mp hmem).2
+      have hmem : (r, i) ∈ admissibleMoves X mode f := by simp [hm]
+      exact (List.mem_filter.mp hmem).2.1
 
 /-- Every accepted transition decreases a natural-valued potential.
 Consequently a trajectory cannot make infinitely many accepted transitions.
