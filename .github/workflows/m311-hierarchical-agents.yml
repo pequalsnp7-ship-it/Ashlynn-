@@ -10,12 +10,12 @@ on:
       max_parallel:
         description: "Concurrent model workers (quota-safe cap)"
         type: choice
-        default: "8"
+        default: "32"
         options: ["1","2","4","8","16","32"]
       budget:
         description: "Unique task proposals per run"
         type: choice
-        default: "48"
+        default: "128"
         options: ["8","16","32","48","64","96","128","256"]
 permissions:
   contents: read
