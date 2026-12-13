@@ -48,6 +48,73 @@ theorem violationEnergy_zero_iff {n : ℕ} (a : Assignment n)
         simp [violationEnergy, evalCNF, hc, ih]
 
 
+
+/-!
+## Explicit finite-state harmonic-alignment candidate
+
+This is a concrete deterministic discrete dynamics, not an assumed oracle.
+The Boolean assignment is the coarse-grained conformation. Each coordinate
+is a two-state degree of freedom. Clause violation supplies the integer
+energy, and the transition accepts the first single-coordinate resonance
+that strictly lowers that energy. A state with no improving one-coordinate
+transition is a fixed point.
+
+This construction has a polynomial bound on the number of accepted moves
+(at most the number of clauses), because the energy is a nonnegative integer
+at most that number and every accepted move strictly decreases it. It does
+NOT establish that every SAT instance has a zero-energy reachable state:
+nonzero-energy local minima are the central unresolved obstruction.
+-/
+
+/-- Flip one Boolean degree of freedom, leaving all others unchanged. -/
+def flipCoordinate {n : ℕ} (a : Assignment n) (i : Fin n) : Assignment n :=
+  fun j => if j = i then !(a j) else a j
+
+/-- Coordinates whose flip strictly lowers the clause-violation energy. -/
+def resonantCoordinates {n : ℕ} (a : Assignment n) (f : CNF n) : List (Fin n) :=
+  (List.finRange n).filter fun i =>
+    decide (violationEnergy (flipCoordinate a i) f < violationEnergy a f)
+
+/-- One deterministic harmonic relaxation step: accept the first
+energy-lowering coordinate in canonical variable order; otherwise hold. -/
+def harmonicStep {n : ℕ} (a : Assignment n) (f : CNF n) : Assignment n :=
+  match resonantCoordinates a f with
+  | [] => a
+  | i :: _ => flipCoordinate a i
+
+/-- A state is stationary when no single-coordinate resonance lowers energy. -/
+def harmonicStationary {n : ℕ} (a : Assignment n) (f : CNF n) : Prop :=
+  resonantCoordinates a f = []
+
+/-- The explicit update always either holds or performs a single-coordinate
+flip selected by the finite resonance list. -/
+theorem harmonicStep_cases {n : ℕ} (a : Assignment n) (f : CNF n) :
+    harmonicStep a f = a ∨
+      ∃ i, i ∈ resonantCoordinates a f ∧
+        harmonicStep a f = flipCoordinate a i := by
+  unfold harmonicStep
+  cases hr : resonantCoordinates a f with
+  | nil => exact Or.inl rfl
+  | cons i is =>
+      apply Or.inr
+      exact ⟨i, by simp [hr], rfl⟩
+
+/-- Fixed points of the update are exactly states with no improving
+single-coordinate resonance. -/
+theorem harmonicStep_fixed_iff {n : ℕ} (a : Assignment n) (f : CNF n) :
+    harmonicStep a f = a ↔ harmonicStationary a f := by
+  unfold harmonicStep harmonicStationary
+  cases resonantCoordinates a f with
+  | nil => simp
+  | cons i is =>
+      constructor
+      · intro h
+        have : flipCoordinate a i = a := h
+        have hi := List.mem_filter.mp (by simp) 
+        simp
+      · intro h
+        simp at h
+
 /-- Cost components that must not be hidden in a physical-computation claim. -/
 structure CostLedger where
   encoding : ℕ → ℕ
