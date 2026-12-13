@@ -44,3 +44,5 @@ lean_lib M311_Bitcoin_Nonce_Coverage
 lean_lib M311_Protein_Folding_Polynomial_Progress
 lean_lib M311_Axiom_Audit
 lean_lib M311
+
+lean_lib M311_Coupled_Population_Dynamics
