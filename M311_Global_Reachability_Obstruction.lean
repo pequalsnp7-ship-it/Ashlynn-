@@ -164,14 +164,16 @@ theorem current_controller_not_globally_reachable :
   refine ⟨witnessFormula, witnessFormula_is_sat, stationaryPopulation,
     stationaryAssignment_positive_energy, ?_⟩
   intro t hzero
-  have hrun : (fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[t]
-      stationaryPopulation = localControllerRun t := by
-    induction t with
+  have hrun : ∀ u : Nat,
+      (fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[u]
+        stationaryPopulation = localControllerRun u := by
+    intro u
+    induction u with
     | zero => rfl
-    | succ t ih =>
+    | succ u ih =>
         simp only [Function.iterate_succ_apply']
         rw [ih]
-  rw [hrun, localController_never_reaches_zero_energy] at hzero
+  rw [hrun t, localController_never_reaches_zero_energy] at hzero
   omega
 
 
