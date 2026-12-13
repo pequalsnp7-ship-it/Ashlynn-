@@ -1,0 +1,84 @@
+name: M-311 Proof Work Session
+
+on:
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: "Proof lane to verify"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - reachability
+          - folding
+          - spectral
+      cycles:
+        description: "Bounded repeat count (1–6; no infinite runner)"
+        type: choice
+        required: true
+        default: "1"
+        options: ["1", "2", "3", "4", "5", "6"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m311-proof-session-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Resolve dependencies
+        run: lake update
+      - name: Cache Mathlib
+        run: lake exe cache get
+      - name: Execute bounded proof cycles
+        env:
+          FOCUS: ${{ inputs.focus }}
+          CYCLES: ${{ inputs.cycles }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p proof-session
+          echo "commit=${GITHUB_SHA}" | tee proof-session/session.txt
+          echo "focus=${FOCUS}" | tee -a proof-session/session.txt
+          echo "cycles=${CYCLES}" | tee -a proof-session/session.txt
+          for cycle in $(seq 1 "${CYCLES}"); do
+            echo "=== cycle ${cycle}/${CYCLES} ===" | tee -a proof-session/session.txt
+            case "${FOCUS}" in
+              reachability) targets="M311_Global_Reachability_Obstruction" ;;
+              folding) targets="M311_Protein_Folding_Polynomial_Progress" ;;
+              spectral) targets="M311_Coupled_Population_Dynamics M311_Population_Spectral_SEB" ;;
+              all) targets="M311_Global_Reachability_Obstruction M311_Protein_Folding_Polynomial_Progress M311_Coupled_Population_Dynamics M311_Population_Spectral_SEB" ;;
+            esac
+            for target in ${targets}; do
+              echo "--- lake build ${target} ---" | tee -a proof-session/session.txt
+              lake build "${target}" 2>&1 | tee "proof-session/${target}-cycle-${cycle}.log" | tee -a proof-session/session.txt
+              status=${PIPESTATUS[0]}
+              echo "target=${target} cycle=${cycle} exit=${status}" | tee -a proof-session/session.txt
+              if [ "${status}" -ne 0 ]; then
+                echo "FAILED_TARGET=${target}" >> proof-session/failures.env
+              fi
+            done
+          done
+          if [ -f proof-session/failures.env ]; then
+            echo "One or more targets failed; see attached logs."
+            exit 1
+          fi
+      - name: Upload session checkpoint and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-proof-session-${{ github.run_id }}
+          path: proof-session/
+          if-no-files-found: warn
