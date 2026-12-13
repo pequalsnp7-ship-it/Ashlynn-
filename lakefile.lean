@@ -56,3 +56,4 @@ lean_lib M311_Merkle_Integrity_Proofs
 lean_lib M311_Coupled_Frequency_IHO_Plucker_Invariant
 
 lean_lib M311_Potential_Bounded_Progress
+-- bounded-potential progress theorem module
