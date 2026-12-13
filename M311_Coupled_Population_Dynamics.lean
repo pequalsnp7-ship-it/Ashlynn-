@@ -1,4 +1,5 @@
 import M311_SAT_Witness_Verifier
+import M311_Population_Spectral_SEB
 
 /-!
 # M-311 coupled population dynamics
@@ -165,6 +166,58 @@ theorem no_infinite_strict_descent (X : Population n K) (f : CNF n)
         omega
   have hlarge := hmono (informationLagrangian (Y 0) f + 1)
   omega
+
+
+/-! ## Fully computed exact population-spectrum transition
+
+Unlike the optional input-correlation eigenmode above, this controller uses
+the complete-population coupling spectrum proved in
+M311_Population_Spectral_SEB. The consensus and transverse components are
+recomputed from the current Boolean population for every ranking pass.
+-/
+
+/-- Exact spectral participation used to rank a proposed population flip. -/
+def exactSpectralScore (X : Population n K) (q : Fin K × Fin n) : ℕ :=
+  PopulationSpectrum.spectralParticipation X q.2
+
+/-- Candidate population flips ranked by the current state's exact
+consensus/transverse spectral participation. -/
+def spectrallyRankedMoves (X : Population n K) : List (Fin K × Fin n) :=
+  (candidateMoves (n := n) (K := K)).mergeSort fun q₁ q₂ =>
+    exactSpectralScore X q₁ ≥ exactSpectralScore X q₂
+
+/-- Only spectrally ranked flips that strictly lower the Lagrangian survive. -/
+def exactAdmissibleMoves (X : Population n K) (f : CNF n) :
+    List (Fin K × Fin n) :=
+  (spectrallyRankedMoves X).filter fun q =>
+    decide (informationLagrangian (flipMember X q.1 q.2) f <
+      informationLagrangian X f)
+
+/-- Exact-spectrum transition. Spectral participation is refreshed from X
+on every call; no floating-point eigensolver or externally supplied mode is
+required for this complete-graph SEB coupling layer. -/
+def exactCoupledStep (X : Population n K) (f : CNF n) : Population n K :=
+  match exactAdmissibleMoves X f with
+  | [] => X
+  | (r, i) :: _ => flipMember X r i
+
+/-- Every nonstationary exact-spectrum transition strictly decreases the
+integer Information-Lagrangian. -/
+theorem exactCoupledStep_decreases (X : Population n K) (f : CNF n)
+    (h : exactAdmissibleMoves X f ≠ []) :
+    informationLagrangian (exactCoupledStep X f) f <
+      informationLagrangian X f := by
+  unfold exactCoupledStep at *
+  cases hm : exactAdmissibleMoves X f with
+  | nil => exact False.elim (h hm)
+  | cons q qs =>
+      rcases q with ⟨r, i⟩
+      have hmem : (r, i) ∈ exactAdmissibleMoves X f := by simp [hm]
+      have hlt : informationLagrangian (flipMember X r i) f <
+          informationLagrangian X f :=
+        of_decide_eq_true (List.mem_filter.mp hmem |>.2)
+      exact hlt
+
 
 end CoupledPopulation
 end M311
