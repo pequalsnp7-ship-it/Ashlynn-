@@ -11,6 +11,7 @@ import M311_Lossless_Assignment_Grassmannian
 import M311_Deterministic_Innovation
 import M311_Unified_Boolean_Plucker_IHO_SEB
 import M311_Boolean_Plucker_Noninjectivity
+import M311_Bitcoin_Nonce_Coverage
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -86,3 +87,10 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Unified.step_preserves_unified_invariant
 #print axioms M311.Unified.acceptance_requires_boolean_verification
 #print axioms M311.Unified.boolean_plucker_projection_not_injective
+
+-- Bitcoin nonce scheduling coverage: no skipped nonce in the lane/position model.
+#print axioms Ashlynn.M311.BitcoinCoverage.lane_is_valid
+#print axioms Ashlynn.M311.BitcoinCoverage.lane_reconstructs_nonce
+#print axioms Ashlynn.M311.BitcoinCoverage.lane_position_injective
+#print axioms Ashlynn.M311.BitcoinCoverage.rotated_worker_is_valid
+#print axioms Ashlynn.M311.BitcoinCoverage.every_lane_has_nonce
