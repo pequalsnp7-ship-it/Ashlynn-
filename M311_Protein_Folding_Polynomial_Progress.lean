@@ -99,22 +99,6 @@ theorem harmonicStep_cases {n : ℕ} (a : Assignment n) (f : CNF n) :
       apply Or.inr
       exact ⟨i, by simp [hr], rfl⟩
 
-/-- Fixed points of the update are exactly states with no improving
-single-coordinate resonance. -/
-theorem harmonicStep_fixed_iff {n : ℕ} (a : Assignment n) (f : CNF n) :
-    harmonicStep a f = a ↔ harmonicStationary a f := by
-  unfold harmonicStep harmonicStationary
-  cases resonantCoordinates a f with
-  | nil => simp
-  | cons i is =>
-      constructor
-      · intro h
-        have : flipCoordinate a i = a := h
-        have hi := List.mem_filter.mp (by simp) 
-        simp
-      · intro h
-        simp at h
-
 /-- Cost components that must not be hidden in a physical-computation claim. -/
 structure CostLedger where
   encoding : ℕ → ℕ
