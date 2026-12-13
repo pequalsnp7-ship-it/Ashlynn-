@@ -92,36 +92,6 @@ def spectralParticipation {n K : ℕ} (X : Fin K → Fin n → Bool)
   Int.natAbs (consensusAmplitude X i) +
     (Finset.univ.filter fun r => centeredCoordinate X i r ≠ 0).card
 
-/-- Every nonempty population coordinate has nonzero total spectral
-participation: if consensus vanishes, its centered component is nonzero. -/
-theorem spectralParticipation_pos {n K : ℕ}
-    (X : Fin K → Fin n → Bool) (hK : 0 < K) (i : Fin n) :
-    0 < spectralParticipation X i := by
-  by_contra h
-  have hsum : consensusAmplitude X i = 0 := by
-    have := Nat.add_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
-    exact Int.natAbs_eq_zero.mp this.1
-  have hcard :
-      (Finset.univ.filter fun r => centeredCoordinate X i r ≠ 0).card = 0 := by
-    have := Nat.add_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
-    exact this.2
-  have hempty :
-      (Finset.univ.filter fun r => centeredCoordinate X i r ≠ 0) = ∅ :=
-    Finset.card_eq_zero.mp hcard
-  have hzero : ∀ r : Fin K, centeredCoordinate X i r = 0 := by
-    intro r
-    have hr : r ∉ (Finset.univ.filter fun s =>
-        centeredCoordinate X i s ≠ 0) := by
-      simp [hempty]
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hr
-    exact hr
-  obtain ⟨r⟩ := Finite.exists_ne_zero (α := Fin K) (by omega)
-  have hdecomp := coordinate_decomposition X i r
-  rw [hsum, hzero r] at hdecomp
-  have hspin : spin (X r i) ≠ 0 := by
-    cases X r i <;> norm_num [spin]
-  have : (K : ℤ) * spin (X r i) = 0 := by simpa using hdecomp.symm
-  exact hspin (mul_eq_zero.mp this |>.resolve_left (by omega))
 
 end PopulationSpectrum
 end M311
