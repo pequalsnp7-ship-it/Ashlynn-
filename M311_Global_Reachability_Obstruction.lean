@@ -94,6 +94,33 @@ theorem positive_energy_sat_trap :
   refine ⟨witnessFormula_is_sat, ?_, exact_controller_fixed_point⟩
   decide
 
+
+/-- A coordinated two-coordinate flip within one population member. -/
+def flipPairMember (X : CoupledPopulation.Population 3 1)
+    (r : Fin 1) (i j : Fin 3) : CoupledPopulation.Population 3 1 :=
+  fun s k =>
+    if s = r ∧ (k = i ∨ k = j) then !(X s k) else X s k
+
+/-- The exhibited trap is escaped by a coordinated two-coordinate move:
+flipping y and z reaches the independently verified satisfying assignment. -/
+theorem two_coordinate_resonance_escapes_trap :
+    CoupledPopulation.memberViolationEnergy
+      (flipPairMember stationaryPopulation ⟨0, by decide⟩ y z ⟨0, by decide⟩)
+      witnessFormula = 0 := by
+  decide
+
+/-- The two-coordinate transition is a genuine global move for this example:
+it reaches zero energy, whereas the currently implemented one-coordinate
+controller is fixed at positive energy. -/
+theorem coordinated_escape_contrasts_local_trap :
+    CoupledPopulation.exactCoupledStep stationaryPopulation witnessFormula =
+      stationaryPopulation ∧
+    CoupledPopulation.memberViolationEnergy
+      (flipPairMember stationaryPopulation ⟨0, by decide⟩ y z ⟨0, by decide⟩)
+      witnessFormula = 0 := by
+  exact ⟨exact_controller_fixed_point, two_coordinate_resonance_escapes_trap⟩
+
+
 end GlobalReachabilityAudit
 end SAT
 end Complexity
