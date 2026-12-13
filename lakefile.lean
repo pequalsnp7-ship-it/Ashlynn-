@@ -40,5 +40,6 @@ lean_lib M311_Lossless_Assignment_Grassmannian
 lean_lib M311_Deterministic_Innovation
 lean_lib M311_Unified_Boolean_Plucker_IHO_SEB
 lean_lib M311_Boolean_Plucker_Noninjectivity
+lean_lib M311_Bitcoin_Nonce_Coverage
 lean_lib M311_Axiom_Audit
 lean_lib M311
