@@ -9,12 +9,12 @@
 <div class="grid">
 <section class="panel"><h2>Proof operations</h2><p class="sub">These controls open the real GitHub Actions workflow. GitHub handles authorization and execution.</p><div class="actions">
 <a class="action primary" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/workflows/lean4-kernel.yml" target="_blank" rel="noopener"><b>▶ Start Lean verification</b><span>Open workflow and choose Run workflow</span></a>
-<a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions" target="_blank" rel="noopener"><b>◷ Monitor active runs</b><span>Build status, duration, and history</span></a>
+<a class="action primary" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/workflows/proof-session.yml" target="_blank" rel="noopener"><b>⚙ Launch proof work session</b><span>Select lane + bounded cycles; artifacts checkpoint logs</span></a>\n<a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions" target="_blank" rel="noopener"><b>◷ Monitor active runs</b><span>Build status, duration, and history</span></a>
 <a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions" target="_blank" rel="noopener"><b>↻ Resume / rerun failures</b><span>Open a failed run and select Re-run jobs</span></a>
 <a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions" target="_blank" rel="noopener"><b>■ Stop a run</b><span>Open the running job and select Cancel workflow</span></a>
 <a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/tree/nsis-composed-progress-kernel" target="_blank" rel="noopener"><b>⌘ Open Lean source</b><span>Inspect theorem modules and dependencies</span></a>
 <a class="action" href="https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/workflows/lean4-kernel.yml" target="_blank" rel="noopener"><b>✓ Kernel / axiom audit</b><span>Build and theorem-root sorryAx audit</span></a>
-</div><div class="notice">This dashboard does not claim to run autonomous theorem discovery agents. It currently controls and links to the existing CI workflow; proof generation still requires actual source changes and Lean verification.</div></section>
+</div><div class="notice">Proof sessions can now launch bounded repeated Lean builds by lane and archive logs/checkpoints. They do not invent or edit proofs: theorem discovery, source repair, and true unattended continuation still require a trusted agent service and persistent worker backend.</div></section>
 <aside class="panel"><h2>Project proof ledger</h2><p class="sub">Evidence-gated status — not inferred from a successful website load.</p>
 <div class="row"><span>Boolean witness verifier</span><b class="tag ok">Formalized</b></div>
 <div class="row"><span>Population spectral layer</span><b class="tag">Needs CI confirmation</b></div>
