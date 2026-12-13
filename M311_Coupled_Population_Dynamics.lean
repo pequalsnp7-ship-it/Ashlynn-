@@ -31,11 +31,11 @@ def flipMember (X : Population n K) (r : Fin K) (i : Fin n) :
   fun s j => if s = r ∧ j = i then !(X s j) else X s j
 
 /-- Total number of violated clauses across the population. -/
+def memberViolationEnergy (a : Assignment n) (f : CNF n) : ℕ :=
+  (f.filter (fun c => !(evalClause a c))).length
+
 def booleanEnergy (X : Population n K) (f : CNF n) : ℕ :=
-  ∑ r : Fin K, violationEnergy (X r) f
-where
-  violationEnergy (a : Assignment n) (f : CNF n) : ℕ :=
-    (f.filter (fun c => !(evalClause a c))).length
+  ∑ r : Fin K, memberViolationEnergy (X r) f
 
 /-- Inter-member disagreement: a discrete information-diversity measure. -/
 def informationDiversity (X : Population n K) : ℕ :=
