@@ -72,13 +72,21 @@ structure HarmonicModel where
   tune : MolecularState → MolecularState
   decode : {n : ℕ} → MolecularState → Option (Assignment n)
   costs : CostLedger
-  /-- SAT completeness: a satisfying assignment must be recoverable. -/
-  sat_complete : ∀ {n : ℕ} (f : CNF n),
-    IsSAT f → ∃ a, decode (tune (encode f)) = some a ∧
+
+/-- Unproved alignment obligation: every satisfiable input's harmonic
+trajectory must yield a valid assignment. It is deliberately outside the
+model structure so it cannot be smuggled in as a defining field. -/
+def AlignmentComplete (M : HarmonicModel) : Prop :=
+  ∀ {n : ℕ} (f : CNF n), IsSAT f →
+    ∃ a, M.decode (M.tune (M.encode f)) = some a ∧
       checkWitness f a = true
-  /-- Readout soundness: no invalid assignment may be accepted. -/
-  readout_sound : ∀ {n : ℕ} (f : CNF n) (a : Assignment n),
-    decode (tune (encode f)) = some a → checkWitness f a = true
+
+/-- Unproved readout obligation: every decoded assignment is independently
+accepted by the original Boolean verifier. -/
+def ReadoutSound (M : HarmonicModel) : Prop :=
+  ∀ {n : ℕ} (f : CNF n) (a : Assignment n),
+    M.decode (M.tune (M.encode f)) = some a →
+      checkWitness f a = true
 
 /-- End-to-end deterministic decision induced by terminal readout. -/
 def decideWith (M : HarmonicModel) {n : ℕ} (f : CNF n) : Bool :=
@@ -87,8 +95,8 @@ def decideWith (M : HarmonicModel) {n : ℕ} (f : CNF n) : Bool :=
   | some a => checkWitness f a
 
 /-- Every YES result carries an independently verified satisfying assignment. -/
-theorem decision_sound (M : HarmonicModel) {n : ℕ} (f : CNF n)
-    (h : decideWith M f = true) : IsSAT f := by
+theorem decision_sound (M : HarmonicModel) (hSound : ReadoutSound M)
+    {n : ℕ} (f : CNF n) (h : decideWith M f = true) : IsSAT f := by
   unfold decideWith at h
   cases hd : M.decode (M.tune (M.encode f)) with
   | none =>
@@ -99,32 +107,35 @@ theorem decision_sound (M : HarmonicModel) {n : ℕ} (f : CNF n)
       exact ⟨a, h⟩
 
 /-- Completeness: a model satisfying its SAT alignment contract returns YES. -/
-theorem decision_complete (M : HarmonicModel) {n : ℕ} (f : CNF n)
-    (h : IsSAT f) : decideWith M f = true := by
-  obtain ⟨a, ha, hv⟩ := M.sat_complete f h
+theorem decision_complete (M : HarmonicModel) (hComplete : AlignmentComplete M)
+    {n : ℕ} (f : CNF n) (h : IsSAT f) : decideWith M f = true := by
+  obtain ⟨a, ha, hv⟩ := hComplete f h
   simp [decideWith, ha, hv]
 
 /-- Exact SAT/UNSAT separation follows from the model's correctness contracts.
 A merely low-energy or apparently stable state is not enough. -/
-theorem decision_iff (M : HarmonicModel) {n : ℕ} (f : CNF n) :
+theorem decision_iff (M : HarmonicModel) (hComplete : AlignmentComplete M)
+    (hSound : ReadoutSound M) {n : ℕ} (f : CNF n) :
     decideWith M f = true ↔ IsSAT f := by
   constructor
-  · exact decision_sound M f
-  · exact decision_complete M f
+  · exact decision_sound M hSound f
+  · exact decision_complete M hComplete f
 
 /-- UNSAT soundness: a false result excludes every satisfying assignment. -/
-theorem decision_false_iff_unsat (M : HarmonicModel) {n : ℕ} (f : CNF n) :
+theorem decision_false_iff_unsat (M : HarmonicModel)
+    (hComplete : AlignmentComplete M) (hSound : ReadoutSound M)
+    {n : ℕ} (f : CNF n) :
     decideWith M f = false ↔ ¬ IsSAT f := by
   constructor
   · intro hFalse hSat
-    have hTrue := decision_complete M f hSat
+    have hTrue := decision_complete M hComplete f hSat
     rw [hFalse] at hTrue
     contradiction
   · intro hUnsat
     cases hRun : decideWith M f with
     | false => rfl
     | true =>
-        exact False.elim (hUnsat (decision_sound M f hRun))
+        exact False.elim (hUnsat (decision_sound M hSound f hRun))
 
 /-- All four cost channels are polynomially bounded. This is a required
 hypothesis of a future concrete construction, not currently established
@@ -139,10 +150,11 @@ def PolynomialCostContract (M : HarmonicModel) : Prop :=
 polynomial cost contracts would provide a polynomially costed SAT pipeline.
 This theorem does not assert that such a model has been constructed. -/
 theorem conditional_polynomial_sat_decider
-    (M : HarmonicModel) (hCost : PolynomialCostContract M) :
+    (M : HarmonicModel) (hComplete : AlignmentComplete M)
+    (hSound : ReadoutSound M) (hCost : PolynomialCostContract M) :
     (∀ {n : ℕ} (f : CNF n), decideWith M f = true ↔ IsSAT f) ∧
     PolynomialCostContract M := by
-  exact ⟨fun {n} f => decision_iff M f, hCost⟩
+  exact ⟨fun {n} f => decision_iff M hComplete hSound f, hCost⟩
 
 end ProteinFolding
 end M311
