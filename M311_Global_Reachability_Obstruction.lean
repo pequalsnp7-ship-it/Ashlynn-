@@ -28,19 +28,21 @@ private def neg (i : Fin 3) : Literal 3 := ⟨i, false⟩
 
 /-- A five-clause 3-CNF with a satisfiable assignment. -/
 def witnessFormula : CNF 3 :=
-  [ [pos x, neg y, pos z]
-  , [pos x, pos y, pos z]
-  , [neg x, neg y, pos z]
-  , [pos x, neg y, neg z]
-  , [neg x, neg y, neg z] ]
+  [ [neg z, pos x, pos y]
+  , [neg x, neg y, neg z]
+  , [neg y, neg x, pos z]
+  , [neg x, pos z, neg y]
+  , [pos y, pos z, pos x]
+  , [neg x, pos y, neg z]
+  , [pos z, pos y, neg x] ]
 
 /-- The positive-energy stationary assignment: x=false, y=true, z=false. -/
 def stationaryAssignment : Assignment 3 :=
-  fun i => if i = y then true else false
+  fun i => if i = x then true else if i = z then true else false
 
 /-- A satisfying assignment: x=false, y=false, z=true. -/
 def satisfyingAssignment : Assignment 3 :=
-  fun i => if i = z then true else false
+  fun i => if i = y then true else false
 
 /-- The exhibited formula really is satisfiable. -/
 theorem witnessFormula_is_sat : IsSAT witnessFormula := by
@@ -67,9 +69,9 @@ theorem no_lagrangian_decreasing_single_flip :
             witnessFormula <
           CoupledPopulation.informationLagrangian
             stationaryPopulation witnessFormula) := by
-  intro q
-  fin_cases q.1
-  fin_cases q.2 <;> decide
+  rintro ⟨r, i⟩
+  fin_cases r
+  fin_cases i <;> decide
 
 /-- Consequently the exact spectral-ranked controller has no admissible
 move and holds at this positive-energy state. -/
