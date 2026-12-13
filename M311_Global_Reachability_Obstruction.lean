@@ -169,7 +169,8 @@ theorem current_controller_not_globally_reachable :
     induction t with
     | zero => rfl
     | succ t ih =>
-        simp only [Function.iterate_succ_apply', localControllerRun, ih]
+        simp only [Function.iterate_succ_apply']
+        rw [ih]
   rw [hrun, localController_never_reaches_zero_energy] at hzero
   omega
 
