@@ -78,7 +78,17 @@ move and holds at this positive-energy state. -/
 theorem exact_controller_is_stationary :
     CoupledPopulation.exactAdmissibleMoves stationaryPopulation
       witnessFormula = [] := by
-  decide
+  classical
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro q hq
+  have hmove := List.mem_filter.mp hq
+  have hdecrease :
+      CoupledPopulation.informationLagrangian
+          (CoupledPopulation.flipMember stationaryPopulation q.1 q.2)
+          witnessFormula <
+        CoupledPopulation.informationLagrangian stationaryPopulation
+          witnessFormula := of_decide_eq_true hmove.2
+  exact (no_lagrangian_decreasing_single_flip q) hdecrease
 
 theorem exact_controller_fixed_point :
     CoupledPopulation.exactCoupledStep stationaryPopulation
@@ -158,7 +168,13 @@ theorem current_controller_not_globally_reachable :
       stationaryPopulation = localControllerRun t := by
     induction t with
     | zero => rfl
-    | succ t ih => simp [Function.iterate_succ_apply', localControllerRun, ih]
+    | succ t ih =>
+        change CoupledPopulation.exactCoupledStep
+          ((fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[t]
+            stationaryPopulation) witnessFormula =
+          CoupledPopulation.exactCoupledStep (localControllerRun t)
+            witnessFormula
+        rw [ih]
   rw [hrun, localController_never_reaches_zero_energy] at hzero
   omega
 
