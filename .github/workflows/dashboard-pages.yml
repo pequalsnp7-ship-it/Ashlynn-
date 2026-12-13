@@ -1,0 +1,78 @@
+name: Publish privacy-safe verification dashboard
+
+on:
+  workflow_run:
+    workflows: ["M-311 Lean 4 Kernel Verification"]
+    branches: [nsis-composed-progress-kernel]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: public-status-dashboard
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dashboard only
+        uses: actions/checkout@v4
+        with:
+          ref: nsis-composed-progress-kernel
+          sparse-checkout: |
+            docs
+          sparse-checkout-cone-mode: true
+
+      - name: Create sanitized status feed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runId = context.payload.workflow_run?.id;
+            let run;
+            if (runId) {
+              run = await github.rest.actions.getWorkflowRun({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: runId
+              });
+            } else {
+              const list = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner, repo: context.repo.repo,
+                workflow_id: "lean4-kernel.yml", branch: "nsis-composed-progress-kernel", per_page: 1
+              });
+              run = {data: list.data.workflow_runs[0]};
+            }
+            if (!run?.data) throw new Error("No verification run available");
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner: context.repo.owner, repo: context.repo.repo, run_id: run.data.id, per_page: 100
+            });
+            const safe = {
+              status: run.data.status,
+              conclusion: run.data.conclusion,
+              run_number: run.data.run_number,
+              revision: run.data.head_sha?.slice(0, 8) || null,
+              updated_at: run.data.updated_at,
+              run_url: run.data.html_url,
+              checks: jobs.map(j => ({
+                name: j.name,
+                status: j.status,
+                conclusion: j.conclusion
+              }))
+            };
+            require("fs").writeFileSync("docs/status.json", JSON.stringify(safe, null, 2));
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
