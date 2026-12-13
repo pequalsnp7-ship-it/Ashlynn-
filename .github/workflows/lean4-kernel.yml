@@ -16,7 +16,10 @@ concurrency:
 jobs:
   verify:
     name: Lean 4 elaboration, kernel checking, and theorem-root axiom audit
-    runs-on: ubuntu-latest
+    # Set repository variable M311_RUNNER to an available larger-runner label
+    # (for example, an 8-core runner) when the GitHub plan supports it.
+    runs-on: ${{ vars.M311_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
     steps:
       - name: Checkout private repository
         uses: actions/checkout@v4
@@ -29,8 +32,21 @@ jobs:
           "$HOME/.elan/bin/lean" --version
           "$HOME/.elan/bin/lake" --version
 
-      - name: Resolve Mathlib dependency and generate manifest
+      - name: Resolve pinned Mathlib dependency and generate manifest
         run: lake update
+
+      # Reuse compiled Lean artifacts between runs. Lake's dependency traces
+      # decide what is stale; the broad restore key is only a cache seed.
+      - name: Restore Lean and Mathlib build caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages
+            ~/.cache/mathlib
+          key: ${{ runner.os }}-m311-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.lean') }}-${{ hashFiles('**/*.lean') }}
+          restore-keys: |
+            ${{ runner.os }}-m311-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.lean') }}-
 
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
@@ -40,9 +56,14 @@ jobs:
         run: |
           set -euo pipefail
           {
-            lake build
+            echo "Runner: $(uname -a)"
+            echo "CPU workers available: $(nproc)"
+            echo "Memory:"
+            free -h
+            # M311.lean imports the complete required proof surface.
+            # Building this target once avoids rebuilding every registered
+            # library as a separate default target and then repeating M311.
             lake build M311
-            lake env lean M311.lean
           } 2>&1 | tee m311-lean-build.log
 
       - name: Run E1 theorem-root axiom audit and reject sorryAx
