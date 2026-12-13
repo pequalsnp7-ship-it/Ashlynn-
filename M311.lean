@@ -19,4 +19,5 @@ import M311_Deterministic_Innovation
 import M311_Unified_Boolean_Plucker_IHO_SEB
 import M311_Boolean_Plucker_Noninjectivity
 import M311_Bitcoin_Nonce_Coverage
+import M311_Protein_Folding_Polynomial_Progress
 import M311_Axiom_Audit
