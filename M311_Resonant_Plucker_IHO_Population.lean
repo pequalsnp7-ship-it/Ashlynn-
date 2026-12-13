@@ -39,15 +39,25 @@ structure ResonanceState where
   frequency : FrequencyIHOCode
   deriving DecidableEq
 
-/-- Exact resonance ranking: geometric support, frequency, IHO, mode, and
-cycle all participate. No target assignment or clause-satisfaction result
-is used by this score. -/
+/-- Frequency/IHO-weighted Pluecker resonance score. Each of the six
+geometric slots receives a weight determined by its slot index, the current
+frequency tick, the IHO tick, and the SEB mode. Thus frequency and IHO affect
+the relative ranking of different Pluecker-coordinate patterns, not merely
+an additive constant shared by all candidates. -/
+def pluckerIHOResonanceScore (s : ResonanceState)
+    (a : Assignment 8) : Nat :=
+  ∑ k : Fin 6,
+    if assignmentPlucker a k ≠ 0 then
+      1 + ((k.val + s.frequency.frequencyTick.natAbs +
+        s.frequency.ihoTick.natAbs +
+        (if s.frequency.mode = .high then 1 else 0)) % 7)
+    else 0
+
+/-- Exact resonance ranking: frequency/IHO-weighted Pluecker participation
+plus the monotone SEB cycle coordinate. No target assignment or clause-
+satisfaction result is used by this score. -/
 def resonanceRank (s : ResonanceState) (a : Assignment 8) : Nat :=
-  pluckerSupport a +
-  s.frequency.frequencyTick.natAbs +
-  s.frequency.ihoTick.natAbs +
-  (if s.frequency.mode = .high then 1 else 0) +
-  s.frequency.cycle
+  pluckerIHOResonanceScore s a + s.frequency.cycle
 
 /-- Score a proposed coordinate transition using its resulting Pluecker
 projection and the current frequency/IHO controller state. -/
@@ -91,10 +101,7 @@ theorem resonantStepAt_frequency_SEB (s : ResonanceState) (i : Fin 8)
 Pluecker projection of the resulting Boolean conformation. -/
 theorem coordinate_score_uses_plucker (s : ResonanceState) (i : Fin 8) :
     coordinateResonanceScore s i =
-      pluckerSupport (flipBooleanCoordinate s.assignment i) +
-      s.frequency.frequencyTick.natAbs +
-      s.frequency.ihoTick.natAbs +
-      (if s.frequency.mode = .high then 1 else 0) +
+      pluckerIHOResonanceScore s (flipBooleanCoordinate s.assignment i) +
       s.frequency.cycle := rfl
 
 /-- A resonance-maximal transition is at least as highly ranked as every
