@@ -68,7 +68,6 @@ theorem coordinate_decomposition {n K : ℕ}
     (K : ℤ) * spin (X r i) =
       consensusAmplitude X i + centeredCoordinate X i r := by
   simp [centeredCoordinate]
-  ring
 
 /-- The centered component is exactly orthogonal to the consensus vector:
 its population sum is zero. -/
