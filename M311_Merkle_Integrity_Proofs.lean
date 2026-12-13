@@ -83,6 +83,6 @@ def shardCount (n s : Nat) : Nat := (n + s - 1) / s
 
 theorem shardCount_zero (s : Nat) (hs : 0 < s) :
     shardCount 0 s = 0 := by
-  simp [shardCount, Nat.zero_add, Nat.sub_eq_zero_of_le (Nat.le_of_lt hs)]
+  unfold shardCount\n  simp only [Nat.zero_add]\n  have hlt : s - 1 < s := by omega\n  exact Nat.div_eq_of_lt hlt
 
 end M311Merkle
