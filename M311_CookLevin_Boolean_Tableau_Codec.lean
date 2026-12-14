@@ -47,8 +47,7 @@ theorem decodeCell_active (b : CellCode A) (h : OneHot b) :
 /-- Decoding the canonical encoding recovers the original symbol. -/
 theorem decode_encodeCell (a : Fin A) :
     decodeCell (encodeCell a) (encodeCell_oneHot a) = a := by
-  apply (encodeCell_oneHot a).unique a
-  simp [encodeCell]
+  exact ((encodeCell_oneHot a).unique a (by simp [encodeCell])).symm
 
 /-- A complete finite tableau, with time, tape position, and alphabet axes. -/
 abbrev Tableau (time cells alphabet : ℕ) :=
