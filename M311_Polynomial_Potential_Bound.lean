@@ -122,5 +122,69 @@ theorem strict_descent_steps_le
   have hbound := hmain T le_rfl
   omega
 
+
+/-- Count strict potential decreases in a trajectory, allowing stationary
+steps that leave the potential unchanged. -/
+def acceptedTransitionCount (Y : ℕ → Population n K) (f : CNF n) : ℕ → ℕ
+  | 0 => 0
+  | t + 1 =>
+      acceptedTransitionCount Y f t +
+        if informationLagrangian (Y (t + 1)) f <
+            informationLagrangian (Y t) f then 1 else 0
+
+/-- In any non-increasing trajectory, the number of strict accepted moves
+is bounded by the initial natural-valued potential, even if the trajectory
+contains arbitrarily many stationary repetitions. -/
+theorem accepted_transition_count_le
+    (Y : ℕ → Population n K) (T : ℕ)
+    (hmono : ∀ t, t < T →
+      informationLagrangian (Y (t + 1)) f ≤
+        informationLagrangian (Y t) f) :
+    acceptedTransitionCount Y f T ≤ informationLagrangian (Y 0) f := by
+  have hmain : ∀ t, t ≤ T →
+      acceptedTransitionCount Y f t +
+        informationLagrangian (Y t) f ≤
+          informationLagrangian (Y 0) f := by
+    intro t
+    induction t with
+    | zero =>
+        intro ht
+        simp [acceptedTransitionCount]
+    | succ t ih =>
+        intro ht
+        have hIH := ih (by omega)
+        have hstep := hmono t (by omega)
+        have hcost :
+            (if informationLagrangian (Y (t + 1)) f <
+                informationLagrangian (Y t) f then 1 else 0) +
+              informationLagrangian (Y (t + 1)) f ≤
+                informationLagrangian (Y t) f := by
+          by_cases hlt :
+              informationLagrangian (Y (t + 1)) f <
+                informationLagrangian (Y t) f
+          · simp [hlt]
+            omega
+          · simp [hlt]
+            omega
+        simp only [acceptedTransitionCount]
+        omega
+  have hbound := hmain T le_rfl
+  omega
+
+/-- Combined polynomial bound: if the implemented potential never rises,
+the total number of accepted M-311 transitions is at most this explicit
+polynomial in variable count, clause count, and population size. -/
+theorem accepted_transition_count_polynomial_bound
+    (Y : ℕ → Population n K) (T : ℕ)
+    (hmono : ∀ t, t < T →
+      informationLagrangian (Y (t + 1)) f ≤
+        informationLagrangian (Y t) f) :
+    acceptedTransitionCount Y f T ≤
+      K * f.length * (K * K * n * n + K * K * n + 1) +
+        K * n * n + K * K * n := by
+  exact Nat.le_trans
+    (accepted_transition_count_le (f := f) Y T hmono)
+    (informationLagrangian_polynomial_bound (Y 0) f)
+
 end CoupledPopulation
 end M311
