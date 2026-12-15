@@ -16,13 +16,13 @@ namespace CoupledPopulation
 variable {n K : ℕ}
 
 /-- A clause filter cannot contain more entries than the original formula. -/
-theorem memberViolationEnergy_le (a : Assignment n) (f : CNF n) :
+theorem memberViolationEnergy_le (a : Assignment n) (f : M311.Complexity.SAT.CNF n) :
     memberViolationEnergy a f ≤ f.length := by
   unfold memberViolationEnergy
   exact List.length_filter_le _ _
 
 /-- Total population violation energy is at most K times the clause count. -/
-theorem booleanEnergy_le (X : Population n K) (f : CNF n) :
+theorem booleanEnergy_le (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     booleanEnergy X f ≤ K * f.length := by
   unfold booleanEnergy
   calc
@@ -73,7 +73,7 @@ theorem informationDiversity_le (X : Population n K) :
 Information-Lagrangian. This is derived from the actual definitions:
 E ≤ K*m, C ≤ K*n², and the diversity deficit ≤ K²*n. -/
 theorem informationLagrangian_polynomial_bound
-    (X : Population n K) (f : CNF n) :
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     informationLagrangian X f ≤
       K * f.length * (K * K * n * n + K * K * n + 1) +
         K * n * n + K * K * n := by
@@ -126,7 +126,7 @@ theorem strict_descent_steps_le
 
 /-- Count strict potential decreases in a trajectory, allowing stationary
 steps that leave the potential unchanged. -/
-def acceptedTransitionCount (Y : ℕ → Population n K) (f : CNF n) : ℕ → ℕ
+def acceptedTransitionCount (Y : ℕ → Population n K) (f : M311.Complexity.SAT.CNF n) : ℕ → ℕ
   | 0 => 0
   | t + 1 =>
       acceptedTransitionCount Y f t +
@@ -192,7 +192,7 @@ theorem accepted_transition_count_polynomial_bound
 Information-Lagrangian: it either holds at a stationary state or takes an
 admissible strict-decrease move. -/
 theorem exactCoupledStep_nonincreasing
-    (X : Population n K) (f : CNF n) :
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     informationLagrangian (exactCoupledStep X f) f ≤
       informationLagrangian X f := by
   cases hm : exactAdmissibleMoves X f with
@@ -203,7 +203,7 @@ theorem exactCoupledStep_nonincreasing
         (exactCoupledStep_decreases X f (by simp [hm]))
 
 /-- Deterministic orbit of the exact-spectrum coupled M-311 controller. -/
-def exactCoupledOrbit (X : Population n K) (f : CNF n) :
+def exactCoupledOrbit (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     ℕ → Population n K
   | 0 => X
   | t + 1 => exactCoupledStep (exactCoupledOrbit X f t) f
@@ -213,7 +213,7 @@ strictly accepted transitions is bounded by the explicit polynomial
 Information-Lagrangian bound. Stationary holds are allowed and do not
 inflate the accepted-transition count. -/
 theorem exact_controller_accepted_moves_polynomial_bound
-    (X : Population n K) (f : CNF n) (T : ℕ) :
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) (T : ℕ) :
     acceptedTransitionCount (exactCoupledOrbit X f) f T ≤
       K * f.length * (K * K * n * n + K * K * n + 1) +
         K * n * n + K * K * n := by
@@ -226,7 +226,7 @@ theorem exact_controller_accepted_moves_polynomial_bound
 the existing fixed-point theorem with the derived polynomial potential bound.
 It is deliberately a fixed-point theorem, not a SAT-witness theorem. -/
 theorem exact_controller_fixed_point_polynomial_bound
-    (X : Population n K) (f : CNF n) :
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     ∃ t, t ≤
       K * f.length * (K * K * n * n + K * K * n + 1) +
         K * n * n + K * K * n ∧
