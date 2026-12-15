@@ -27,6 +27,8 @@ open M311.Complexity.SAT
 open M311.Complexity.BooleanEncoding
 open M311.Complexity.InputCapacity
 open M311.ExactIHOPlucker
+open M311.Bitcoin.Entry11
+open M311.Geometry
 
 variable {n m : ℕ}
 
@@ -57,7 +59,7 @@ def stepCap (s : M311BooleanState n m) : M311BooleanState n m :=
 attached to every population role. -/
 theorem stepCap_metadata_preserved
     (s : M311BooleanState n m) (r : Fin (populationCapacity n m)) :
-    (stepCap s).population r |>.2 = (s.population r).2 := by
+    ((stepCap s).population r).2 = (s.population r).2 := by
   rfl
 
 /-- The exact current-state spectral participation used for resonance
