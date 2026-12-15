@@ -64,3 +64,6 @@ lean_lib M311_Potential_Bounded_Progress
 lean_lib M311_CookLevin_Boolean_Tableau_Codec
 
 lean_lib M311_Polynomial_Potential_Bound
+
+-- Input-derived fixed-capacity population interface.
+lean_lib M311_Input_Derived_Population_Capacity
