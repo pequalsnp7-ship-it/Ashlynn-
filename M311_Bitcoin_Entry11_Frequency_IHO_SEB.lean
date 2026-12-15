@@ -60,6 +60,18 @@ def EntryAdmissible (s : FrequencyState) : Prop :=
 /-- Hysteresis release threshold: 588.8 - 0.05 = 588.75. -/
 def releaseThreshold : ℚ := channelCrossing - hysteresis
 
+/-- The upward crossing and hysteresis release threshold are disjoint. -/
+private theorem crossing_not_release (f : ℚ)
+    (h : channelCrossing ≤ f) (hr : f ≤ releaseThreshold) : False := by
+  have hc : (2944 : ℚ) / 5 ≤ f := by
+    simpa [channelCrossing] using h
+  have hrel : f ≤ (2355 : ℚ) / 4 := by
+    calc
+      f ≤ releaseThreshold := hr
+      _ = (2355 : ℚ) / 4 := by
+        norm_num [releaseThreshold, channelCrossing, hysteresis]
+  linarith
+
 /--
 SEB mode update:
 * low -> high at or above the 588.8 crossing;
@@ -164,13 +176,13 @@ theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
   · by_cases h : channelCrossing ≤ f
     · have hr : ¬ f ≤ releaseThreshold := by
         intro hr
-        linarith [h, hr]
+        exact crossing_not_release f h hr
       simp [nextMode, h, hr]
     · simp [nextMode, h]
   · by_cases hr : f ≤ releaseThreshold
     · have h : ¬ channelCrossing ≤ f := by
         intro h
-        norm_num [channelCrossing, releaseThreshold, hysteresis] at h hr
+        exact crossing_not_release f h hr
       simp [nextMode, h, hr]
     · simp [nextMode, hr]
 
