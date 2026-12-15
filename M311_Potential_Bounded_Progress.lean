@@ -80,7 +80,8 @@ theorem exact_controller_reaches_fixed_point_bounded
       simp [hm] at hne
   | cons q qs =>
       rcases q with ⟨r, i⟩
-      exact CoupledPopulation.exactCoupledStep_decreases Y f (by simp [hm])
+      simpa [CoupledPopulation.exactCoupledStep, hm] using
+        (CoupledPopulation.exactCoupledStep_decreases Y f (by simp [hm]))
 
 end PotentialBound
 end SAT
