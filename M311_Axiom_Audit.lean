@@ -13,6 +13,7 @@ import M311_Unified_Boolean_Plucker_IHO_SEB
 import M311_Boolean_Plucker_Noninjectivity
 import M311_Bitcoin_Nonce_Coverage
 import M311_Global_Reachability_Obstruction
+import M311_Coordinated_Resonance_Escape
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 
@@ -118,3 +119,9 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.CoupledPopulation.exactCoupledStep_nonincreasing
 #print axioms M311.CoupledPopulation.exact_controller_accepted_moves_polynomial_bound
 #print axioms M311.CoupledPopulation.exact_controller_fixed_point_polynomial_bound
+
+-- Team 7: coordinated resonance escape from the certified SAT trap.
+#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_move_reaches_zero_energy
+#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
+#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_move_is_admissible
+#print axioms M311.Complexity.SAT.CoordinatedResonance.local_vs_coordinated
