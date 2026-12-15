@@ -1,4 +1,5 @@
 import M311_Coupled_Population_Dynamics
+import M311_Potential_Bounded_Progress
 
 /-!
 # Polynomial upper bound for the concrete M-311 information potential
@@ -219,6 +220,26 @@ theorem exact_controller_accepted_moves_polynomial_bound
   apply accepted_transition_count_polynomial_bound
   intro t ht
   exact exactCoupledStep_nonincreasing (exactCoupledOrbit X f t) f
+
+
+/-- Polynomial fixed-point bound for the concrete controller. This combines
+the existing fixed-point theorem with the derived polynomial potential bound.
+It is deliberately a fixed-point theorem, not a SAT-witness theorem. -/
+theorem exact_controller_fixed_point_polynomial_bound
+    (X : Population n K) (f : CNF n) :
+    ∃ t, t ≤
+      K * f.length * (K * K * n * n + K * K * n + 1) +
+        K * n * n + K * K * n ∧
+      exactCoupledStep
+          (M311.Complexity.SAT.PotentialBound.orbit
+            (fun Y => exactCoupledStep Y f) X t) f =
+        M311.Complexity.SAT.PotentialBound.orbit
+          (fun Y => exactCoupledStep Y f) X t := by
+  obtain ⟨t, ht, hfixed⟩ :=
+    M311.Complexity.SAT.PotentialBound.exact_controller_reaches_fixed_point_bounded
+      X f
+  refine ⟨t, ?_, hfixed⟩
+  exact Nat.le_trans ht (informationLagrangian_polynomial_bound X f)
 
 end CoupledPopulation
 end M311
