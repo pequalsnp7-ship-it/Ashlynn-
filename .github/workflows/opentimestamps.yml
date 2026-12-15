@@ -1,0 +1,102 @@
+name: OpenTimestamps Bitcoin proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Create a timestamp, upgrade a pending proof, or verify a completed proof"
+        required: true
+        type: choice
+        options:
+          - stamp
+          - upgrade
+          - verify
+        default: stamp
+      target_ref:
+        description: "Branch or tag whose exact HEAD commit is being timestamped"
+        required: true
+        type: string
+        default: m311-polynomial-potential-bound-20261215
+      commit_sha:
+        description: "Optional full commit SHA (defaults to target_ref HEAD)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  timestamp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout bridge tooling
+        uses: actions/checkout@v4
+
+      - name: Checkout target source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_ref }}
+          path: target
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenTimestamps client
+        run: python -m pip install --upgrade opentimestamps-client
+
+      - name: Create Bitcoin timestamp submission
+        if: ${{ inputs.operation == 'stamp' }}
+        env:
+          TARGET_REF: ${{ inputs.target_ref }}
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          ARGS=()
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
+          python scripts/opentimestamps_bridge.py stamp --repo target "${ARGS[@]}"
+
+      - name: Upgrade pending Bitcoin proof
+        if: ${{ inputs.operation == 'upgrade' }}
+        env:
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
+        run: |
+          ARGS=()
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
+          python scripts/opentimestamps_bridge.py upgrade --repo target "${ARGS[@]}"
+
+      - name: Verify Bitcoin proof
+        if: ${{ inputs.operation == 'verify' }}
+        env:
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
+        run: |
+          ARGS=()
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
+          python scripts/opentimestamps_bridge.py verify --repo target "${ARGS[@]}"
+
+      - name: Commit manifest and proof to target branch
+        if: ${{ inputs.operation != 'verify' }}
+        env:
+          TARGET_REF: ${{ inputs.target_ref }}
+        run: |
+          git -C target config user.name "github-actions[bot]"
+          git -C target config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C target add proofs/opentimestamps
+          if git -C target diff --cached --quiet; then
+            echo "No proof changes to commit."
+          else
+            git -C target commit -m "Add OpenTimestamps proof for M-311 commit"
+            git -C target push origin "HEAD:${TARGET_REF}"
+          fi
+
+      - name: Preserve proof files as workflow artifact
+        if: ${{ inputs.operation != 'verify' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-opentimestamps-proof-${{ github.run_id }}
+          path: target/proofs/opentimestamps/
+          if-no-files-found: error
+          retention-days: 90
