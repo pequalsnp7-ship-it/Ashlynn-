@@ -1,0 +1,31 @@
+name: Lean dashboard worker validation
+on:
+  push:
+    paths:
+      - "proof-agent/**"
+      - ".github/workflows/lean-dashboard-check.yml"
+  workflow_dispatch:
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile dashboard backend and worker pool
+        run: |
+          python -m py_compile proof-agent/app.py proof-agent/lean_worker_pool.py
+      - name: Validate registered Lean targets against lakefile
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          lake = Path("lakefile.lean").read_text()
+          pool = Path("proof-agent/lean_worker_pool.py").read_text()
+          names = re.findall(r'^    "([^"]+)",?$', pool, re.M)
+          missing = [name for name in names if f"lean_lib {name}" not in lake]
+          if missing:
+              raise SystemExit("Unregistered Lean targets: " + ", ".join(missing))
+          print(f"Validated {len(names)} Lean targets.")
+          PY
