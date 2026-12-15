@@ -57,8 +57,8 @@ the application must still prove B is polynomial in input length.
 theorem descending_nat_chain_bound :
     ∀ (B : ℕ) (xs : List ℕ),
       xs.head? = some B →
-      (∀ i, i + 1 < xs.length →
-        xs[i + 1] < xs[i]) →
+      (∀ i, ∀ h : i + 1 < xs.length,
+        xs[i + 1]'h < xs[i]'(by omega)) →
       xs.length ≤ B + 1 := by
   intro B xs hhead hdec
   induction xs generalizing B with
