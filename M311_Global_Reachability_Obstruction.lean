@@ -107,7 +107,7 @@ theorem positive_energy_sat_trap :
   decide
 
 
-/-- Coordinated three-coordinate transition, representing a collective
+/-- Coordinated two-coordinate transition, representing a collective
 resonance rather than a single-bit local move. -/
 def flipPairMember (X : CoupledPopulation.Population 3 1)
     (r : Fin 1) : CoupledPopulation.Population 3 1 :=
