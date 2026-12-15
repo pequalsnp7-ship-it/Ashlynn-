@@ -16,6 +16,7 @@ import M311_Global_Reachability_Obstruction
 import M311_Coordinated_Resonance_Escape
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
+import M311_Input_Derived_Population_Capacity
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -125,3 +126,14 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_move_is_admissible
 #print axioms M311.Complexity.SAT.CoordinatedResonance.local_vs_coordinated
+
+
+-- Input-derived population capacity: exact finite representation counts.
+#print axioms M311.Complexity.InputCapacity.population_slot_count
+#print axioms M311.Complexity.InputCapacity.assignment_cardinality
+#print axioms M311.Complexity.InputCapacity.clause_focus_cardinality
+#print axioms M311.Complexity.InputCapacity.phase_cardinality
+#print axioms M311.Complexity.InputCapacity.individual_cardinality
+#print axioms M311.Complexity.InputCapacity.population_configuration_cardinality
+#print axioms M311.Complexity.InputCapacity.capacity_is_input_derived
+#print axioms M311.Complexity.InputCapacity.transition_preserves_capacity
