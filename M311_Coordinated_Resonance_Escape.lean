@@ -56,7 +56,7 @@ theorem local_vs_coordinated :
       witnessFormula = 1 ∧
     CoupledPopulation.booleanEnergy escapeState witnessFormula = 0 := by
   exact ⟨exact_controller_fixed_point,
-    stationaryAssignment_positive_energy,
+    (by decide),
     coordinated_move_reaches_zero_energy⟩
 
 end CoordinatedResonance
