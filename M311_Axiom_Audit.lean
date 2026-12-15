@@ -96,3 +96,11 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms Ashlynn.M311.BitcoinCoverage.lane_position_injective
 #print axioms Ashlynn.M311.BitcoinCoverage.rotated_worker_is_valid
 #print axioms Ashlynn.M311.BitcoinCoverage.every_lane_has_nonce
+
+ 
+-- Actual transition audit: finite local descent and the explicit SAT trap.
+#print axioms M311.Complexity.SAT.PotentialBound.exact_controller_reaches_fixed_point_bounded
+#print axioms M311.Complexity.SAT.GlobalReachabilityAudit.witnessFormula_is_sat
+#print axioms M311.Complexity.SAT.GlobalReachabilityAudit.positive_energy_sat_trap
+#print axioms M311.Complexity.SAT.GlobalReachabilityAudit.coordinated_resonance_escapes_trap
+#print axioms M311.Complexity.SAT.GlobalReachabilityAudit.current_controller_not_globally_reachable
