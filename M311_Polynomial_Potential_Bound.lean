@@ -13,6 +13,8 @@ already used by the coupled population controller.
 namespace M311
 namespace CoupledPopulation
 
+open M311.Complexity.SAT
+
 variable {n K : ℕ}
 
 /-- A clause filter cannot contain more entries than the original formula. -/
@@ -49,7 +51,7 @@ theorem sebCorrelation_le (X : Population n K) :
           apply Finset.sum_le_sum
           intro j hj
           split <;> omega
-    _ = K * n * n := by simp
+    _ = K * n * n := by simp [Nat.mul_assoc]
 
 /-- Information diversity is bounded by all ordered population-coordinate
 triples; every summand is either zero or one. -/
@@ -67,7 +69,7 @@ theorem informationDiversity_le (X : Population n K) :
           apply Finset.sum_le_sum
           intro i hi
           split <;> omega
-    _ = K * K * n := by simp
+    _ = K * K * n := by simp [Nat.mul_assoc]
 
 /-- Explicit polynomial upper bound for the implemented integer
 Information-Lagrangian. This is derived from the actual definitions:
