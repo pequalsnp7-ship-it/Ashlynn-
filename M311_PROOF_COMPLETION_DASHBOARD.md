@@ -1,5 +1,7 @@
 # Ashlynn NSIS / M-311 — Proof Completion Dashboard
 
+![Live Lean 4 workflow status](https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/workflows/lean4-kernel.yml/badge.svg?branch=m311-polynomial-potential-bound-20261215)
+
 > **Purpose:** track the path to a deterministic polynomial-time 3-SAT decision theorem and its Lean 4 kernel certificate. This is a status ledger, not a claim that P = NP has been proved.
 
 ## Live status
