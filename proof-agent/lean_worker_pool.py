@@ -36,7 +36,7 @@ class LeanWorkerPool:
         self.finished = None
         self.processes = set()
         self.process_lock = threading.Lock()
-        self.max_compilers = threading.Semaphore(4)
+        self.max_compilers = threading.Semaphore(1)
     def log(self, msg):
         with self.lock:
             self.events.insert(0, {"time":time.time(),"message":str(msg)})
@@ -44,7 +44,7 @@ class LeanWorkerPool:
     def snapshot(self):
         with self.lock:
             return {"running":self.running,"worker_count":self.target_count,
-              "active_workers":sum(t.is_alive() for t in self.threads),
+              "active_workers":sum(t.is_alive() for t in self.threads),\n              "active_compilers":len(self.processes),
               "completed":sum(x["status"] in ("KERNEL_CHECKED","FAILED") for x in self.results.values()),
               "targets_total":len(TARGETS),"results":dict(self.results),
               "events":list(self.events),"started":self.started,"finished":self.finished,
