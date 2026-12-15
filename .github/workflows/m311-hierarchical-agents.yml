@@ -1,5 +1,7 @@
 name: M-311 Hierarchical Research Agents
 on:
+  push:
+    branches: [m311-polynomial-potential-bound-20261215]
   workflow_dispatch:
     inputs:
       logical_agents:
@@ -42,7 +44,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
         run: |
-          python3 agents/m311_orchestrator.py --logical-agents "${{ inputs.logical_agents }}" --max-parallel "${{ inputs.max_parallel }}" --budget "${{ inputs.budget }}"
+          python3 agents/m311_orchestrator.py --logical-agents "${{ inputs.logical_agents || '1000' }}" --max-parallel "${{ inputs.max_parallel || '32' }}" --budget "${{ inputs.budget || '128' }}"
       - name: Upload proposals and routing checkpoint
         if: always()
         uses: actions/upload-artifact@v4

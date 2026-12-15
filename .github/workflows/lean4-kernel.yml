@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit]
+    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit, m311-polynomial-potential-bound-20261215]
   pull_request:
   workflow_dispatch:
 
@@ -60,10 +60,12 @@ jobs:
             echo "CPU workers available: $(nproc)"
             echo "Memory:"
             free -h
-            # M311.lean imports the complete required proof surface.
-            # Building this target once avoids rebuilding every registered
-            # library as a separate default target and then repeating M311.
-            lake build M311
+            # Build both the aggregate proof surface and the audit module.
+            # The audit imports roots not all reachable from M311.lean; building
+            # it here ensures every imported module has an .olean before the
+            # direct --trust=0 audit invocation. The capacity module is also
+            # an explicit target so its declarations are kernel-checked.
+            lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity
           } 2>&1 | tee m311-lean-build.log
 
       - name: Run E1 theorem-root axiom audit and reject sorryAx

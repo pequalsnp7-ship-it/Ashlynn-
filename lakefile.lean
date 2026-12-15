@@ -42,6 +42,7 @@ lean_lib M311_Unified_Boolean_Plucker_IHO_SEB
 lean_lib M311_Boolean_Plucker_Noninjectivity
 lean_lib M311_Bitcoin_Nonce_Coverage
 lean_lib M311_Protein_Folding_Polynomial_Progress
+lean_lib M311_Coordinated_Resonance_Escape
 lean_lib M311_Axiom_Audit
 lean_lib M311
 
@@ -61,3 +62,8 @@ lean_lib M311_Potential_Bounded_Progress
 -- bounded-potential progress theorem module
 
 lean_lib M311_CookLevin_Boolean_Tableau_Codec
+
+lean_lib M311_Polynomial_Potential_Bound
+
+-- Input-derived fixed-capacity population interface.
+lean_lib M311_Input_Derived_Population_Capacity
