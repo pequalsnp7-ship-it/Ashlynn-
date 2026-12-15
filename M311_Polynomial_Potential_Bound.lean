@@ -93,5 +93,34 @@ theorem informationLagrangian_polynomial_bound
           K * n * n + K * K * n := by
             simp [lagrangianScale]
 
+
+/-- A trajectory that makes a strict potential decrease at every step for
+the first T transitions has length at most its initial potential. -/
+theorem strict_descent_steps_le
+    (Y : ℕ → Population n K) (T : ℕ)
+    (hdec : ∀ t, t < T →
+      informationLagrangian (Y (t + 1)) f <
+        informationLagrangian (Y t) f) :
+    T ≤ informationLagrangian (Y 0) f := by
+  have hmain : ∀ t, t ≤ T →
+      informationLagrangian (Y t) f + t ≤
+        informationLagrangian (Y 0) f := by
+    intro t
+    induction t with
+    | zero =>
+        intro ht
+        simp
+    | succ t ih =>
+        intro ht
+        have hprev : t ≤ T := by omega
+        have hIH := ih hprev
+        have hstep := hdec t (by omega)
+        have hNat : informationLagrangian (Y (t + 1)) f + 1 ≤
+            informationLagrangian (Y t) f :=
+          Nat.succ_le_of_lt hstep
+        omega
+  have hbound := hmain T le_rfl
+  omega
+
 end CoupledPopulation
 end M311
