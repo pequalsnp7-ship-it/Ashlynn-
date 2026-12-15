@@ -52,24 +52,29 @@ jobs:
         if: ${{ inputs.operation == 'stamp' }}
         env:
           TARGET_REF: ${{ inputs.target_ref }}
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           ARGS=()
-          if [ -n "${{ inputs.commit_sha }}" ]; then ARGS+=(--commit "${{ inputs.commit_sha }}"); fi
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
           python scripts/opentimestamps_bridge.py stamp --repo target "${ARGS[@]}"
 
       - name: Upgrade pending Bitcoin proof
         if: ${{ inputs.operation == 'upgrade' }}
+        env:
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
         run: |
           ARGS=()
-          if [ -n "${{ inputs.commit_sha }}" ]; then ARGS+=(--commit "${{ inputs.commit_sha }}"); fi
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
           python scripts/opentimestamps_bridge.py upgrade --repo target "${ARGS[@]}"
 
       - name: Verify Bitcoin proof
         if: ${{ inputs.operation == 'verify' }}
+        env:
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
         run: |
           ARGS=()
-          if [ -n "${{ inputs.commit_sha }}" ]; then ARGS+=(--commit "${{ inputs.commit_sha }}"); fi
+          if [ -n "$TARGET_COMMIT" ]; then ARGS+=(--commit "$TARGET_COMMIT"); fi
           python scripts/opentimestamps_bridge.py verify --repo target "${ARGS[@]}"
 
       - name: Commit manifest and proof to target branch
