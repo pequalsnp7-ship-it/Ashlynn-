@@ -186,5 +186,39 @@ theorem accepted_transition_count_polynomial_bound
     (accepted_transition_count_le (f := f) Y T hmono)
     (informationLagrangian_polynomial_bound (Y 0) f)
 
+
+/-- The actual exact-spectrum M-311 controller never increases the
+Information-Lagrangian: it either holds at a stationary state or takes an
+admissible strict-decrease move. -/
+theorem exactCoupledStep_nonincreasing
+    (X : Population n K) (f : CNF n) :
+    informationLagrangian (exactCoupledStep X f) f ≤
+      informationLagrangian X f := by
+  cases hm : exactAdmissibleMoves X f with
+  | nil =>
+      simp [exactCoupledStep, hm]
+  | cons q qs =>
+      exact Nat.le_of_lt
+        (exactCoupledStep_decreases X f (by simp [hm]))
+
+/-- Deterministic orbit of the exact-spectrum coupled M-311 controller. -/
+def exactCoupledOrbit (X : Population n K) (f : CNF n) :
+    ℕ → Population n K
+  | 0 => X
+  | t + 1 => exactCoupledStep (exactCoupledOrbit X f t) f
+
+/-- Concrete controller theorem: over any finite run, the number of
+strictly accepted transitions is bounded by the explicit polynomial
+Information-Lagrangian bound. Stationary holds are allowed and do not
+inflate the accepted-transition count. -/
+theorem exact_controller_accepted_moves_polynomial_bound
+    (X : Population n K) (f : CNF n) (T : ℕ) :
+    acceptedTransitionCount (exactCoupledOrbit X f) f T ≤
+      K * f.length * (K * K * n * n + K * K * n + 1) +
+        K * n * n + K * K * n := by
+  apply accepted_transition_count_polynomial_bound
+  intro t ht
+  exact exactCoupledStep_nonincreasing (exactCoupledOrbit X f t) f
+
 end CoupledPopulation
 end M311
