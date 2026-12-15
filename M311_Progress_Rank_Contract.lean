@@ -74,7 +74,8 @@ theorem descending_nat_chain_bound :
             apply ih y
             · rfl
             · intro i hi
-              exact hdec (i + 1) (by omega)
+              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by simpa using hi
+              exact hdec (i + 1) hi'
           have hfirst : y < B := by
             have := hdec 0 (by simp)
             simpa using this
