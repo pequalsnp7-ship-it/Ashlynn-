@@ -61,3 +61,5 @@ lean_lib M311_Potential_Bounded_Progress
 -- bounded-potential progress theorem module
 
 lean_lib M311_CookLevin_Boolean_Tableau_Codec
+
+lean_lib M311_Polynomial_Potential_Bound
