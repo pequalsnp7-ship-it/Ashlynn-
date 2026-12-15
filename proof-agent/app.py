@@ -72,6 +72,10 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global worker
   p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/lean/start":
+   ok=lean_pool.start(d.get("workers",4));return self.sendj({"accepted":ok,"status":lean_pool.snapshot()},200 if ok else 409)
+  if p=="/api/lean/stop":lean_pool.stop();return self.sendj({"accepted":True})
+  if p=="/api/lean/agents":return self.sendj(lean_pool.set_count(d.get("workers",4)))
   if p=="/api/start":
    if worker and worker.is_alive():return self.sendj({"error":"already running"},409)
    stop.clear();worker=threading.Thread(target=run,args=(d.get("formula",{}),d.get("population",128),d.get("seed",311)),daemon=True);worker.start();return self.sendj({"accepted":True})
