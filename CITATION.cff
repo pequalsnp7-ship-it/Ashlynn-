@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite and credit Dylan Lawrence and Ailene Holmes for the Ashlynn NSIS / M-311 project."
+title: "Ashlynn NSIS / M-311"
+authors:
+  - family-names: Lawrence
+    given-names: Dylan
+  - family-names: Holmes
+    given-names: Ailene
+type: software
