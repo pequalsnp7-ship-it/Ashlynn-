@@ -12,6 +12,8 @@ import M311_Deterministic_Innovation
 import M311_Unified_Boolean_Plucker_IHO_SEB
 import M311_Boolean_Plucker_Noninjectivity
 import M311_Bitcoin_Nonce_Coverage
+import M311_Global_Reachability_Obstruction
+import M311_Potential_Bounded_Progress
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
