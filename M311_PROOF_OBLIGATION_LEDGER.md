@@ -79,3 +79,12 @@ The CI logs contain some exponentiation-threshold and linter warnings; they did 
 ## 5. Evidence rule
 
 Mark a theorem **kernel checked** only when the exact source commit is included in a successful pinned Lean build and the named theorem roots pass the axiom audit. Keep conditional results conditional. Do not infer reachability from strict cycle order, polynomial time from finite representation, or global completeness from preservation of an already-present witness.
+
+
+## 6. Current composed-progress branch verification — 2026-12-15
+
+- Branch: `nsis-composed-progress-kernel`.
+- Reachability obstruction source correction: commit `2f4c6405e50e75a31b6f3c8dbf3d3df237a3dd7b` clarifies that the exhibited escape flips two coordinates, not three.
+- CI run [#437](https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/runs/49648970992) checked commit `2f4c6405e50e75a31b6f3c8dbf3d3df237a3dd7b`. The imported modules and `M311_Global_Reachability_Obstruction` compiled, but `M311_Potential_Bounded_Progress` failed at the final application of `exactCoupledStep_decreases`: the goal retained an unreduced match on `exactAdmissibleMoves`. The theorem-root axiom audit was therefore skipped. This is a proof-script reduction/type-alignment failure, not a counterexample to the generic finite-descent theorem.
+- Follow-up source repair: commit `62556737a246522c9313298d0300161264529b80` changes that application to use `simpa [CoupledPopulation.exactCoupledStep, hm]`, explicitly reducing the selected transition in the cons case. This repairs the identified elaboration mismatch at source level; it is **not yet kernel-verified** pending a fresh CI run.
+- The substantive mathematical boundary remains unchanged: finite descent reaches a fixed point, and the separate SAT trap proves that a positive-energy fixed point can exist for the current one-bit controller. This does not establish global SAT reachability or polynomial complexity.
