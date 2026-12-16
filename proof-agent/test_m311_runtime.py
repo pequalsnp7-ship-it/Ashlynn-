@@ -63,7 +63,7 @@ class M311RuntimeTests(unittest.TestCase):
 
     def test_cli_emits_sat_only_for_verified_witness(self):
         fixture = Path(__file__).with_name("fixtures") / "smoke_sat.cnf"
-        result = subprocess.run([sys.executable, str(MODULE_PATH), "--instance", str(fixture), "--max-steps", "10"], capture_output=True, text=True, timeout=30)
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name("m311_runtime.py")), "--instance", str(fixture), "--max-steps", "10"], capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("s SATISFIABLE", result.stdout)
         self.assertIn("v ", result.stdout)
