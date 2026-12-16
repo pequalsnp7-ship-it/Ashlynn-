@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+import subprocess
+import sys
 from pathlib import Path
 from m311_runtime import (
     candidate_order, formula_digest, information_lagrangian, initial_state,
@@ -58,6 +60,20 @@ class M311RuntimeTests(unittest.TestCase):
             self.assertEqual(loaded.step_index,s.step_index)
             with self.assertRaises(ValueError):
                 load_checkpoint(p,formula_digest(3,((1,),)))
+
+    def test_cli_emits_sat_only_for_verified_witness(self):
+        fixture = Path(__file__).with_name("fixtures") / "smoke_sat.cnf"
+        result = subprocess.run([sys.executable, str(MODULE_PATH), "--instance", str(fixture), "--max-steps", "10"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("s SATISFIABLE", result.stdout)
+        self.assertIn("v ", result.stdout)
+
+    def test_cli_never_labels_unsat_from_fixed_point(self):
+        fixture = Path(__file__).with_name("fixtures") / "smoke_unsat.cnf"
+        result = subprocess.run([sys.executable, str(MODULE_PATH), "--instance", str(fixture), "--max-steps", "100"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("s UNKNOWN", result.stdout)
+        self.assertNotIn("s UNSATISFIABLE", result.stdout)
 
     def test_dimacs_parser_including_empty_clause(self):
         with tempfile.TemporaryDirectory() as d:
