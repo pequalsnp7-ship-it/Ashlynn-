@@ -172,8 +172,16 @@ theorem current_controller_not_globally_reachable :
     | zero => rfl
     | succ u ih =>
         simp only [Function.iterate_succ_apply']
-        rw [ih]
-        rfl
+        calc
+          CoupledPopulation.exactCoupledStep
+              ((fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[u]
+                stationaryPopulation) witnessFormula
+              =
+              CoupledPopulation.exactCoupledStep
+                (localControllerRun u) witnessFormula := by
+                  exact congrArg
+                    (fun X => CoupledPopulation.exactCoupledStep X witnessFormula) ih
+          _ = localControllerRun (u + 1) := rfl
   rw [hrun t, localController_never_reaches_zero_energy] at hzero
   omega
 
