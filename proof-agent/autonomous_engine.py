@@ -118,8 +118,8 @@ class AutonomousEngine:
             if task.get("audit"):
                 runtime_doc = (ROOT/"proof-agent/M311_RUNTIME.md").read_text(encoding="utf-8")
                 readiness = (ROOT/"benchmarks/M311_BENCHMARK_READINESS.md").read_text(encoding="utf-8")
-                required = ["does not yet make them causal inputs","UNKNOWN","does not yet define a causal"]
-                ok = all(x in runtime_doc for x in required[:2]) and "full M-311 execution adapter not yet qualified" in readiness
+                 required = ["does not yet define a causal", "UNKNOWN"]
+                ok = all(x in runtime_doc for x in required) and "full M-311 execution adapter not yet qualified" in readiness
                 status, code, output = ("PASS",0,"Architecture boundary explicitly records missing causal coupling and UNKNOWN semantics.") if ok else ("FAIL",1,"Architecture boundary audit did not find all required scope statements.")
             else:
                 proc = subprocess.run(task["command"],cwd=task["cwd"],capture_output=True,
