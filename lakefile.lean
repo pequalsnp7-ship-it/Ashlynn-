@@ -13,6 +13,7 @@ lean_lib M311_Egan_Minkowski_Foundation
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
 lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Plucker_Klein
+lean_lib M311_IHO_Frequency_Plucker_Exact
 lean_lib M311_SAT_Witness_Verifier
 lean_lib M311_SEB_NonProgress_Witness
 lean_lib M311_Progress_Rank_Contract
