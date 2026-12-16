@@ -46,33 +46,33 @@ structure DistanceRestraint where
   interval_ok : lowerSq ≤ upperSq
 
 /-- A finite conformation: one exact coordinate per residue index. -/
-abbrev Conformation (residueCount : ℕ) := Fin residueCount → Point3
+abbrev Conformation := ℕ → Point3
 
 /-- Independent predicate for one restraint. -/
-def satisfies (c : Conformation n) (r : DistanceRestraint) : Prop :=
+def satisfies (c : Conformation) (r : DistanceRestraint) : Prop :=
   r.lowerSq ≤ distSq (c ⟨r.residueA, by omega⟩) (c ⟨r.residueB, by omega⟩) ∧
   distSq (c ⟨r.residueA, by omega⟩) (c ⟨r.residueB, by omega⟩) ≤ r.upperSq
 
 /-- The finite restraint set is satisfied when every supplied measurement
 constraint is met. -/
-def satisfiesAll (c : Conformation n) (rs : List DistanceRestraint) : Prop :=
+def satisfiesAll (c : Conformation) (rs : List DistanceRestraint) : Prop :=
   ∀ r, r ∈ rs → satisfies c r
 
 /-- A Boolean checker for rational distance restraints. -/
-def checkRestraint (c : Conformation n) (r : DistanceRestraint) : Bool :=
+def checkRestraint (c : Conformation) (r : DistanceRestraint) : Bool :=
   decide (satisfies c r)
 
 /-- A true result from the independent restraint checker is sound. -/
-theorem checkRestraint_sound (c : Conformation n) (r : DistanceRestraint)
+theorem checkRestraint_sound (c : Conformation) (r : DistanceRestraint)
     (h : checkRestraint c r = true) : satisfies c r := by
   exact of_decide_eq_true h
 
 /-- A true result from the all-restraints checker certifies every restraint. -/
-def checkAll (c : Conformation n) (rs : List DistanceRestraint) : Bool :=
+def checkAll (c : Conformation) (rs : List DistanceRestraint) : Bool :=
   rs.all (checkRestraint c)
 
 /-- Soundness of the finite independent restraint checker. -/
-theorem checkAll_sound (c : Conformation n) (rs : List DistanceRestraint)
+theorem checkAll_sound (c : Conformation) (rs : List DistanceRestraint)
     (h : checkAll c rs = true) : satisfiesAll c rs := by
   intro r hr
   have hall : ∀ r ∈ rs, checkRestraint c r = true := by
@@ -116,18 +116,18 @@ theorem plucker_klein (u v : Vec4) :
 
 /-- Exact rational state record joining a conformation to its Plücker chart.
 The chart is metadata/certificate, not by itself a complete atomic fold. -/
-structure GeometricState (residueCount : ℕ) where
-  coordinates : Conformation residueCount
+structure GeometricState where
+  coordinates : Conformation
   chart : Plucker6
 
 /-- The independent verifier accepts only if all supplied experimental
 distance restraints are satisfied. Other checks (chirality, bond geometry,
 steric clashes, density/NMR fit) must be added as separate validators. -/
-def verifiedByRestraints (s : GeometricState n)
+def verifiedByRestraints (s : GeometricState)
     (rs : List DistanceRestraint) : Bool :=
   checkAll s.coordinates rs
 
-theorem verifiedByRestraints_sound (s : GeometricState n)
+theorem verifiedByRestraints_sound (s : GeometricState)
     (rs : List DistanceRestraint)
     (h : verifiedByRestraints s rs = true) :
     satisfiesAll s.coordinates rs := by
