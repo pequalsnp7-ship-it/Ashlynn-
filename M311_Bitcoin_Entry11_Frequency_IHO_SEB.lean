@@ -70,7 +70,8 @@ private theorem crossing_not_release (f : ℚ)
       f ≤ releaseThreshold := hr
       _ = (2355 : ℚ) / 4 := by
         norm_num [releaseThreshold, channelCrossing, hysteresis]
-  linarith
+  have hgap : (2355 : ℚ) / 4 < (2944 : ℚ) / 5 := by norm_num
+  exact (not_le_of_gt hgap) (le_trans hc hrel)
 
 /--
 SEB mode update:
