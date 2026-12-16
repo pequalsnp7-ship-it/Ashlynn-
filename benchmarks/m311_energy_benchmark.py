@@ -82,7 +82,7 @@ def rapl_delta(before, after):
         result[name] = delta / 1_000_000.0
     return result
 
-def run_one(name, command, instance, timeout_s, proof_path, unsat_checker):
+def run_one(name, command, instance, timeout_s, proof_path, unsat_checker, repeat_index=1):
     tokens = [t.format(instance=str(instance), proof=str(proof_path)) for t in shlex.split(command)]
     before = rapl_read()
     wall_start = time.perf_counter()
@@ -119,7 +119,7 @@ def run_one(name, command, instance, timeout_s, proof_path, unsat_checker):
     elif timed_out: detail = "timeout"
     else: detail = "no recognized solver status"
     return {
-        "solver": name, "instance": str(instance),
+        "solver": name, "instance": str(instance), "repeat": repeat_index,
         "status": status or ("TIMEOUT" if timed_out else "NO_STATUS"),
         "return_code": rc, "wall_seconds": round(wall, 6),
         "child_process_cpu_seconds": round(cpu, 6),
@@ -136,6 +136,8 @@ def main():
     ap.add_argument("--instance", action="append", required=True, help="DIMACS CNF path; repeatable")
     ap.add_argument("--solver", action="append", required=True, help="NAME=COMMAND; include {instance}")
     ap.add_argument("--timeout", type=float, default=300.0)
+    ap.add_argument("--repeat", type=int, default=5, help="measured repetitions per solver/instance")
+    ap.add_argument("--warmup", type=int, default=1, help="unrecorded warm-up runs per solver/instance")
     ap.add_argument("--output", default="m311_energy_results.csv")
     ap.add_argument("--unsat-checker", help="checker command; use {instance} and {proof}")
     ap.add_argument("--proof-dir", default="proofs")
@@ -146,6 +148,7 @@ def main():
         name, command = item.split("=", 1)
         if "{instance}" not in command: ap.error(f"{name}: command must include {{instance}}")
         solvers.append((name, command))
+    if args.repeat < 1 or args.warmup < 0: ap.error("--repeat must be >= 1 and --warmup must be >= 0")
     instances = [Path(x).resolve() for x in args.instance]
     for p in instances:
         if not p.is_file(): ap.error(f"instance not found: {p}")
@@ -155,10 +158,20 @@ def main():
     for instance in instances:
         for name, command in solvers:
             proof = (proof_dir / f"{instance.stem}.{name}.drat").resolve()
-            print(f"RUN {name} {instance}", flush=True)
-            row = run_one(name, command, instance, args.timeout, proof, args.unsat_checker)
-            rows.append(row)
-            print(f"RESULT {name} {instance.name}: {row['status']} / {row['verification']} / {row['wall_seconds']}s", flush=True)
+            for warmup_index in range(args.warmup):
+                print(f"WARMUP {warmup_index + 1}/{args.warmup} {name} {instance.name}", flush=True)
+                run_one(name, command, instance, args.timeout, proof, args.unsat_checker, 0)
+    for repeat_index in range(1, args.repeat + 1):
+        # Rotate solver order between repetitions to reduce systematic order bias.
+        offset = (repeat_index - 1) % len(solvers)
+        ordered_solvers = solvers[offset:] + solvers[:offset]
+        for instance in instances:
+            for name, command in ordered_solvers:
+                proof = (proof_dir / f"{instance.stem}.{name}.drat").resolve()
+                print(f"RUN {repeat_index}/{args.repeat} {name} {instance}", flush=True)
+                row = run_one(name, command, instance, args.timeout, proof, args.unsat_checker, repeat_index)
+                rows.append(row)
+                print(f"RESULT {name} {instance.name}: {row['status']} / {row['verification']} / {row['wall_seconds']}s", flush=True)
     out = Path(args.output)
     with out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
