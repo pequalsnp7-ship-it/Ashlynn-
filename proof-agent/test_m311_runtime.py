@@ -70,7 +70,7 @@ class M311RuntimeTests(unittest.TestCase):
 
     def test_cli_never_labels_unsat_from_fixed_point(self):
         fixture = Path(__file__).with_name("fixtures") / "smoke_unsat.cnf"
-        result = subprocess.run([sys.executable, str(MODULE_PATH), "--instance", str(fixture), "--max-steps", "100"], capture_output=True, text=True, timeout=30)
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name("m311_runtime.py")), "--instance", str(fixture), "--max-steps", "100"], capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("s UNKNOWN", result.stdout)
         self.assertNotIn("s UNSATISFIABLE", result.stdout)
