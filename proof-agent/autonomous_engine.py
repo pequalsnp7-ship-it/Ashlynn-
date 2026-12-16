@@ -18,7 +18,7 @@ TASKS = [
         "name":"python_compile",
         "command":[sys.executable,"-m","py_compile",
                    "proof-agent/m311_runtime.py","proof-agent/autonomous_engine.py",
-                   "proof-agent/test_m311_runtime.py"],
+                   "proof-agent/test_m311_runtime.py","benchmarks/analyze_energy_results.py"],
         "cwd":ROOT,
         "inputs":["proof-agent/m311_runtime.py","proof-agent/autonomous_engine.py","proof-agent/test_m311_runtime.py"],
         "deps":[]
@@ -34,7 +34,7 @@ TASKS = [
         "name":"benchmark_harness_tests",
         "command":[sys.executable,"-m","unittest","discover","-s","benchmarks","-p","test_*.py","-v"],
         "cwd":ROOT,
-        "inputs":["benchmarks/m311_energy_benchmark.py","benchmarks/test_m311_energy_benchmark.py"],
+        "inputs":["benchmarks/m311_energy_benchmark.py","benchmarks/test_m311_energy_benchmark.py","benchmarks/analyze_energy_results.py","benchmarks/test_analyze_energy_results.py"],
         "deps":["python_compile"]
     },
     {
