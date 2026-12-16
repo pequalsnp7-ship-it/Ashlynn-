@@ -25,3 +25,47 @@ The worker service uses the repository's Lean toolchain (see `lean-toolchain`) a
 ## Project authorship and credit
 
 **Ashlynn NSIS / M-311 — Dylan Lawrence and Ailene Holmes.** Please retain this attribution in references to the project and its proof workbench. See the repository's [AUTHORS.md](../AUTHORS.md) and [CITATION.cff](../CITATION.cff). Existing third-party software and dependencies retain their own notices and licenses.
+
+
+## Exact M-311 coupled-core runtime
+
+The current executable reference for the Lean Boolean coupled-population
+transition is m311_runtime.py:
+
+~~~sh
+python3 proof-agent/m311_runtime.py --instance benchmarks/instances/problem.cnf \
+  --max-steps 1000 --checkpoint run-state.json --report run-report.json
+~~~
+
+It preserves the current exact Boolean energy, Information-Lagrangian,
+spectral participation, and strict-descent transition. SAT witnesses are
+independently checked. A fixed point is UNKNOWN, never UNSAT. Resume from the
+saved state with --resume run-state.json.
+
+This is not yet the complete intended resonance pipeline: the current Lean
+bridge does not define causal IHO/Pluecker-to-Boolean coupling, and the runtime
+does not execute PHG/Grassmannian evolution, dynamic Channel 37 transitions,
+or Newton Rotor updates. See M311_RUNTIME.md.
+
+## Bounded autonomous research scheduler
+
+Run the deterministic, resumable task campaign:
+
+~~~sh
+python3 proof-agent/autonomous_engine.py
+python3 proof-agent/autonomous_engine.py --resume
+~~~
+
+It executes Python compilation, runtime tests, benchmark harness tests, an
+architecture-boundary audit, and a local Lean build when Lake is available.
+Results are stored in a local SQLite ledger and JSON report. It is an
+orchestration engine, not an LLM: it does not invent proof terms or claim
+unproved theorems.
+
+## Legacy dashboard solver warning
+
+The existing dashboard's older /api/start population prototype is retained
+for compatibility, but it uses mutation/crossover and an exhaustive fallback
+with worst-case 2^n work. Do not treat its output or measurements as the
+exact M-311 runtime or as evidence of polynomial-time solving. Use the
+separate exact-core runtime above for conformance work.
