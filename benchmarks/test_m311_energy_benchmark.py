@@ -37,6 +37,18 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertEqual(model, {1, -2, 3})
         self.assertTrue(saw_model)
 
+    def test_unsat_requires_nonempty_certificate_and_checker_input(self):
+        proof = Path(self.tmp.name) / "solver.drat"
+        ok, detail = bench.unsat_proof_preflight(proof, "drat-trim {instance} {proof}")
+        self.assertFalse(ok)
+        self.assertIn("nonempty proof", detail)
+        proof.write_text("1 0\n")
+        ok, detail = bench.unsat_proof_preflight(proof, "drat-trim {instance} {proof}")
+        self.assertTrue(ok, detail)
+        ok, detail = bench.unsat_proof_preflight(proof, "drat-trim {instance}")
+        self.assertFalse(ok)
+        self.assertIn("consume", detail)
+
     def test_declared_clause_count_checked(self):
         self.cnf.write_text("p cnf 3 3\n1 0\n")
         with self.assertRaises(ValueError):
