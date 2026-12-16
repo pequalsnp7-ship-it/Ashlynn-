@@ -6,7 +6,7 @@ DIMACS CNF, and records measurements. UNSAT is not independently verified unless
 an external proof checker command is supplied and succeeds.
 """
 from __future__ import annotations
-import argparse, csv, json, re, shlex, subprocess, sys, time
+import argparse, csv, json, os, re, shlex, subprocess, sys, time
 from pathlib import Path
 from typing import Optional
 
@@ -14,7 +14,7 @@ STATUS_RE = re.compile(r"^\s*s\s+(SATISFIABLE|UNSATISFIABLE|UNKNOWN)\s*$", re.I)
 VALUE_RE = re.compile(r"^\s*v\s+(.+)$", re.I)
 
 def parse_dimacs(path: Path):
-    clauses, current, nvars = [], [], None
+    clauses, current, nvars, declared_clauses = [], [], None, None
     with path.open("r", encoding="utf-8", errors="replace") as f:
         for raw in f:
             line = raw.strip()
@@ -23,19 +23,23 @@ def parse_dimacs(path: Path):
                 parts = line.split()
                 if len(parts) != 4 or parts[1].lower() != "cnf":
                     raise ValueError(f"{path}: expected p cnf VARS CLAUSES")
-                nvars = int(parts[2]); continue
+                nvars, declared_clauses = int(parts[2]), int(parts[3]); continue
             for token in line.split():
                 lit = int(token)
                 if lit == 0: clauses.append(current); current = []
                 else: current.append(lit)
     if nvars is None: raise ValueError(f"{path}: missing DIMACS problem line")
     if current: raise ValueError(f"{path}: final clause lacks terminating zero")
+    if len(clauses) != declared_clauses:
+        raise ValueError(f"{path}: header declares {declared_clauses} clauses but parsed {len(clauses)}")
     return nvars, clauses
 
 def verify_model(path: Path, model: set[int]):
     nvars, clauses = parse_dimacs(path)
     if any(abs(x) > nvars for x in model):
         return False, "model contains variable outside declared range"
+    if any(-x in model for x in model):
+        return False, "model assigns both polarities to at least one variable"
     for i, clause in enumerate(clauses, 1):
         if not any(lit in model for lit in clause):
             return False, f"clause {i} is not satisfied"
@@ -62,6 +66,7 @@ def rapl_read():
             zone = p.parent
             nf, rf = zone / "name", zone / "max_energy_range_uj"
             name = nf.read_text().strip() if nf.exists() else zone.name
+            if not name.startswith("package-"): continue
             readings[name] = {"energy_uj": int(p.read_text().strip()),
                               "max_range_uj": int(rf.read_text().strip()) if rf.exists() else None}
         except (OSError, ValueError): pass
@@ -80,7 +85,8 @@ def rapl_delta(before, after):
 def run_one(name, command, instance, timeout_s, proof_path, unsat_checker):
     tokens = [t.format(instance=str(instance), proof=str(proof_path)) for t in shlex.split(command)]
     before = rapl_read()
-    wall_start, cpu_start = time.perf_counter(), time.process_time()
+    wall_start = time.perf_counter()
+    child_start = os.times().children_user + os.times().children_system
     try:
         proc = subprocess.run(tokens, capture_output=True, text=True, timeout=timeout_s)
         timed_out, rc, stdout, stderr = False, proc.returncode, proc.stdout, proc.stderr
@@ -88,7 +94,9 @@ def run_one(name, command, instance, timeout_s, proof_path, unsat_checker):
         timed_out, rc = True, None
         stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
         stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-    wall, cpu = time.perf_counter()-wall_start, time.process_time()-cpu_start
+    wall = time.perf_counter()-wall_start
+    child_end = os.times().children_user + os.times().children_system
+    cpu = child_end-child_start
     joules = rapl_delta(before, rapl_read())
     status, model, saw_model = parse_output(stdout)
     verification, detail = "not_verified", ""
@@ -114,7 +122,7 @@ def run_one(name, command, instance, timeout_s, proof_path, unsat_checker):
         "solver": name, "instance": str(instance),
         "status": status or ("TIMEOUT" if timed_out else "NO_STATUS"),
         "return_code": rc, "wall_seconds": round(wall, 6),
-        "process_cpu_seconds": round(cpu, 6),
+        "child_process_cpu_seconds": round(cpu, 6),
         "rapl_joules_by_zone": json.dumps(joules, sort_keys=True),
         "rapl_total_joules": round(sum(joules.values()), 6) if joules else "",
         "energy_method": "Linux RAPL package counters; shared machine, sequential run" if joules else "unavailable",
