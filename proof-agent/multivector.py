@@ -9,8 +9,8 @@ class Clifford:
   sign=1
   for i in range(self.n):
    if (a>>i)&1:
-    higher=b & ~((1<<(i+1))-1)
-    if higher.bit_count()%2:sign=-sign
+    lower=b & ((1<<i)-1)
+    if lower.bit_count()%2:sign=-sign
   overlap=a&b
   for i,s in enumerate(self.sig):
    if (overlap>>i)&1:
