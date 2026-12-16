@@ -26,10 +26,12 @@ is no exhaustive fallback and no UNSAT output.
 
 The runtime also carries exact IHO/SEB calibration metadata and a Pluecker
 point generated from two basis vectors, checking the Klein relation and
-frequency admissibility. Critical boundary: the current Lean unified-state
-bridge carries those values unchanged and does not yet define a causal
-frequency/Pluecker-to-Boolean update law. This runtime does not invent one or
-claim that the full intended resonance pipeline is complete.
+frequency admissibility. It does not execute dynamic Channel 37 frequency
+transitions, PHG/Grassmannian evolution, or a Newton Rotor update. The current
+Lean unified-state bridge carries the frequency/Pluecker values unchanged and
+does not define a causal frequency/Pluecker-to-Boolean update law. This runtime
+does not invent one or claim that the full intended resonance pipeline is
+complete.
 
 This is a faithful executable reference for the present Boolean coupled
 core, not a polynomial-time SAT algorithm, not a universal reachability
