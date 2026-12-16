@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile runtime and tests
-        run: python -m py_compile proof-agent/m311_runtime.py proof-agent/test_m311_runtime.py
+        run: python -m py_compile proof-agent/m311_runtime.py proof-agent/autonomous_engine.py proof-agent/test_m311_runtime.py proof-agent/test_autonomous_engine.py
       - name: Run exact-core conformance tests
         working-directory: proof-agent
-        run: python -m unittest -v test_m311_runtime.py
+        run: python -m unittest -v test_m311_runtime.py test_autonomous_engine.py
