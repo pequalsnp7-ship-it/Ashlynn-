@@ -1,0 +1,28 @@
+name: M-311 Autonomous Runtime Conformance
+
+on:
+  push:
+    paths:
+      - "proof-agent/m311_runtime.py"
+      - "proof-agent/test_m311_runtime.py"
+      - ".github/workflows/m311-autonomous-runtime-check.yml"
+  pull_request:
+    paths:
+      - "proof-agent/m311_runtime.py"
+      - "proof-agent/test_m311_runtime.py"
+      - ".github/workflows/m311-autonomous-runtime-check.yml"
+  workflow_dispatch:
+
+jobs:
+  runtime-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile runtime and tests
+        run: python -m py_compile proof-agent/m311_runtime.py proof-agent/test_m311_runtime.py
+      - name: Run exact-core conformance tests
+        working-directory: proof-agent
+        run: python -m unittest -v test_m311_runtime.py
