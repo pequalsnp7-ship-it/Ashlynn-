@@ -3,7 +3,7 @@
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,itertools,random,hashlib,subprocess,sys
 from lean_worker_pool import pool as lean_pool
-D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
+D=os.path.dirname(os.path.abspath(__file__));DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 agent_lock=threading.RLock();agent_process=None
 agent_state={"status":"idle","returncode":None,"output":"","started":None,"finished":None,"resume":False}
