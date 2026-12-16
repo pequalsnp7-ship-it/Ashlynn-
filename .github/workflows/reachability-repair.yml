@@ -1,0 +1,16 @@
+name: M-311 reachability obstruction Lean check
+on:
+  push:
+    branches: [reachability-repair]
+  pull_request:
+    branches: [nsis-composed-progress-kernel]
+jobs:
+  reachability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+      - name: Build reachability obstruction
+        run: lake build M311_Global_Reachability_Obstruction
