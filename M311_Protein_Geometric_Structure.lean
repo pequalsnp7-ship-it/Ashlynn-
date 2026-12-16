@@ -50,8 +50,8 @@ abbrev Conformation := ℕ → Point3
 
 /-- Independent predicate for one restraint. -/
 def satisfies (c : Conformation) (r : DistanceRestraint) : Prop :=
-  r.lowerSq ≤ distSq (c ⟨r.residueA, by omega⟩) (c ⟨r.residueB, by omega⟩) ∧
-  distSq (c ⟨r.residueA, by omega⟩) (c ⟨r.residueB, by omega⟩) ≤ r.upperSq
+  r.lowerSq ≤ distSq (c r.residueA) (c r.residueB) ∧
+  distSq (c r.residueA) (c r.residueB) ≤ r.upperSq
 
 /-- The finite restraint set is satisfied when every supplied measurement
 constraint is met. -/
