@@ -26,3 +26,5 @@ jobs:
       - name: Run exact-core conformance tests
         working-directory: proof-agent
         run: python -m unittest -v test_m311_runtime.py test_autonomous_engine.py
+      - name: Run bounded autonomous validation campaign
+        run: python proof-agent/autonomous_engine.py --state-dir "$RUNNER_TEMP/m311-agent-state" --timeout 900
