@@ -61,3 +61,8 @@ Add the M-311 command only after confirming its real CLI and output contract. It
 ## Publication gate
 
 A public breakthrough claim requires statistically robust results, correctness verification, equal workloads and hardware, negative results, and independent replication. If energy falls but solved-instance coverage or correctness falls, report that trade-off plainly.
+
+
+## Analysis
+
+Use the script `benchmarks/analyze_energy_results.py` with the raw CSV and candidate/baseline solver names to produce JSON and Markdown summaries. It reports solved-instance coverage, median time and package energy, and paired bootstrap intervals only when the candidate and baseline have identical verified instance/repetition coverage. It withholds an energy-saving percentage when coverage differs or required energy measurements are missing. The analysis is descriptive; it does not infer causation or prove complexity.
