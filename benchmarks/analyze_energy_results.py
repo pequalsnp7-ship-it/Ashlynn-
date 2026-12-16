@@ -51,7 +51,10 @@ def paired_energy_savings(candidate_rows, baseline_rows, iterations=4000, seed=3
     pairs=[]
     for k in sorted(c):
         ce, be = number(c[k].get("rapl_total_joules")), number(b[k].get("rapl_total_joules"))
-        if ce is None or be is None or be <= 0: continue
+        if ce is None or be is None:
+            return {"comparable":False,"reason":"energy measurement missing for one or more paired verified runs"}
+        if be <= 0:
+            return {"comparable":False,"reason":"baseline energy must be positive for every paired verified run"}
         pairs.append((be-ce)/be*100.0)
     if not pairs:
         return {"comparable":False,"reason":"no paired verified runs have usable positive baseline energy measurements"}
@@ -105,11 +108,11 @@ def markdown_report(report):
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("csv",type=Path); ap.add_argument("--candidate",default="m311")
-    ap.add_argument("--baseline",action="append",default=["kissat","cadical"])
+    ap.add_argument("--baseline",action="append",default=[])
     ap.add_argument("--json-out",type=Path,default=Path("m311_energy_analysis.json"))
     ap.add_argument("--markdown-out",type=Path,default=Path("m311_energy_analysis.md"))
     args=ap.parse_args()
-    report=analyze(load_rows(args.csv),args.candidate,args.baseline)
+    report=analyze(load_rows(args.csv),args.candidate,args.baseline or ["kissat","cadical"])
     args.json_out.write_text(json.dumps(report,indent=2),encoding="utf-8")
     args.markdown_out.write_text(markdown_report(report),encoding="utf-8")
     print(markdown_report(report)); return 0
