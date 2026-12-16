@@ -260,7 +260,7 @@ def main(argv=None):
         "formula_sha256":state.digest,"variables":state.nvars,"clauses":len(state.clauses),
         "population_roles":state.k,"steps":result.get("steps",state.step_index),
         "result":result,"joint_iho_plucker_admissible":state.joint_admissible(),
-        "scope_warning":"IHO/Pluecker are exact admissibility invariants; current Lean bridge does not yet make them causal inputs to Boolean ranking. UNKNOWN is not UNSAT."}
+        "scope_warning":"This is the Boolean coupled core only. IHO/SEB and Pluecker are static admissibility checks, not causal ranking inputs; PHG/Grassmannian evolution, Newton Rotor, and dynamic Channel 37 transitions are not implemented here. UNKNOWN is not UNSAT."}
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2), encoding="utf-8")
