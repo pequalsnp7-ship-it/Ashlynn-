@@ -1,0 +1,25 @@
+name: M-311 Energy Benchmark Harness Check
+
+on:
+  push:
+    paths:
+      - "benchmarks/**"
+      - ".github/workflows/m311-energy-harness-check.yml"
+  pull_request:
+    paths:
+      - "benchmarks/**"
+      - ".github/workflows/m311-energy-harness-check.yml"
+  workflow_dispatch:
+
+jobs:
+  python-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile benchmark runner
+        run: python -m py_compile benchmarks/m311_energy_benchmark.py
+      - name: Run independent-verification tests
+        run: python -m unittest discover -s benchmarks -p "test_*.py" -v
