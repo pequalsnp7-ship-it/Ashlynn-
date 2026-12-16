@@ -1,3 +1,5 @@
 agent.sqlite3
 checkpoint.json
 __pycache__/
+
+.autonomous_state/
