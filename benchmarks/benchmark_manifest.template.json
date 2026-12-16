@@ -1,0 +1,6 @@
+{
+  "schema": "ashlynn-m311-sat-benchmark-manifest-v1",
+  "status": "template",
+  "note": "Populate with public benchmark files and computed SHA-256 hashes before any measured run.",
+  "instances": []
+}
