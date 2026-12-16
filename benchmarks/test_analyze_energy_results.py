@@ -21,6 +21,13 @@ class EnergyAnalysisTests(unittest.TestCase):
         self.assertFalse(c["comparable"])
         self.assertIn("coverage differs",c["reason"])
 
+    def test_missing_energy_measurement_withholds_saving(self):
+        candidate=row("m311","a.cnf",1,"verified_sat","")
+        baseline=row("kissat","a.cnf",1,"verified_sat",10)
+        c=analyze([candidate,baseline],"m311",["kissat"])["candidate_vs_baselines"]["kissat"]
+        self.assertFalse(c["comparable"])
+        self.assertIn("energy measurement missing",c["reason"])
+
     def test_unchecked_unsat_does_not_count_as_solved(self):
         rows=[row("m311","u.cnf",1,"unsat_solver_report_only",1)]
         s=analyze(rows,"m311",[])["solvers"]["m311"]
