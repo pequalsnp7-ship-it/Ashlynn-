@@ -67,3 +67,6 @@ lean_lib M311_Polynomial_Potential_Bound
 
 -- Input-derived fixed-capacity population interface.
 lean_lib M311_Input_Derived_Population_Capacity
+
+-- Exact protein geometry and independent experimental-restraint verifier.
+lean_lib M311_Protein_Geometric_Structure
