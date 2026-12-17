@@ -166,7 +166,7 @@ theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
         intro hr
         have hgap : releaseThreshold < channelCrossing := by
           norm_num [releaseThreshold, channelCrossing, hysteresis]
-        exact (not_le_of_gt hgap) (le_trans hr h)
+        exact (not_le_of_gt hgap) (le_trans h hr)
       simp [nextMode, h, hr]
     · simp [nextMode, h]
   · by_cases hr : f ≤ releaseThreshold
