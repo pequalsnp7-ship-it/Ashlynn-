@@ -6,7 +6,8 @@ from pathlib import Path
 from m311_runtime import (
     candidate_order, formula_digest, information_lagrangian, initial_state,
     lagrangian_delta_for_flip, load_checkpoint, parse_dimacs, run_state,
-    save_checkpoint, spectral_participation, step_once, verify_assignment,\n    coordinated_resonance_step, flip_pair_population
+    save_checkpoint, spectral_participation, step_once, verify_assignment,
+    coordinated_resonance_step, flip_pair_population
 )
 
 class M311RuntimeTests(unittest.TestCase):
