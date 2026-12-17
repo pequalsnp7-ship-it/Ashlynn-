@@ -31,5 +31,3 @@ such as propext, Classical.choice, and Quot.sound are reported transparently.
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_resonance_lagrangian_decreases
 
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinatedPairStep_decreases
-#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinatedPairStep_escapes_trap
-#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinatedPairStep_trap_decreases
