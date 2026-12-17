@@ -40,3 +40,10 @@ jobs:
           lake build
           lake build M311
           lake env lean M311.lean
+      - name: Audit unified-state theorem dependencies
+        run: |
+          lake env lean --trust=0 M311_Unified_State_Axiom_Audit.lean | tee "$RUNNER_TEMP/m311-axioms.txt"
+          if grep -q "sorryAx" "$RUNNER_TEMP/m311-axioms.txt"; then
+            echo "ERROR: sorryAx dependency found in audited M-311 theorem roots"
+            exit 1
+          fi
