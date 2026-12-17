@@ -28,7 +28,7 @@ The M-311 arm must retain the declared pipeline: Boolean encoding/decoding, popu
 
 - Primary metric: joules per independently verified solved instance, measured with calibrated external instrumentation or a documented hardware energy counter.
 - The harness supports Linux RAPL package counters provisionally. These measure shared package energy, not isolated process energy. Record counter zone, resolution, wrap handling, and limitations; do not compare RAPL readings across different CPU models as directly equivalent.
-- Record wall time, process CPU time, peak memory, solved count, verification outcome, and timeout count.
+- Record wall time, process CPU time, peak memory, solved count, verification outcome, and timeout count. The current Python runner records wall/child CPU time and RAPL where available, but does **not** automatically capture peak RSS; collect it separately (for example with `/usr/bin/time -v` or a cgroup memory peak counter) and preserve the raw measurement. Do not report peak memory as measured by the runner.
 - Run at least five repetitions per instance/configuration after warm-up; report median, spread, and confidence intervals. Preserve raw rows.
 - Report energy and solved-instance coverage together. Never compare a solver that solves fewer instances as though output were equivalent.
 
