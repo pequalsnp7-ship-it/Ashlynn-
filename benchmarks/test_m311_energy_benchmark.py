@@ -53,7 +53,7 @@ class BenchmarkHarnessTests(unittest.TestCase):
         proof = Path(self.tmp.name) / "solver.drat"
         proof.write_text("certificate from an earlier invocation")
         solver = Path(self.tmp.name) / "fake_unsat_solver.py"
-        solver.write_text(f"#!{sys.executable}\\nprint('s UNSATISFIABLE')\\n")
+        solver.write_text(f"#!{sys.executable}\nprint('s UNSATISFIABLE')\n")
         solver.chmod(0o755)
         row = bench.run_one(
             "fake-unsat", f"{solver} {{instance}}", self.cnf, 5.0,
