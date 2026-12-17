@@ -4,6 +4,7 @@ import M311_Bitcoin_Entry11_NSIS_Bridge
 import M311_Plucker_Klein
 import M311_SAT_Witness_Verifier
 import M311_SAT_Exhaustive_Decision
+import M311_SAT_UNSAT_Certificate
 import M311_SAT_Population_Bridge
 import M311_SAT_Symbolic_Population
 import M311_SEB_NonProgress_Witness
