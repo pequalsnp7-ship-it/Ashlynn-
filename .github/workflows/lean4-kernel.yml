@@ -43,7 +43,19 @@ jobs:
       - name: Audit unified-state theorem dependencies
         run: |
           lake env lean --trust=0 M311_Unified_State_Axiom_Audit.lean | tee "$RUNNER_TEMP/m311-axioms.txt"
-          if grep -q "sorryAx" "$RUNNER_TEMP/m311-axioms.txt"; then
-            echo "ERROR: sorryAx dependency found in audited M-311 theorem roots"
-            exit 1
-          fi
+          python3 - "$RUNNER_TEMP/m311-axioms.txt" <<'PY'
+          import re
+          import sys
+
+          output = open(sys.argv[1], encoding="utf-8").read()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          if "sorryAx" in output:
+              raise SystemExit("ERROR: sorryAx dependency found in audited M-311 theorem roots")
+          unexpected = []
+          for match in re.finditer(r"depends on axioms:\\s*\\[([^\\]]*)\\]", output, re.S):
+              names = [name.strip() for name in match.group(1).split(",") if name.strip()]
+              unexpected.extend(name for name in names if name not in allowed)
+          if unexpected:
+              raise SystemExit("ERROR: nonstandard theorem dependencies: " + ", ".join(sorted(set(unexpected))))
+          print("Axiom audit passed: only Lean foundations propext, Classical.choice, Quot.sound occur.")
+          PY
