@@ -18,7 +18,7 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_valid_sat_witness(self):
-        ok, detail = bench.verify_model(self.cnf, {1, 2})
+        ok, detail = bench.verify_model(self.cnf, {1, 2, 3})
         self.assertTrue(ok, detail)
 
     def test_incomplete_sat_witness_rejected(self):
