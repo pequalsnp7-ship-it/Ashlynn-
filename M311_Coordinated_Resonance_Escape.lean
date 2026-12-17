@@ -59,6 +59,72 @@ def flipPairMember {n K : ℕ} (X : Population n K)
   fun s k =>
     if s = r ∧ (k = i ∨ k = j) then !(X s k) else X s k
 
+/-- Canonical finite set of distinct-coordinate pair perturbations. -/
+def pairCandidateMoves {n K : ℕ} :
+    List (Fin K × (Fin n × Fin n)) :=
+  ((List.finRange K).flatMap fun r =>
+    (List.finRange n).flatMap fun i =>
+      (List.finRange n).map fun j => (r, (i, j))).filter
+        (fun q => decide (q.2.1 ≠ q.2.2))
+
+/-- Pair resonance score: product of the two current exact spectral
+participation values. -/
+def pairResonanceScore {n K : ℕ} (X : Population n K)
+    (q : Fin K × (Fin n × Fin n)) : ℕ :=
+  exactSpectralScore X (q.1, q.2.1) *
+    exactSpectralScore X (q.1, q.2.2)
+
+/-- Pair perturbations ranked by spectral resonance, with stable canonical
+ordering for equal scores. -/
+def rankedPairMoves {n K : ℕ} (X : Population n K) :
+    List (Fin K × (Fin n × Fin n)) :=
+  (pairCandidateMoves (n := n) (K := K)).mergeSort
+    (fun a b => pairResonanceScore X a > pairResonanceScore X b)
+
+/-- Retain only coordinated pair transitions that strictly decrease the
+exact integer Information-Lagrangian. -/
+def admissiblePairMoves {n K : ℕ} (X : Population n K) (f : CNF n) :
+    List (Fin K × (Fin n × Fin n)) :=
+  (rankedPairMoves X).filter fun q =>
+    decide (informationLagrangian
+      (flipPairMember X q.1 q.2.1 q.2.2) f <
+      informationLagrangian X f)
+
+/-- Deterministic coordinated-resonance transition: take the first
+spectrally ranked admissible pair, or hold at a pair-stationary state. -/
+def coordinatedPairStep {n K : ℕ} (X : Population n K) (f : CNF n) :
+    Population n K :=
+  match admissiblePairMoves X f with
+  | [] => X
+  | q :: _ => flipPairMember X q.1 q.2.1 q.2.2
+
+theorem coordinatedPairStep_decreases {n K : ℕ}
+    (X : Population n K) (f : CNF n)
+    (h : admissiblePairMoves X f ≠ []) :
+    informationLagrangian (coordinatedPairStep X f) f <
+      informationLagrangian X f := by
+  unfold coordinatedPairStep at *
+  cases hm : admissiblePairMoves X f with
+  | nil => exact False.elim (h hm)
+  | cons q qs =>
+      have hmem : q ∈ admissiblePairMoves X f := by simp [hm]
+      exact of_decide_eq_true (List.mem_filter.mp hmem).2
+
+/-- The formal pair-ranked controller escapes the known one-member SAT trap. -/
+theorem coordinatedPairStep_escapes_trap :
+    booleanEnergy (coordinatedPairStep stationaryPopulation witnessFormula)
+      witnessFormula = 0 := by
+  decide
+
+/-- The pair-ranked controller's chosen transition strictly decreases the
+same Information-Lagrangian used by the single-coordinate controller. -/
+theorem coordinatedPairStep_trap_decreases :
+    informationLagrangian
+      (coordinatedPairStep stationaryPopulation witnessFormula)
+      witnessFormula <
+    informationLagrangian stationaryPopulation witnessFormula := by
+  decide
+
 /-- The original one-coordinate controller is genuinely trapped here. -/
 theorem no_lagrangian_decreasing_single_flip :
     ∀ q : Fin 1 × Fin 3,
