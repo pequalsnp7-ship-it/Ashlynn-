@@ -1,10 +1,35 @@
 #!/usr/bin/env python3
 """Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
-import json,threading,time,sqlite3,os,itertools,random,hashlib
+import json,threading,time,sqlite3,os,itertools,random,hashlib,subprocess,sys
 from lean_worker_pool import pool as lean_pool
-D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
+D=os.path.dirname(os.path.abspath(__file__));DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
+agent_lock=threading.RLock();agent_process=None
+agent_state={"status":"idle","returncode":None,"output":"","started":None,"finished":None,"resume":False}
+def launch_autonomous(resume=False):
+ global agent_process,agent_state
+ with agent_lock:
+  if agent_process and agent_process.poll() is None:return False
+  cmd=[sys.executable,os.path.join(D,"autonomous_engine.py"),"--state-dir",os.path.join(D,".autonomous_state")]
+  if resume:cmd.append("--resume")
+  proc=subprocess.Popen(cmd,cwd=os.path.dirname(D),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+  agent_process=proc
+  agent_state={"status":"running","returncode":None,"output":"","started":time.time(),"finished":None,"resume":bool(resume)}
+  def collect():
+   output,_=proc.communicate()
+   with agent_lock:
+    stopped=agent_state.get("stop_requested",False)
+    agent_state.update(status="stopped" if stopped else ("complete" if proc.returncode==0 else "failed"),
+      returncode=proc.returncode,output=(output or "")[-16000:],finished=time.time())
+  threading.Thread(target=collect,daemon=True).start()
+  return True
+def stop_autonomous():
+ with agent_lock:
+  if not agent_process or agent_process.poll() is not None:return False
+  agent_state["stop_requested"]=True
+  agent_process.terminate()
+  return True
 def log(k,m):
  with sqlite3.connect(DB) as c:c.execute("create table if not exists events(ts real,kind text,msg text)");c.execute("insert into events values(?,?,?)",(time.time(),k,str(m)))
 def sat(C,a):return all(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C)
@@ -61,6 +86,8 @@ class H(BaseHTTPRequestHandler):
   if p=="/api/status":
    with lock:return self.sendj(dict(S))
   if p=="/api/health":return self.sendj({"ok":True})
+  if p=="/api/autonomous/status":
+   with agent_lock:return self.sendj(dict(agent_state))
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
   if p=="/api/tasks":return self.sendj(["population resonance","independent verifier","exhaustive fallback"])
   if p=="/api/proofs":
@@ -76,6 +103,10 @@ class H(BaseHTTPRequestHandler):
    ok=lean_pool.start(d.get("workers",4));return self.sendj({"accepted":ok,"status":lean_pool.snapshot()},200 if ok else 409)
   if p=="/api/lean/stop":lean_pool.stop();return self.sendj({"accepted":True})
   if p=="/api/lean/agents":return self.sendj(lean_pool.set_count(d.get("workers",4)))
+  if p=="/api/autonomous/start":
+   ok=launch_autonomous(bool(d.get("resume",False)));return self.sendj({"accepted":ok,"status":dict(agent_state)},202 if ok else 409)
+  if p=="/api/autonomous/stop":
+   ok=stop_autonomous();return self.sendj({"accepted":ok,"status":dict(agent_state)},202 if ok else 409)
   if p=="/api/start":
    if worker and worker.is_alive():return self.sendj({"error":"already running"},409)
    stop.clear();worker=threading.Thread(target=run,args=(d.get("formula",{}),d.get("population",128),d.get("seed",311)),daemon=True);worker.start();return self.sendj({"accepted":True})

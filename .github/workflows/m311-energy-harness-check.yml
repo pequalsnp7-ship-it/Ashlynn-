@@ -20,6 +20,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile benchmark runner
-        run: python -m py_compile benchmarks/m311_energy_benchmark.py
+        run: python -m py_compile benchmarks/m311_energy_benchmark.py benchmarks/analyze_energy_results.py
       - name: Run independent-verification tests
         run: python -m unittest discover -s benchmarks -p "test_*.py" -v

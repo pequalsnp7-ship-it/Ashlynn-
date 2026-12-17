@@ -1,0 +1,2 @@
+c Runtime smoke test only; empty CNF is trivially SAT.
+p cnf 1 0

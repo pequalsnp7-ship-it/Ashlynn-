@@ -2,6 +2,10 @@
 
 **Current status: benchmark harness ready for CI; full M-311 execution adapter not yet qualified.**
 
+## Current runtime status
+
+An executable reference for the current Lean Boolean coupled-population core now exists at `proof-agent/m311_runtime.py`. It mirrors the exact integer Information-Lagrangian, current-population spectral participation, stable move ranking, and strict one-bit descent. Its Python conformance tests pass. It is **not** yet the complete M-311 benchmark arm: IHO/SEB and Pluecker are only static admissibility checks, while dynamic Channel 37 evolution, PHG/Grassmannian evolution, Newton Rotor, and causal IHO/Pluecker-to-Boolean coupling remain unimplemented in the runtime. The known local-trap example also shows that the current one-bit controller is not globally reachable.
+
 ## What is already in place
 
 - A reproducible command-adapter runner for DIMACS SAT instances.

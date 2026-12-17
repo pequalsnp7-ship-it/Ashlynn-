@@ -40,6 +40,11 @@ def verify_model(path: Path, model: set[int]):
         return False, "model contains variable outside declared range"
     if any(-x in model for x in model):
         return False, "model assigns both polarities to at least one variable"
+    assigned = {abs(lit) for lit in model}
+    expected = set(range(1, nvars + 1))
+    if assigned != expected:
+        missing = sorted(expected - assigned)
+        return False, f"model does not assign every declared variable; missing {missing[:20]}"
     for i, clause in enumerate(clauses, 1):
         if not any(lit in model for lit in clause):
             return False, f"clause {i} is not satisfied"
@@ -82,7 +87,27 @@ def rapl_delta(before, after):
         result[name] = delta / 1_000_000.0
     return result
 
+def clear_proof_certificate(proof_path: Path):
+    """Remove any certificate left by a prior run before launching a solver."""
+    try:
+        proof_path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def unsat_proof_preflight(proof_path: Path, checker: Optional[str]):
+    if not checker:
+        return False, "no independent proof checker configured"
+    if "{proof}" not in checker:
+        return False, "checker command must explicitly consume the {proof} certificate"
+    if not proof_path.is_file() or proof_path.stat().st_size == 0:
+        return False, "solver did not emit a nonempty proof certificate"
+    return True, "proof certificate exists and checker consumes it"
+
+
 def run_one(name, command, instance, timeout_s, proof_path, unsat_checker, repeat_index=1):
+    # Never let a previous warm-up/repeat certificate verify this invocation.
+    clear_proof_certificate(proof_path)
     tokens = [t.format(instance=str(instance), proof=str(proof_path)) for t in shlex.split(command)]
     before = rapl_read()
     wall_start = time.perf_counter()
@@ -106,16 +131,18 @@ def run_one(name, command, instance, timeout_s, proof_path, unsat_checker, repea
     elif status == "SATISFIABLE":
         detail = "SAT reported but no standard DIMACS v-lines were emitted"
     elif status == "UNSATISFIABLE":
-        if unsat_checker:
+        ready, preflight_detail = unsat_proof_preflight(proof_path, unsat_checker)
+        if not ready:
+            verification, detail = "unsat_solver_report_only", preflight_detail
+        else:
             check = [t.format(instance=str(instance), proof=str(proof_path))
                      for t in shlex.split(unsat_checker)]
             try:
                 checked = subprocess.run(check, capture_output=True, text=True, timeout=timeout_s)
                 verification = "verified_unsat" if checked.returncode == 0 else "unsat_check_failed"
                 detail = f"checker exit={checked.returncode}: {checked.stdout[-400:]} {checked.stderr[-400:]}"
-            except subprocess.TimeoutExpired: verification = "unsat_check_timeout"
-        else:
-            verification, detail = "unsat_solver_report_only", "no independent proof checker configured"
+            except subprocess.TimeoutExpired:
+                verification, detail = "unsat_check_timeout", "independent proof checker timed out"
     elif timed_out: detail = "timeout"
     else: detail = "no recognized solver status"
     return {

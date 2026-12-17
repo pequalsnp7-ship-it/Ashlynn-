@@ -1,0 +1,36 @@
+name: M-311 Autonomous Runtime Conformance
+
+on:
+  push:
+    paths:
+      - "proof-agent/m311_runtime.py"
+      - "proof-agent/test_m311_runtime.py"
+      - ".github/workflows/m311-autonomous-runtime-check.yml"
+  pull_request:
+    paths:
+      - "proof-agent/m311_runtime.py"
+      - "proof-agent/test_m311_runtime.py"
+      - ".github/workflows/m311-autonomous-runtime-check.yml"
+  workflow_dispatch:
+
+jobs:
+  runtime-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile runtime and tests
+        run: python -m py_compile proof-agent/m311_runtime.py proof-agent/autonomous_engine.py proof-agent/test_m311_runtime.py proof-agent/test_autonomous_engine.py
+      - name: Run exact-core conformance tests
+        working-directory: proof-agent
+        run: python -m unittest -v test_m311_runtime.py test_autonomous_engine.py
+      - name: Smoke-test M-311 core through benchmark harness
+        run: python benchmarks/m311_energy_benchmark.py --instance proof-agent/fixtures/smoke_sat.cnf --solver "m311-core-reference=python proof-agent/m311_runtime.py --instance {instance}" --repeat 1 --warmup 0 --output "$RUNNER_TEMP/m311-smoke.csv"
+      - name: Analyze smoke run without performance claims
+        run: python benchmarks/analyze_energy_results.py "$RUNNER_TEMP/m311-smoke.csv" --candidate m311-core-reference --json-out "$RUNNER_TEMP/m311-smoke.json" --markdown-out "$RUNNER_TEMP/m311-smoke.md"
+      - name: Run bounded autonomous validation campaign
+        run: python proof-agent/autonomous_engine.py --state-dir "$RUNNER_TEMP/m311-agent-state" --timeout 900
+      - name: Resume campaign from persistent task ledger
+        run: python proof-agent/autonomous_engine.py --resume --state-dir "$RUNNER_TEMP/m311-agent-state" --timeout 900
