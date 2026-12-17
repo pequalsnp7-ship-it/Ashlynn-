@@ -40,6 +40,11 @@ def verify_model(path: Path, model: set[int]):
         return False, "model contains variable outside declared range"
     if any(-x in model for x in model):
         return False, "model assigns both polarities to at least one variable"
+    assigned = {abs(lit) for lit in model}
+    expected = set(range(1, nvars + 1))
+    if assigned != expected:
+        missing = sorted(expected - assigned)
+        return False, f"model does not assign every declared variable; missing {missing[:20]}"
     for i, clause in enumerate(clauses, 1):
         if not any(lit in model for lit in clause):
             return False, f"clause {i} is not satisfied"
@@ -82,6 +87,14 @@ def rapl_delta(before, after):
         result[name] = delta / 1_000_000.0
     return result
 
+def clear_proof_certificate(proof_path: Path):
+    """Remove any certificate left by a prior run before launching a solver."""
+    try:
+        proof_path.unlink()
+    except FileNotFoundError:
+        pass
+
+
 def unsat_proof_preflight(proof_path: Path, checker: Optional[str]):
     if not checker:
         return False, "no independent proof checker configured"
@@ -93,6 +106,8 @@ def unsat_proof_preflight(proof_path: Path, checker: Optional[str]):
 
 
 def run_one(name, command, instance, timeout_s, proof_path, unsat_checker, repeat_index=1):
+    # Never let a previous warm-up/repeat certificate verify this invocation.
+    clear_proof_certificate(proof_path)
     tokens = [t.format(instance=str(instance), proof=str(proof_path)) for t in shlex.split(command)]
     before = rapl_read()
     wall_start = time.perf_counter()
