@@ -50,8 +50,6 @@ class M311RuntimeTests(unittest.TestCase):
             (1, 2, 1),
         )
         trapped = [[False, True, True]]
-        self.assertEqual(information_lagrangian(trapped, clauses),
-                         information_lagrangian(trapped, clauses))
         for i in range(3):
             for j in range(i + 1, 3):
                 if (i, j) != (0, 2):
