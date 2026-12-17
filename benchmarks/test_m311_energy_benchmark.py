@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).with_name("m311_energy_benchmark.py")
@@ -46,6 +47,19 @@ class BenchmarkHarnessTests(unittest.TestCase):
         proof = Path(self.tmp.name) / "solver.drat"
         proof.write_text("stale certificate")
         bench.clear_proof_certificate(proof)
+        self.assertFalse(proof.exists())
+
+    def test_run_one_cannot_reuse_stale_unsat_certificate(self):
+        proof = Path(self.tmp.name) / "solver.drat"
+        proof.write_text("certificate from an earlier invocation")
+        solver = Path(self.tmp.name) / "fake_unsat_solver.py"
+        solver.write_text(f"#!{sys.executable}\\nprint('s UNSATISFIABLE')\\n")
+        solver.chmod(0o755)
+        row = bench.run_one(
+            "fake-unsat", f"{solver} {{instance}}", self.cnf, 5.0,
+            proof, "drat-trim {instance} {proof}"
+        )
+        self.assertEqual(row["verification"], "unsat_solver_report_only")
         self.assertFalse(proof.exists())
 
     def test_unsat_requires_nonempty_certificate_and_checker_input(self):
