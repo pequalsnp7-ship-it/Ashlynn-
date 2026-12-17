@@ -21,6 +21,11 @@ class BenchmarkHarnessTests(unittest.TestCase):
         ok, detail = bench.verify_model(self.cnf, {1, 2})
         self.assertTrue(ok, detail)
 
+    def test_incomplete_sat_witness_rejected(self):
+        ok, detail = bench.verify_model(self.cnf, {1, 2})
+        self.assertFalse(ok)
+        self.assertIn("does not assign every declared variable", detail)
+
     def test_invalid_sat_witness(self):
         ok, detail = bench.verify_model(self.cnf, {-1, -2, -3})
         self.assertFalse(ok)
@@ -36,6 +41,12 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertEqual(status, "SATISFIABLE")
         self.assertEqual(model, {1, -2, 3})
         self.assertTrue(saw_model)
+
+    def test_stale_certificate_is_cleared(self):
+        proof = Path(self.tmp.name) / "solver.drat"
+        proof.write_text("stale certificate")
+        bench.clear_proof_certificate(proof)
+        self.assertFalse(proof.exists())
 
     def test_unsat_requires_nonempty_certificate_and_checker_input(self):
         proof = Path(self.tmp.name) / "solver.drat"
