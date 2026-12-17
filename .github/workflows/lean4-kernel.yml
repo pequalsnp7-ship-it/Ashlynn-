@@ -40,6 +40,7 @@ jobs:
           lake build
           lake build M311
           lake env lean M311.lean
+          lake env lean M311CharDetTest.lean
       - name: Audit unified-state theorem dependencies
         run: |
           set -euo pipefail
