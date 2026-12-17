@@ -52,7 +52,7 @@ jobs:
           if "sorryAx" in output:
               raise SystemExit("ERROR: sorryAx dependency found in audited M-311 theorem roots")
           unexpected = []
-          for match in re.finditer(r"depends on axioms:\\s*\\[([^\\]]*)\\]", output, re.S):
+          for match in re.finditer(r"depends on axioms:\s*\[([^\]]*)\]", output, re.S):
               names = [name.strip() for name in match.group(1).split(",") if name.strip()]
               unexpected.extend(name for name in names if name not in allowed)
           if unexpected:
