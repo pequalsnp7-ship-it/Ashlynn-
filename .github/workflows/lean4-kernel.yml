@@ -42,6 +42,7 @@ jobs:
           lake env lean M311.lean
       - name: Audit unified-state theorem dependencies
         run: |
+          set -euo pipefail
           lake env lean --trust=0 M311_Unified_State_Axiom_Audit.lean | tee "$RUNNER_TEMP/m311-axioms.txt"
           python3 - "$RUNNER_TEMP/m311-axioms.txt" <<'PY'
           import re

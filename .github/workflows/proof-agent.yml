@@ -4,6 +4,10 @@ on:
     paths:
       - 'proof-agent/**'
       - '.github/workflows/proof-agent.yml'
+  pull_request:
+    paths:
+      - 'proof-agent/**'
+      - '.github/workflows/proof-agent.yml'
   workflow_dispatch:
 jobs:
   python:
@@ -13,7 +17,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m py_compile app.py test_agent.py qlearning.py multivector.py lean_gate.py
+      - run: python -m py_compile app.py test_agent.py qlearning.py multivector.py lean_gate.py logical_worker_scheduler.py
         working-directory: proof-agent
       - run: python -m unittest -v
         working-directory: proof-agent
+      - name: Run deterministic 77-trillion logical dispatch on 100 workers
+        run: python proof-agent/logical_worker_scheduler.py --logical-units 77000000000000 --workers 100 --samples-per-worker 1024 --ledger "$RUNNER_TEMP/m311-logical-worker-ledger.json"
+      - name: Preserve worker ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: m311-77t-100-worker-ledger
+          path: ${{ runner.temp }}/m311-logical-worker-ledger.json
+          if-no-files-found: error

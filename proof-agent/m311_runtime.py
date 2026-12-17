@@ -168,6 +168,48 @@ def find_population_witness(state):
     return None
 
 
+def flip_pair_population(pop, role, i, j):
+    """Return a copy with two distinct coordinates flipped in one role."""
+    if i == j:
+        raise ValueError("coordinated resonance requires two distinct coordinates")
+    changed = [row[:] for row in pop]
+    changed[role][i] = not changed[role][i]
+    changed[role][j] = not changed[role][j]
+    return changed
+
+
+def coordinated_resonance_step(pop, clauses):
+    """Try deterministic two-coordinate collective transitions.
+
+    Pair ranking uses the product of the current exact spectral participation
+    scores. Stable sorting preserves canonical (role, i, j) order on ties.
+    A transition is accepted only after full exact Lagrangian recomputation
+    proves strict decrease. This is a bounded 2-coordinate neighborhood,
+    not a completeness procedure and never an UNSAT test.
+    """
+    k, n = len(pop), len(pop[0]) if pop else 0
+    before = information_lagrangian(pop, clauses)
+    scores = spectral_participation(pop)
+    pairs = [(r, i, j) for r in range(k) for i in range(n)
+             for j in range(i + 1, n)]
+    pairs.sort(key=lambda q: -(scores[q[1]] * scores[q[2]]))
+    for role, i, j in pairs:
+        candidate = flip_pair_population(pop, role, i, j)
+        after = information_lagrangian(candidate, clauses)
+        if after < before:
+            return {
+                "status": "MOVED",
+                "population": candidate,
+                "role": role,
+                "coordinates": (i, j),
+                "spectral_pair_score": scores[i] * scores[j],
+                "lagrangian_before": before,
+                "lagrangian_after": after,
+                "delta": after - before,
+            }
+    return {"status": "STATIONARY", "lagrangian": before}
+
+
 def step_once(state):
     state.check_invariants()
     before = information_lagrangian(state.population, state.clauses)
@@ -186,6 +228,25 @@ def step_once(state):
                     "lagrangian_after":after, "verified_witness":witness is not None,
                     "witness_role":witness[0] if witness else None,
                     "witness":witness[1] if witness else None}
+    # Single-coordinate resonance found no descent. Attempt the separately
+    # formalized coordinated two-coordinate transition before declaring a
+    # fixed point. The pair layer is experimental and does not imply global
+    # reachability.
+    pair = coordinated_resonance_step(state.population, state.clauses)
+    if pair["status"] == "MOVED":
+        state.population = pair["population"]
+        state.step_index += 1
+        after = information_lagrangian(state.population, state.clauses)
+        if after >= before or after - before != pair["delta"]:
+            raise AssertionError("coordinated transition failed exact Lagrangian check")
+        witness = find_population_witness(state)
+        return {"status":"RESONANCE_MOVED", "role":pair["role"],
+                "coordinates":pair["coordinates"],
+                "spectral_pair_score":pair["spectral_pair_score"],
+                "lagrangian_before":before, "lagrangian_after":after,
+                "verified_witness":witness is not None,
+                "witness_role":witness[0] if witness else None,
+                "witness":witness[1] if witness else None}
     return {"status":"STATIONARY", "lagrangian":before, "verified_witness":False}
 
 

@@ -57,8 +57,8 @@ the application must still prove B is polynomial in input length.
 theorem descending_nat_chain_bound :
     ∀ (B : ℕ) (xs : List ℕ),
       xs.head? = some B →
-      (∀ i, i + 1 < xs.length →
-        xs[i + 1] < xs[i]) →
+      (∀ i : ℕ, ∀ h : i + 1 < xs.length,
+        xs[i + 1]'h < xs[i]'(Nat.lt_trans (Nat.lt_succ_self i) h)) →
       xs.length ≤ B + 1 := by
   intro B xs hhead hdec
   induction xs generalizing B with
@@ -74,7 +74,9 @@ theorem descending_nat_chain_bound :
             apply ih y
             · rfl
             · intro i hi
-              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by simpa using hi
+              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by
+                simpa [List.length_cons, Nat.add_assoc] using
+                  Nat.add_lt_add_right hi 1
               exact hdec (i + 1) hi'
           have hfirst : y < B := by
             have := hdec 0 (by simp)
