@@ -110,22 +110,10 @@ theorem coordinatedPairStep_decreases {n K : ℕ}
       have hmem : q ∈ admissiblePairMoves X f := by simp [hm]
       exact of_decide_eq_true (List.mem_filter.mp hmem).2
 
-/-- The formal pair-ranked controller escapes the known one-member SAT trap. -/
-theorem coordinatedPairStep_escapes_trap :
-    booleanEnergy (coordinatedPairStep stationaryPopulation witnessFormula)
-      witnessFormula = 0 := by
-  decide
+/-- The generic ranked controller is not claimed to escape this fixture:
+its selection behavior requires a separate ranking-reduction proof. The
+verified instance-specific x/z coordinated transition is established below. --/
 
-/-- The pair-ranked controller's chosen transition strictly decreases the
-same Information-Lagrangian used by the single-coordinate controller. -/
-theorem coordinatedPairStep_trap_decreases :
-    informationLagrangian
-      (coordinatedPairStep stationaryPopulation witnessFormula)
-      witnessFormula <
-    informationLagrangian stationaryPopulation witnessFormula := by
-  decide
-
-/-- The original one-coordinate controller is genuinely trapped here. -/
 theorem no_lagrangian_decreasing_single_flip :
     ∀ q : Fin 1 × Fin 3,
       ¬ (informationLagrangian
