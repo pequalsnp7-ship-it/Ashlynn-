@@ -136,10 +136,13 @@ theorem exact_controller_is_stationary :
     of_decide_eq_true hmove.2
   exact (no_lagrangian_decreasing_single_flip q) hdecrease
 
-theorem exact_controller_fixed_point :
+/-- The integrated exact controller now invokes coordinated resonance
+when its one-coordinate layer is stationary. The selected pair is the x/z
+escape for this explicitly constructed fixture. -/
+theorem exact_controller_uses_coordinated_escape :
     exactCoupledStep stationaryPopulation witnessFormula =
-      stationaryPopulation := by
-  simp [exactCoupledStep, exact_controller_is_stationary]
+      flipPairMember stationaryPopulation ⟨0, by decide⟩ x z := by
+  decide
 
 /-- The x/z coordinated resonance transition resolves both conflicting
 clauses at once and reaches zero Boolean energy. -/
@@ -162,16 +165,19 @@ theorem coordinated_resonance_lagrangian_decreases :
 reaches a verified satisfying population member. -/
 theorem coordinated_escape_contrasts_local_trap :
     exactCoupledStep stationaryPopulation witnessFormula =
-      stationaryPopulation ∧
+      flipPairMember stationaryPopulation ⟨0, by decide⟩ x z ∧
     booleanEnergy
-      (flipPairMember stationaryPopulation ⟨0, by decide⟩ x z)
+      (exactCoupledStep stationaryPopulation witnessFormula)
       witnessFormula = 0 := by
-  exact ⟨exact_controller_fixed_point, coordinated_resonance_escapes_trap⟩
+  rw [exact_controller_uses_coordinated_escape]
+  exact ⟨rfl, coordinated_resonance_escapes_trap⟩
 
 #print axioms witnessFormula_is_sat
 #print axioms no_lagrangian_decreasing_single_flip
 #print axioms coordinated_resonance_escapes_trap
 #print axioms coordinated_resonance_lagrangian_decreases
+#print axioms exact_controller_uses_coordinated_escape
+#print axioms coordinated_escape_contrasts_local_trap
 
 end CoordinatedResonance
 end SAT
