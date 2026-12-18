@@ -3,7 +3,6 @@ name: Run 43 Unified M-311 Proof Team
 on:
   push:
     branches:
-      - main
       - run43-agent-team-phase-recurrence-20261217
   workflow_dispatch:
 
