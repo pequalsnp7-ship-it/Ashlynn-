@@ -39,14 +39,14 @@ theorem eigenvalue_iff_det_shifted_eq_zero {m : Nat}
   · rintro ⟨v, hvNe, hvEig⟩
     apply (Matrix.exists_mulVec_eq_zero_iff).mp
     refine ⟨v, hvNe, ?_⟩
-    simp [shiftedOperator, Matrix.sub_mulVec, Matrix.smul_mulVec,
+    simp [shiftedOperator, Matrix.sub_mulVec, Matrix.smul_mulVec_assoc,
       Matrix.one_mulVec, hvEig]
   · intro hDetZero
     obtain ⟨v, hvNe, hvKernel⟩ :=
       (Matrix.exists_mulVec_eq_zero_iff).mpr hDetZero
     refine ⟨v, hvNe, ?_⟩
     have hSub : Q.mulVec v - μ • v = 0 := by
-      simpa [shiftedOperator, Matrix.sub_mulVec, Matrix.smul_mulVec,
+      simpa [shiftedOperator, Matrix.sub_mulVec, Matrix.smul_mulVec_assoc,
         Matrix.one_mulVec] using hvKernel
     exact sub_eq_zero.mp hSub
 
