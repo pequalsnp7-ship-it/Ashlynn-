@@ -14,11 +14,16 @@ python3 proof-agent/m311_runtime.py --resume run-state.json \
   --max-steps 1000 --checkpoint run-state.json --report resumed-report.json
 ~~~
 
-The runtime mirrors the currently formalized Lean exact coupled-population
-transition: K=n+m+1, Boolean violation energy, SEB correlation, information
-diversity, the integer Information-Lagrangian, exact consensus/transverse
-spectral participation, stable ranking, and first strict descent. It checks
-an incremental Lagrangian delta against full recomputation on every move.
+The runtime mirrors the formalized Lean exact coupled-population transition:
+K=n+m+1, Boolean violation energy, SEB correlation, information diversity,
+the integer Information-Lagrangian, exact consensus/transverse spectral
+participation, stable ranking, and first strict descent. If the
+single-coordinate layer is stationary, both Lean and Python now activate a
+coordinated two-coordinate fallback ranked by the product of the two live
+spectral-participation scores. The pair is accepted only after full exact
+Information-Lagrangian recomputation confirms strict descent. The runtime
+checks an incremental Lagrangian delta against full recomputation on every
+accepted move.
 
 SAT is emitted only with a population member independently checked against
 every DIMACS clause. A fixed point or exhausted step budget is UNKNOWN. There
@@ -37,23 +42,32 @@ This is a faithful executable reference for the present Boolean coupled
 core, not a polynomial-time SAT algorithm, not a universal reachability
 proof, and not evidence for P=NP.
 
-## Experimental coordinated-resonance escape layer
+## Integrated coordinated-resonance transition
 
-When no single-coordinate move strictly lowers the exact Information-
-Lagrangian, the runtime now tries a deterministic two-coordinate transition
-within one population member. Candidate pairs are ordered by the product of
-their current exact spectral-participation scores, with canonical stable
-tie-breaking. A pair is accepted only after full Lagrangian recomputation
-confirms strict descent. This preserves the independent Boolean witness
-check and still returns UNKNOWN when no permitted move produces a witness.
+The two-coordinate layer is now part of the actual engine transition, not
+only a separate experiment. In Lean, `exactCoupledStep` first evaluates the
+existing exact single-coordinate resonance moves. Only when that list is
+empty does it invoke `exactCoordinatedPairStep`. The unified Boolean state
+already calls `exactCoupledStep`, so `stepCap` and `stepM311` inherit the
+fallback without replacing the original encoding or state representation.
 
-The Lean module `M311_Coordinated_Resonance_Escape.lean` proves that the
-specific seven-clause SAT counterexample which traps the one-coordinate
-controller is escaped by the coordinated x/z flip: the old controller is
-stationary at positive energy, while the pair transition reaches zero energy
-and strictly lowers the exact integer Information-Lagrangian.
+The pair layer enumerates unordered pairs of distinct coordinates within one
+population role, ranks them by the product of their current exact spectral
+participation scores, and filters them using a full exact
+Information-Lagrangian recomputation. It accepts only strict descent. The
+Python runtime implements the same fallback after single-coordinate
+stationarity. Independent Boolean witness verification remains the only
+route to SAT. If neither layer yields a witness, the result remains UNKNOWN;
+stationarity is never interpreted as UNSAT.
 
-This is an instance-specific theorem and a bounded two-coordinate extension,
-not a proof of universal reachability. Pair ranking is not a global search
-or UNSAT procedure. The runtime does not claim that the new layer resolves
-other local traps; those require independent counterexamples and proofs.
+The Lean module `M311_Coordinated_Resonance_Escape.lean` now targets the
+integrated controller: on the explicit seven-clause SAT fixture, the
+single-coordinate layer is stationary, the actual `exactCoupledStep`
+invokes the coordinated x/z transition, and the resulting population has
+zero Boolean energy. The generic pair-step descent theorem remains
+conditional on the existence of an admissible pair.
+
+This is an instance-specific escape theorem and a bounded two-coordinate
+extension, not a proof of universal reachability. Pair ranking is not a
+complete SAT or UNSAT procedure. It does not establish a polynomial
+worst-case bound, a physical IHO frequency law, or P=NP.
