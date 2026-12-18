@@ -1,76 +1,83 @@
-# Run 43 Autonomous Proof-Team Execution Ledger
+# Run 43 Unified Autonomous Proof Team
 
-**Baseline:** Run 43 frequency / IHO / SEB / Pluecker integration report (2026-12-07).
-**Repository branch:** `run43-agent-team-phase-recurrence-20261217`, based on
-`m311-coordinated-resonance-research-20261217`.
-**Rule:** preserve the Run-43 source semantics. Do not replace them with Run 41-only,
-toy, abstract, or assumed dynamics. Do not mark a theorem complete without a
-fresh Lean kernel build and axiom audit.
+**One team. One orchestrator. One shared proof ledger.**
+Baseline: Run 43 frequency / IHO / SEB / Pluecker integration report (2026-12-07).
+Branch: `run43-agent-team-phase-recurrence-20261217`.
 
-## Recovered source facts
+## Operating model
 
-1. The Run-43 integrated state contains an IHO phase state, an SEB latch, and
-   the live combined Boolean/geometric member.
-2. Its transition applies the rational Cayley map to the oscillator, the
-   hysteresis latch to an explicit Channel-37 coordinate, and the combined
-   Boolean/geometric transition to the member.
-3. The graph IHO operator is built from live Pluecker charts and is symmetric
-   with nonnegative entries.
-4. The current source does not derive the Channel-37 coordinate from a
-   Newton-Rotor / Information-Lagrangian recurrence.
-5. The source does not prove that graph-operator eigenvalues determine the
-   scalar oscillator frequency.
-6. Therefore, an exact finite-step recurrence for the Cayley oscillator is
-   supportable; a constant phase increment or geometry-to-frequency law is
-   not yet established.
+This is one coordinated team, not eight disconnected projects. The **Run-43
+Chief Orchestrator** owns the source baseline, shared task queue, dependencies,
+proof status, and integration decision. The specialist lanes below are work
+roles inside that one team; their results must return to the same ledger.
 
-## Agent lanes and acceptance criteria
+The repository currently contains a deterministic Python research scheduler,
+not an autonomous LLM coding runtime. It can execute configured tests and
+Lean builds, persist results, and resume unchanged checks. It cannot
+independently invent or author mathematical proofs. No claim is made that
+independent LLM agents are running.
 
-| Lane | Assignment | Deliverable / pass condition | Status |
-|---|---|---|---|
-| A — Source custodian | Preserve exact Run-43 imports, state, transition arguments, and toolchain provenance. | Source hash and exact definitions recorded; no silent Run-41 substitution. | SOURCE RECOVERED |
-| B — Transition formalizer | Define trajectory as iteration of the actual integrated transition with its complete policy inputs. | Prove one-step and N-step recurrence by induction; no hidden scheduler assumptions. | QUEUED |
-| C — Harmonic analyst | Derive the exact rational Cayley update in q,p coordinates and analyze its invariant/mode coordinates. | Lean theorem for the actual Cayley map; distinguish exact map iteration from constant phase increment. | QUEUED |
-| D — Pluecker invariant checker | Carry chart validity through the actual combined geometry step. | Reuse the source preservation theorem and prove the trajectory-level invariant. | SOURCE THEOREMS IDENTIFIED |
-| E — Spectral bridge researcher | Relate the actual additive-incidence operator to a selected eigenspace and oscillator parameter. | A Q-specific, kernel-checked bridge with explicit hypotheses; no generic eigenvalue-to-frequency assertion. | OPEN |
-| F — SEB / rotor researcher | Recover or derive the coordinate recurrence that currently appears as an input. | Source-backed Newton-Rotor / Information-Lagrangian update and proof that it matches the Run-43 coordinate. | OPEN |
-| G — Adversarial verifier | Test zero-innovation, stationary, aliasing, and counterexample cases. | Counterexample suite plus theorem-root axiom audit; report failures without patching assumptions. | QUEUED |
-| H — Integrator | Compose only the proved concrete results. | Clean pinned build, `--trust=0` audit, exact theorem roots, logs and hashes. | BLOCKED ON SOURCE / TOOLCHAIN |
+## Unified team roles
 
-## Immediate proof sequence
+| Role in the single team | Responsibility | Acceptance condition |
+|---|---|---|
+| Chief Orchestrator | Owns Run-43 baseline, dependencies, checkpoints, and final integration. | No duplicate loops; no unapproved baseline or toolchain changes. |
+| Source & Transition | Recover and formalize the exact integrated transition and every policy input. | Actual `integratedMemberStep` is the theorem subject. |
+| Harmonic & Phase | Derive exact q,p recurrence from `ihoCayleyStep`. | Exact recurrence proved; constant phase increment only if derived. |
+| Pluecker & Invariants | Carry Pluecker validity and forced-bit preservation along the trajectory. | Inductive theorem over the concrete transition. |
+| Spectral & SEB | Derive selected-eigenspace bridge and Channel-37 coordinate recurrence. | Source-backed bridge; no assumed graph-eigenvalue/frequency identity. |
+| Red-Team | Test stationary, zero-innovation, aliasing, and counterexample cases. | Counterexamples reported; no weakened theorem disguised as closure. |
+| Kernel & Integration | Build pinned Lean targets, audit theorem roots, integrate proved results. | Fresh successful build and `--trust=0` audit. |
 
-1. Formalize the Run-43 trajectory with an explicit policy supplying
-   `right`, `fixed`, `crossMask`, `flipMask`, `chartMask`,
-   `sourceAxis`, `targetAxis`, `distinct`, `amount`, and
-   `channel37Coordinate` at every step.
-2. Prove the trajectory's oscillator component is exactly the N-fold iterate
-   of `ihoCayleyStep`; prove its q,p coordinate recurrences by unfolding the
-   concrete map.
-3. Prove Pluecker validity and forced-coordinate preservation at every
-   trajectory index by induction over the actual transition.
-4. Prove the SEB latch recurrence from the actual supplied coordinate sequence.
-5. Separately derive the coordinate sequence and selected spectral bridge.
-   These are not premises to be silently inserted into steps 1–4.
-6. Only after steps 1–5 are independently proved, state a coupled
-   long-horizon theorem.
+## Shared dependency graph
 
-## Known blockers (must remain visible)
+1. **Freeze source semantics.** Record the exact Run-43 state, transition,
+   argument policy, imports, and toolchain.
+2. **Concrete trajectory.** Define iteration of the real integrated transition
+   with explicit per-step policy inputs.
+3. **Independent recurrences.** Prove the oscillator Cayley recurrence, member
+   transition, Pluecker invariant, forced-bit invariant, and SEB latch update.
+4. **Close missing laws.** Derive—not assume—the Channel-37 coordinate law and
+   selected spectral-to-oscillator bridge.
+5. **Adversarial review.** Test degenerate and aliasing cases against the
+   concrete definitions.
+6. **Integrate.** Compose only kernel-checked theorems with their exact
+   dependencies and axiom reports.
 
-- The Channel-37 coordinate is an input in the recovered integrated step.
-- The graph IHO operator's symmetry/nonnegative-entry results do not establish
-  its eigenvalues as the scalar oscillator frequency.
-- The one-bit population controller has a concrete stationary local-trap
-  witness. A stronger coordinated scheduler needs its own exact transition
-  and universal progress proof.
-- A finite-horizon recurrence is not a universal SAT reachability theorem.
-- No polynomial worst-case SAT/UNSAT bound or P=NP result is claimed here.
+## Recovered Run-43 facts
 
-## Execution honesty
+- The integrated state contains an oscillator state, SEB latch, and combined
+  Boolean/geometric member.
+- Its step applies rational Cayley evolution to the oscillator, an SEB update
+  to an explicit Channel-37 coordinate, and `combinedStep` to the member.
+- The IHO graph operator is constructed from live Pluecker charts and has
+  source-level symmetry and nonnegative-entry results.
+- The Channel-37 coordinate is an input; the recovered source does not derive
+  it from a Newton-Rotor / Information-Lagrangian recurrence.
+- The source does not prove that graph-operator eigenvalues determine the
+  scalar oscillator frequency.
+- Therefore an exact finite-step Cayley recurrence is a valid target, but a
+  constant phase increment and geometry-to-frequency law remain unproved.
 
-The repository's `proof-agent/autonomous_engine.py` is a bounded deterministic
-test scheduler, not an LLM agent swarm: it runs configured Python tests and a
-Lean build when Lake is available, records fingerprints and results, and does
-not author proofs. This ledger defines independent research lanes for
-orchestration; it does not assert that separate autonomous LLM agents have
-been launched. Any PASS from the existing scheduler must be interpreted only
-for the check it actually ran.
+## Explicit proof boundaries
+
+- The Channel-37 coordinate must not be treated as internally generated until
+  its recurrence is derived from the source model.
+- Symmetry and nonnegative entries do not imply positive semidefiniteness or
+  an eigenvalue-to-frequency identity.
+- A finite-horizon recurrence is not universal SAT reachability.
+- The known single-bit population controller has a stationary local-trap
+  witness; a stronger coordinated scheduler needs its own progress theorem.
+- No polynomial worst-case SAT/UNSAT bound or P=NP result is claimed.
+
+## Checkpoint and completion rules
+
+Every task must record: source commit, exact inputs, theorem roots, Lean
+toolchain, command, exit status, output, and timestamp. A reused result is
+valid only when its source fingerprint is unchanged. Any source edit invalidates
+dependent checks. A task is **PROVED** only after a fresh Lean kernel check;
+**EMPIRICAL** means tests only; **BLOCKED** means missing source/tooling;
+**OPEN** means the mathematical obligation remains.
+
+The unified team stops rather than loops when blocked. It must report the exact
+missing definition or failed obligation and resume from that checkpoint.
