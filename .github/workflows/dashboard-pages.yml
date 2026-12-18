@@ -65,13 +65,27 @@ jobs:
             };
             require("fs").writeFileSync("docs/status.json", JSON.stringify(safe, null, 2));
       - name: Configure Pages
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
+
+      # Always preserve a downloadable dashboard even when repository-level
+      # Pages enablement is unavailable to the workflow token.
+      - name: Upload dashboard artifact fallback
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          enablement: true
-      - name: Upload dashboard
+          name: m311-verification-dashboard
+          path: docs
+          if-no-files-found: error
+
+      - name: Upload Pages artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
       - name: Deploy dashboard
+        if: steps.pages.outcome == 'success'
         id: deployment
         uses: actions/deploy-pages@v4
