@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build-spectral-equivalence:
@@ -21,5 +22,7 @@ jobs:
         run: lake update
       - name: Fetch Mathlib cache
         run: lake exe cache get
-      - name: Build spectral equivalence target
-        run: lake build M311_Live_Spectral_Equivalence
+      - name: Build all M-311 roots
+        run: lake build
+      - name: Kernel-check aggregate root
+        run: lake env lean --trust=0 M311.lean
