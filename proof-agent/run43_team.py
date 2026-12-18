@@ -33,7 +33,7 @@ def red_team_lane():
       "seb_stationary_self_loop":"stationary_state_is_seb_self_loop" in seb,
       "geometry_frequency_bridge_not_claimed":"does not claim" in uni and "causal" in uni,\n      "phase_step_not_fabricated":"does not silently" in (ROOT/"M311_ModeLockBridge.lean").read_text(),\n      "spectral_frequency_gap_disclosed":"does not silently replace" in (ROOT/"M311_ModeLockBridge.lean").read_text()}
     return {"lane":"adversarial_reviewer","status":"PASS" if all(checks.values()) else "FAIL","checks":checks,
-      "open_obligations":["Derive Channel-37 coordinate from a source-backed Newton-Rotor / Information-Lagrangian recurrence.","Prove selected-eigenspace bridge from live IHO operator to scalar oscillator frequency.","Prove universal progress/reachability for the actual M-311 population transition.","Prove uniform polynomial bit/time bound and complete UNSAT certificate-generation route."]}
+      "open_obligations":["Derive Channel-37 coordinate from a source-backed Newton-Rotor / Information-Lagrangian recurrence.","Prove selected-eigenspace bridge from live IHO operator to scalar oscillator frequency; the current exact spectrum does not identify a nonzero phase increment.","Prove the actual Run-41 transition has a nonzero locked phase increment before claiming nonzero long-horizon prediction.",\n      "Prove universal progress/reachability for the actual M-311 population transition.","Prove uniform polynomial bit/time bound and complete UNSAT certificate-generation route."]}
 
 def run(cmd,timeout):
     p=subprocess.run(cmd,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
