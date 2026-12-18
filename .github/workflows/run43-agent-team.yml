@@ -33,6 +33,8 @@ jobs:
         run: |
           lake update
           lake exe cache get
+      - name: Test unified proof-team lanes
+        run: python3 -m unittest discover -s proof-agent -p 'test_run43_team.py' -v
       - name: Run unified proof-team orchestrator
         run: python3 proof-agent/run43_team.py --timeout 2400
       - name: Upload durable team report
