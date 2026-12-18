@@ -26,5 +26,9 @@ jobs:
         run: lake build M311_Live_Spectral_Equivalence
       - name: Build all M-311 roots
         run: lake build
+      - name: Build theorem axiom inventory
+        run: lake build M311_Axiom_Audit
       - name: Kernel-check aggregate root
         run: lake env lean --trust=0 M311.lean
+      - name: Emit theorem axiom inventory
+        run: lake env lean --trust=0 M311_Axiom_Audit.lean
