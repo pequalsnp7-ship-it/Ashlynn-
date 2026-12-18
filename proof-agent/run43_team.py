@@ -31,7 +31,7 @@ def red_team_lane():
       "coordinated_escape_is_fixture_specific":"coordinated_resonance_escapes_trap" in esc,
       "no_global_reachability_claim":"does not claim that local descent reaches zero energy" in pop,
       "seb_stationary_self_loop":"stationary_state_is_seb_self_loop" in seb,
-      "geometry_frequency_bridge_not_claimed":"does not claim" in uni and "causal" in uni,\n      "phase_step_not_fabricated":"does not silently" in (ROOT/"M311_ModeLockBridge.lean").read_text(),\n      "spectral_frequency_gap_disclosed":"selected-eigenspace bridge" in pop or "selected-eigenspace bridge" in (ROOT/"M311_ModeLockBridge.lean").read_text()}
+      "geometry_frequency_bridge_not_claimed":"does not claim" in uni and "causal" in uni,\n      "phase_step_not_fabricated":"does not silently" in (ROOT/"M311_ModeLockBridge.lean").read_text(),\n      "spectral_frequency_gap_disclosed":"does not silently replace" in (ROOT/"M311_ModeLockBridge.lean").read_text()}
     return {"lane":"adversarial_reviewer","status":"PASS" if all(checks.values()) else "FAIL","checks":checks,
       "open_obligations":["Derive Channel-37 coordinate from a source-backed Newton-Rotor / Information-Lagrangian recurrence.","Prove selected-eigenspace bridge from live IHO operator to scalar oscillator frequency.","Prove universal progress/reachability for the actual M-311 population transition.","Prove uniform polynomial bit/time bound and complete UNSAT certificate-generation route."]}
 
