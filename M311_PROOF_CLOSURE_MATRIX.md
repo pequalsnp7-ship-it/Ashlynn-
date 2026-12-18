@@ -19,7 +19,7 @@ Status labels:
 |---|---|---|
 | Lean 4.19.0 installation in CI | PASS | GitHub Actions run 50188829185, job 154780558824 |
 | Lake dependency resolution | IN PROGRESS at audit time | Must complete before cache/build |
-| M311_Live_Spectral_Equivalence.lean | BUILD PENDING | Generic finite-matrix eigenvalue iff determinant-zero fact; accepts an arbitrary matrix and does not construct the Run-41 operator |
+| M311_Live_Spectral_Equivalence.lean | NOT YET REPLAYED | First CI attempt failed in its imported SEB controller dependency before this module was elaborated; source dependency repair committed, fresh build pending |
 | Full repository theorem-root build / #print axioms audit | OPEN | Targeted build is not a full theorem-root audit |
 
 ## B. Closed algebraic and semantic pieces
@@ -79,3 +79,10 @@ Status labels:
 At this audit point, available artifacts do **not** establish a deterministic polynomial-time SAT solver, polynomial UNSAT completeness, or P = NP. Finite exhaustive decision modules are correct semantic baselines but cost 2^n assignments. The generic spectral-equivalence module, even if its targeted build passes, is only a linear-algebra criterion for a supplied matrix and does not close missing dynamics or complexity theorems.
 
 No unsupported frequency law, hdrop, hcal, convergence premise, or polynomial bound is introduced by this ledger.
+### CI failure and source repair (2026-12-17)
+
+- The first GitHub Actions run reached Lean 4.19.0, completed Lake dependency resolution and Mathlib cache retrieval, then failed in the pre-existing controller module at the two contradiction branches of nextMode_idempotent.
+- Root cause: the proof used linarith / norm_num without first exposing the exact rational inequality releaseThreshold < channelCrossing.
+- Repair committed on this branch: prove hgap by norm_num [releaseThreshold, channelCrossing, hysteresis], then derive the two negated inequalities using lt_of_lt_of_le / lt_of_le_of_lt and not_le_of_gt.
+- The source repair is committed but has not yet been kernel-replayed. The failing CI run checked the pre-repair commit, so it is not evidence about the patched source.
+- M311.lean now imports M311_Live_Spectral_Equivalence. The workflow now builds all Lake roots, runs lake env lean --trust=0 M311.lean, and exposes workflow_dispatch. The connector could not create a PR (GitHub returned 403 Resource not accessible by integration), and no manual dispatch action is exposed here; a fresh run is therefore still pending.
