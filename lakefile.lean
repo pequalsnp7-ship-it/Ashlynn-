@@ -25,6 +25,7 @@ lean_lib M311_Boolean_Problem_Encoding
 lean_lib M311_Population_Spectral_SEB
 lean_lib M311_Coupled_Population_Dynamics
 lean_lib M311_IHO_Frequency_Plucker_Exact
-lean_lib M311_Unified_State_Commuting_Bridge
 lean_lib M311_Coordinated_Resonance_Escape
+lean_lib M311_ExactHarmonicPhase
+lean_lib M311_ModeLockBridge
 lean_lib M311
