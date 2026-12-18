@@ -25,6 +25,13 @@ such as propext, Classical.choice, and Quot.sound are reported transparently.
 #print axioms M311.Unified.iterateM311_commutes
 #print axioms M311.Unified.unified_joint_admissibility
 
+#print axioms M311.CoupledPopulation.exactCoordinatedPairStep_decreases
+#print axioms M311.CoupledPopulation.exactCoupledStep_uses_coordinated_fallback
+#print axioms M311.CoupledPopulation.exactCoupledStep_decreases_of_pair
+#print axioms M311.Complexity.SAT.CoordinatedResonance.exact_controller_uses_coordinated_escape
+#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_escape_contrasts_local_trap
+
+
 #print axioms M311.Complexity.SAT.CoordinatedResonance.witnessFormula_is_sat
 #print axioms M311.Complexity.SAT.CoordinatedResonance.no_lagrangian_decreasing_single_flip
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_resonance_escapes_trap
