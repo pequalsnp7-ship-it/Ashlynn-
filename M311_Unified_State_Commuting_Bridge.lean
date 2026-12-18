@@ -10,13 +10,16 @@ together with the exact IHO/SEB frequency controller and Gr(2,4) Plücker
 coordinates. Spectral participation is recomputed from the current Boolean
 population using the exact consensus/transverse SEB decomposition.
 
-The Boolean transition is the existing exact-spectrum M-311 coupled
-population transition. The frequency/Plücker pair is carried without
-inventing a frequency-to-geometry causal equation. Thus the commuting
-theorem below is a real refinement theorem for the Boolean component and
-an identity/carry theorem for the other state component; it does not claim
-that frequency or Plücker coordinates have already been made causal inputs
-to the Boolean transition.
+The Boolean transition is the exact-spectrum M-311 coupled population
+transition, including its coordinated two-coordinate resonance fallback:
+when no admissible single-coordinate move exists, the controller evaluates
+spectrally ranked coordinate pairs and accepts only a strict exact
+Information-Lagrangian decrease. The frequency/Plücker pair is carried
+without inventing a frequency-to-geometry causal equation. Thus the
+commuting theorem below is a real refinement theorem for the Boolean
+component and an identity/carry theorem for the other state component; it
+does not claim that frequency or Plücker coordinates have already been made
+causal inputs to the Boolean transition.
 -/
 
 namespace M311
@@ -47,7 +50,8 @@ def restoreMetadata
   fun r => (assignments r, (template r).2)
 
 /-- Capacity-level transition: the exact spectral M-311 population update,
-with role metadata retained. -/
+including coordinated resonance fallback when the single-coordinate layer
+is stationary, with role metadata retained. -/
 def stepCap (s : M311BooleanState n m) : M311BooleanState n m :=
   { s with
     population :=
@@ -106,8 +110,9 @@ theorem to_fromM311 (s : M311State (n := n) (m := m)) :
   cases s
   rfl
 
-/-- Unified transition: evolve the Boolean population with the exact
-M-311 spectral controller and carry the IHO/Plücker state unchanged. -/
+/-- Unified transition: evolve the Boolean population with the integrated
+M-311 spectral controller (single-coordinate stage followed by coordinated
+pair resonance when needed) and carry the IHO/Plücker state unchanged. -/
 def stepM311 (s : M311State (n := n) (m := m)) :
     M311State (n := n) (m := m) :=
   { s with boolean := stepCap s.boolean }
