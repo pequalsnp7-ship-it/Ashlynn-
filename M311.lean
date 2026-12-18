@@ -16,3 +16,6 @@ import M311_Coupled_Population_Dynamics
 import M311_IHO_Frequency_Plucker_Exact
 import M311_Unified_State_Commuting_Bridge
 import M311_Coordinated_Resonance_Escape
+
+import M311_ExactHarmonicPhase
+import M311_ModeLockBridge
