@@ -31,3 +31,10 @@ such as propext, Classical.choice, and Quot.sound are reported transparently.
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_resonance_lagrangian_decreases
 
 #print axioms M311.Complexity.SAT.CoordinatedResonance.coordinatedPairStep_decreases
+
+#print axioms M311.ExactHarmonicPhase.phaseIter_exact
+#print axioms M311.ExactHarmonicPhase.phaseIter_add
+#print axioms M311.ModeLockBridge.trajectory_eq_phaseIter_of_locked
+#print axioms M311.ModeLockBridge.unified_frequency_zero_locked
+#print axioms M311.ModeLockBridge.unified_frequency_long_horizon_exact
+#print axioms M311.ModeLockBridge.mode_locked_long_horizon_prediction
