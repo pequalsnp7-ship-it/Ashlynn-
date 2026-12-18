@@ -21,3 +21,7 @@ Represent domain-appropriate objects as typed multivectors in a declared Cliffor
 
 ## Integrity / non-goals
 No target leakage; no hidden answer, target hash, or target-derived shortcut. Search and ingestion can enrich the evidence corpus but do not alter project theorem statement, accepted architecture or direction. Any such change requires explicit user approval. No claim of P=NP, polynomial SAT, universal reachability or proof closure until the precise theorem is compiled and checked by the pinned kernel.
+
+## Clifford basis ordering
+
+Multivector blades use bit masks with basis vectors ordered by increasing index. In the geometric product, the sign is the parity of swaps needed to move each basis vector from the left blade past lower-index basis vectors in the right blade. Metric contractions are then applied on overlapping basis indices. The exact-rational regression tests check positive basis squares and `e1*e2 = -e2*e1` under this convention.
