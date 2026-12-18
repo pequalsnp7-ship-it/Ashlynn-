@@ -1,0 +1,21 @@
+name: Lean spectral equivalence build
+
+on:
+  push:
+    branches:
+      - milestone/live-spectral-equivalence
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-spectral-equivalence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lean-version: leanprover/lean4:v4.19.0
+          use-mathlib-cache: true
+      - name: Build spectral equivalence target
+        run: lake build M311_Live_Spectral_Equivalence
