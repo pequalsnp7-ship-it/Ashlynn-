@@ -79,7 +79,7 @@ theorem exact_controller_is_stationary :
     CoupledPopulation.exactAdmissibleMoves stationaryPopulation
       witnessFormula = [] := by
   classical
-  apply List.eq_nil_iff_forall_not_mem.mpr
+  apply List.filter_eq_nil_iff.mpr
   intro q hq
   have hmove := List.mem_filter.mp hq
   have hdecrease :
@@ -163,7 +163,6 @@ theorem current_controller_not_globally_reachable :
             ((fun Y => CoupledPopulation.exactCoupledStep Y f)^[t] X) f ≠ 0 := by
   refine ⟨witnessFormula, witnessFormula_is_sat, stationaryPopulation,
     stationaryAssignment_positive_energy, ?_⟩
-  intro t hzero
   have hrun : ∀ u : Nat,
       (fun Y => CoupledPopulation.exactCoupledStep Y witnessFormula)^[u]
         stationaryPopulation = localControllerRun u := by
@@ -174,6 +173,7 @@ theorem current_controller_not_globally_reachable :
         simp only [Function.iterate_succ_apply']
         rw [ih]
         rfl
+  intro t hzero
   rw [hrun t, localController_never_reaches_zero_energy] at hzero
   omega
 
