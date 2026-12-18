@@ -21,6 +21,9 @@ jobs:
       - name: Checkout private repository
         uses: actions/checkout@v4
 
+      - name: Run exact multivector regression tests
+        run: python3 -m unittest discover -s proof-agent -p 'test_research_components.py' -v
+
       - name: Install elan and pinned Lean toolchain
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
