@@ -4,6 +4,22 @@
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script><script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script><script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:20px;background:#101820;color:#edf4f7;font:16px system-ui}main{max-width:1100px;margin:auto}h1{margin-bottom:4px}.sub{color:#b7c9d2}.panel{background:#1b2a35;border:1px solid #344b59;border-radius:14px;padding:18px;margin:14px 0}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer;background:#c5e8ee;color:#10232c}button.stop{background:#f2c9bd}button:disabled{opacity:.4;cursor:not-allowed}.count{font-size:28px;font-weight:800;min-width:44px;text-align:center}.muted{color:#b8c9d2}.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#12212b;border-radius:10px;padding:13px}.stat strong{display:block;font-size:23px}.tag{display:inline-block;border-radius:99px;padding:4px 9px;background:#304957;font-size:12px;font-weight:700}.tag.good{background:#245b49}.tag.work{background:#66552b}.tag.open{background:#62433d}.item{padding:12px 0;border-bottom:1px solid #344b59}.item:last-child{border:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101820;padding:12px;border-radius:8px;max-height:260px;overflow:auto}.progress{height:9px;background:#31434e;border-radius:99px;overflow:hidden}.bar{height:100%;background:#81c8b0;width:0}.small{font-size:13px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+
+/* Persistent cross-page progress dock */
+body{padding-bottom:126px!important}
+#m311-live-dock{position:fixed;z-index:99999;left:0;right:0;bottom:0;background:rgba(9,18,25,.97);border-top:1px solid #527080;box-shadow:0 -8px 28px #0008;padding:10px max(14px,calc((100vw - 1100px)/2));backdrop-filter:blur(12px);font-size:13px}
+#m311-live-dock .dock-top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#m311-live-dock .dock-brand{font-weight:800;letter-spacing:.04em}
+#m311-live-dock .dock-state{display:flex;align-items:center;gap:7px}
+#m311-live-dock .dock-dot{width:9px;height:9px;border-radius:50%;background:#9aaab3;display:inline-block}
+#m311-live-dock[data-state="running"] .dock-dot{background:#64d6a2;box-shadow:0 0 10px #64d6a2}
+#m311-live-dock .dock-progress{height:5px;background:#344852;border-radius:9px;overflow:hidden;margin:8px 0 5px}
+#m311-live-dock .dock-progress>i{display:block;height:100%;width:0;background:#64d6a2;transition:width .3s}
+#m311-live-dock .dock-bottom{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b7c9d2}
+#m311-live-dock button{padding:5px 10px;font-size:12px}
+#m311-live-detail{display:none;margin-top:8px;max-height:110px;overflow:auto;color:#c5d5dc}
+#m311-live-dock[data-expanded="true"] #m311-live-detail{display:block}
+@media(max-width:560px){#m311-live-dock{padding:9px 10px;font-size:12px}.dock-hide-mobile{display:none}body{padding-bottom:145px!important}}
 </style></head><body><main id="root"></main>
 <script type="text/babel">
 function App(){
@@ -32,4 +48,47 @@ function App(){
  {err?<section className="panel"><strong>Connection message:</strong> {err}</section>:null}
  <div className="panel"><strong>Project authorship and credit</strong><div className="small">Dylan Lawrence and Ailene Holmes</div><div className="small muted">Ashlynn NSIS / M-311 · Please retain this attribution when referencing the project.</div></div><div className="small muted">Proof evidence is kept separate from research notes and heuristic experiments.</div></>}
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
-</script></main></body></html>
+</script></main>
+<div id="m311-live-dock" data-state="idle" aria-live="polite">
+ <div class="dock-top">
+  <div class="dock-brand">ASHLYNN NSIS · M-311 LIVE REPORT</div>
+  <div class="dock-state"><i class="dock-dot"></i><strong id="m311-dock-state">Connecting…</strong><span id="m311-dock-checkpoint" class="dock-hide-mobile">Baseline: Run 43</span></div>
+  <button id="m311-dock-toggle" type="button" aria-expanded="false">Details</button>
+ </div>
+ <div class="dock-progress"><i id="m311-dock-bar"></i></div>
+ <div class="dock-bottom"><span id="m311-dock-summary">Waiting for backend status</span><span id="m311-dock-time">No update yet</span></div>
+ <div id="m311-live-detail">Connecting to the M-311 status service…</div>
+</div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const toggle=$('m311-dock-toggle'),dock=$('m311-live-dock');
+ toggle.addEventListener('click',()=>{const on=dock.dataset.expanded!=='true';dock.dataset.expanded=String(on);toggle.setAttribute('aria-expanded',String(on));toggle.textContent=on?'Hide details':'Details'});
+ const get=async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw new Error(p+' '+r.status);return r.json()};
+ const stamp=()=>new Date().toLocaleTimeString();
+ async function update(){
+  try{
+   const [lean,agent,logs]=await Promise.all([get('/api/lean/status'),get('/api/autonomous/status'),get('/api/logs')]);
+   const results=Object.values(lean.results||{}),total=lean.targets_total||results.length||0;
+   const finished=results.filter(x=>['KERNEL_CHECKED','FAILED','ENVIRONMENT_BLOCKED'].includes(x.status)).length;
+   const verified=results.filter(x=>x.status==='KERNEL_CHECKED').length;
+   const active=results.filter(x=>x.status==='RUNNING').length;
+   const running=lean.running===true||agent.status==='running';
+   dock.dataset.state=running?'running':(agent.status==='failed'?'error':'idle');
+   $('m311-dock-state').textContent=running?'RUNNING':(agent.status==='complete'?'CAMPAIGN COMPLETE':(agent.status||'IDLE').toUpperCase());
+   $('m311-dock-summary').textContent=total?('Lean targets: '+verified+' verified · '+active+' active · '+Math.max(0,total-finished-active)+' queued'):'Run 43 baseline preserved · no active verification campaign';
+   $('m311-dock-bar').style.width=(total?Math.round(finished/total*100):0)+'%';
+   $('m311-dock-time').textContent='Updated '+stamp();
+   const latest=Array.isArray(logs)&&logs.length?logs.slice(0,5).map(x=>new Date(x[0]*1000).toLocaleTimeString()+' · '+x[1]+' · '+x[2]).join('\n'):'No backend events recorded yet.';
+   $('m311-live-detail').textContent='Run 43 is the preserved project baseline. This footer reads live backend state; it does not invent a completion percentage for P=NP.\n'+latest+(agent.output?'\n\nAutonomous campaign output:\n'+agent.output:'');
+  }catch(e){
+   dock.dataset.state='error';$('m311-dock-state').textContent='BACKEND OFFLINE';
+   $('m311-dock-summary').textContent='Unable to read live verification events';
+   $('m311-dock-time').textContent='Last check '+stamp();
+   $('m311-live-detail').textContent='Dashboard page is loaded, but the local Python backend is not reachable. Start it with: python3 proof-agent/app.py. Live progress will resume automatically.';
+  }
+ }
+ update();setInterval(update,1200);
+})();
+</script>
+</body></html>
