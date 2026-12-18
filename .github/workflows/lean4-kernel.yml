@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, verify/m311-regression-fixes]
   pull_request:
   workflow_dispatch:
 
