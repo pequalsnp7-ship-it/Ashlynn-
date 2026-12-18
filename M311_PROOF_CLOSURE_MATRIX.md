@@ -86,3 +86,46 @@ No unsupported frequency law, hdrop, hcal, convergence premise, or polynomial bo
 - Repair committed on this branch: prove hgap by norm_num [releaseThreshold, channelCrossing, hysteresis], then derive the two negated inequalities using lt_of_lt_of_le / lt_of_le_of_lt and not_le_of_gt.
 - The source repair is committed but has not yet been kernel-replayed. The failing CI run checked the pre-repair commit, so it is not evidence about the patched source.
 - M311.lean now imports M311_Live_Spectral_Equivalence. The workflow now builds all Lake roots, runs lake env lean --trust=0 M311.lean, and exposes workflow_dispatch. The connector could not create a PR (GitHub returned 403 Resource not accessible by integration), and no manual dispatch action is exposed here; a fresh run is therefore still pending.
+
+## G. Newest recovered evidence: Run 55 / Run 56 (2026-12-09/10)
+
+### Reproduced executable checks
+
+- Clean extraction of the Run-55 source archive: `PYTHONPATH=src python -m pytest -q` — **90 passed**.
+- `python -m py_compile src/*.py tests/*.py run_run46_smoke_test.py` — PASS.
+- `python run_run46_smoke_test.py` — PASS; the independent original-CNF verifier accepts the returned fixture witness.
+- `python scripts/independent_small_cnf_audit.py` — 10,000 small-CNF samples; 7,437 UNSAT samples all had replayable refutations, zero SAT samples had refutations. This is a finite empirical check, not a uniform theorem.
+- `PYTHONPATH=src python scripts/check_iho_operator_mismatch.py` — canonical additive incidence weight 10 agrees across Python/C++; legacy OR-based weight 5 is explicitly not the canonical operator.
+- A first invocation of the mismatch script without `PYTHONPATH=src` failed to import the `src` package; the documented invocation with `PYTHONPATH=src` passed.
+
+### Formal obstruction recovered from Run 55
+
+`Ashlynn_NSIS_M311_SEB_Transition_Obstruction.lean` proves:
+- `sebConstantCoordinateTrajectory_never_engages`: a constant sub-threshold external coordinate keeps the SEB latch disengaged.
+- `integrated_coordinate_is_external_input`: the integrated transition copies its Channel-37 coordinate argument verbatim.
+- `integrated_coordinate_distinguishes_external_inputs`: with every other argument fixed, changing only that coordinate changes the output coordinate.
+
+This is stronger than a vague missing-lemma diagnosis: the current integrated transition does not compute Channel 37 from the population, assignment-conditioned Plücker charts, IHO operator, eigenspace certificate, or ranking state. Consequently, a proof of population-derived SEB reachability cannot be composed from this transition as currently typed. This does not rule out a future source-backed Newton-Rotor recurrence; it rules out pretending the current external-input interface already derives one.
+
+### Spectral and population boundary
+
+Run 50 adds assignment-conditioned Plücker charts to the additive IHO operator and uses certified eigenspace alignment / separation margins as co-primary Pareto survival features alongside clause violations and coupling energy. This is a genuine ranking integration at the executable level. It still does not prove that ranking guarantees a satisfying witness is reached. The independent original-CNF verifier remains the SAT acceptance gate.
+
+Run 51's cyclic innovation theorem proves every free coordinate is probed within the number of free coordinates. It does not visit every assignment. The complete finite coverage cursor is over `2^n` assignments and therefore has an exponential worst-case horizon.
+
+### Run 55/56 remaining blockers
+
+- Authoritative Newton-Rotor implementation and Clifford-algebra dependencies are still missing; the recovered `.ts` Gmail attachment is a Vitest test file importing the missing engine, not the engine implementation.
+- The full CNF-side Information-Lagrangian state/update and its coupling to the population are still absent.
+- The user-reported external bidirectional SAT↔M-311 codec and population/SEB tuning-to-solution proof remain preserved as USER-REPORTED SOLVED / SOURCE NOT RETRIEVED / CANONICAL REPLAY PENDING; local product codecs and conditional contracts are not substitutes.
+- The complete UNSAT routes are unit propagation with replayable certificates, supplied resolution certificates, and exhaustive/resolution saturation. The general completeness path still has exponential worst-case bounds; no polynomial certificate-generation bound is proved.
+- The current repository's Lean 4.19.0 CI run failed in the old `nextMode_idempotent` proof at commit `3be9ed31...`; the source-level exact-hysteresis repair is committed at `57830507...` but has not been replayed. The isolated spectral theorem now uses Mathlib's pinned `Matrix.smul_mulVec_assoc` lemma, and an axiom inventory file/workflow steps are committed, but no fresh run has been triggered or observed.
+- The canonical Run-55 source project is pinned to Lean 4.7.0 / Mathlib 4.7.0, while the connected reduced repository is Lean 4.19.0 / Mathlib 4.19.0. Do not merge their modules into one toolchain without an explicit port/replay.
+
+### Corrected claim boundary
+
+The 90-test Run-55 suite and 10,000-sample audit are reproducible executable evidence only. They do not close the Lean kernel gate, universal SAT reachability, polynomial UNSAT generation, uniform polynomial bit complexity, or P = NP. The Run-55 source audit explicitly leaves those obligations open.
+
+### CI trigger limitation
+
+The updated workflow file exists on the feature branch and contains `workflow_dispatch`, but the available GitHub connector exposes no workflow-dispatch action. GitHub did not return a new run for the later connector-created commits. The earlier failed run is tied to the pre-repair commit and cannot verify the repaired source. The `workflow_dispatch` UI trigger is not available from this branch unless the workflow is also present on the repository default branch.
