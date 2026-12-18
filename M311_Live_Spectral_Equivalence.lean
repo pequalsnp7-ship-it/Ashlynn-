@@ -1,5 +1,4 @@
 import Mathlib
-import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 
 /-!
 Ashlynn NSIS / M-311 — Live Spectral Equivalence milestone.
