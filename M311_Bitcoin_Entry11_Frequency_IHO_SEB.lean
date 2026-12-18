@@ -160,17 +160,17 @@ theorem hysteresis_gap_exact :
     This captures stateful hysteresis without asserting physical convergence. -/
 theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
     nextMode (nextMode m f) f = nextMode m f := by
+  have hgap : releaseThreshold < channelCrossing := by
+    norm_num [releaseThreshold, channelCrossing, hysteresis]
   cases m
   · by_cases h : channelCrossing ≤ f
     · have hr : ¬ f ≤ releaseThreshold := by
-        intro hr
-        linarith [h, hr]
+        exact not_le_of_gt (lt_of_lt_of_le hgap h)
       simp [nextMode, h, hr]
     · simp [nextMode, h]
   · by_cases hr : f ≤ releaseThreshold
     · have h : ¬ channelCrossing ≤ f := by
-        intro h
-        norm_num [channelCrossing, releaseThreshold, hysteresis] at h hr
+        exact not_le_of_gt (lt_of_le_of_lt hr hgap)
       simp [nextMode, h, hr]
     · simp [nextMode, hr]
 
