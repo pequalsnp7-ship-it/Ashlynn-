@@ -142,7 +142,9 @@ escape for this explicitly constructed fixture. -/
 theorem exact_controller_uses_coordinated_escape :
     exactCoupledStep stationaryPopulation witnessFormula =
       flipPairMember stationaryPopulation ⟨0, by decide⟩ x z := by
-  decide
+  funext r i
+  fin_cases r
+  fin_cases i <;> decide
 
 /-- The x/z coordinated resonance transition resolves both conflicting
 clauses at once and reaches zero Boolean energy. -/
