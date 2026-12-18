@@ -22,6 +22,8 @@ jobs:
         run: lake update
       - name: Fetch Mathlib cache
         run: lake exe cache get
+      - name: Build isolated spectral theorem first
+        run: lake build M311_Live_Spectral_Equivalence
       - name: Build all M-311 roots
         run: lake build
       - name: Kernel-check aggregate root
