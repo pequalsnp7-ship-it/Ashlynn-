@@ -79,15 +79,21 @@ theorem exact_controller_is_stationary :
     CoupledPopulation.exactAdmissibleMoves stationaryPopulation
       witnessFormula = [] := by
   classical
+  change ((CoupledPopulation.spectrallyRankedMoves stationaryPopulation).filter
+    (fun q => decide
+      (CoupledPopulation.informationLagrangian
+          (CoupledPopulation.flipMember stationaryPopulation q.1 q.2)
+          witnessFormula <
+        CoupledPopulation.informationLagrangian stationaryPopulation
+          witnessFormula))) = []
   apply List.filter_eq_nil_iff.mpr
-  intro q hq
-  have hmove := List.mem_filter.mp hq
+  intro q hq hdec
   have hdecrease :
       CoupledPopulation.informationLagrangian
           (CoupledPopulation.flipMember stationaryPopulation q.1 q.2)
           witnessFormula <
         CoupledPopulation.informationLagrangian stationaryPopulation
-          witnessFormula := of_decide_eq_true hmove.2
+          witnessFormula := of_decide_eq_true hdec
   exact (no_lagrangian_decreasing_single_flip q) hdecrease
 
 theorem exact_controller_fixed_point :
