@@ -2,7 +2,6 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
