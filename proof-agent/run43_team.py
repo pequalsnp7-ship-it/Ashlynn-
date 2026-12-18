@@ -8,7 +8,7 @@ OUT=ROOT/"proof-agent"/"run43-team-report.json"
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 
 def source_lane():
-    paths=["M311.lean","lakefile.lean","lean-toolchain","M311_IHO_Frequency_Plucker_Exact.lean","M311_Unified_State_Commuting_Bridge.lean","M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean"]
+    paths=["M311.lean","lakefile.lean","lean-toolchain","M311_IHO_Frequency_Plucker_Exact.lean","M311_Unified_State_Commuting_Bridge.lean","M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean","M311_ExactHarmonicPhase.lean","M311_ModeLockBridge.lean"]
     data={p:(ROOT/p).read_text(encoding="utf-8") for p in paths}
     checks={
       "pinned_lean_4_19":"leanprover/lean4:v4.19.0" in data["lean-toolchain"],
@@ -17,7 +17,7 @@ def source_lane():
       "plucker_klein_theorem":"pluckerOf_satisfies_klein" in data["M311_IHO_Frequency_Plucker_Exact.lean"],
       "no_unsupported_frequency_geometry_claim":"no unsupported claim" in data["M311_IHO_Frequency_Plucker_Exact.lean"],
       "unified_bridge_does_not_fake_coupling":"carry the IHO/Plücker state unchanged" in data["M311_Unified_State_Commuting_Bridge.lean"],
-      "channel37_hysteresis_definition":"def nextMode" in data["M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean"]}
+      "channel37_hysteresis_definition":"def nextMode" in data["M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean"],\n      "exact_phase_closed_form":"theorem phaseIter_exact" in data["M311_ExactHarmonicPhase.lean"],\n      "exact_phase_composition":"theorem phaseIter_add" in data["M311_ExactHarmonicPhase.lean"],\n      "mode_lock_induction":"trajectory_eq_phaseIter_of_locked" in data["M311_ModeLockBridge.lean"],\n      "concrete_transition_frequency_boundary":"unified_frequency_zero_locked" in data["M311_ModeLockBridge.lean"]}
     hashes={p:hashlib.sha256(v.encode()).hexdigest() for p,v in data.items()}
     return {"lane":"source_custodian","status":"PASS" if all(checks.values()) else "FAIL","checks":checks,"sha256":hashes}
 
@@ -31,7 +31,7 @@ def red_team_lane():
       "coordinated_escape_is_fixture_specific":"coordinated_resonance_escapes_trap" in esc,
       "no_global_reachability_claim":"does not claim that local descent reaches zero energy" in pop,
       "seb_stationary_self_loop":"stationary_state_is_seb_self_loop" in seb,
-      "geometry_frequency_bridge_not_claimed":"does not claim" in uni and "causal" in uni}
+      "geometry_frequency_bridge_not_claimed":"does not claim" in uni and "causal" in uni,\n      "phase_step_not_fabricated":"does not silently" in (ROOT/"M311_ModeLockBridge.lean").read_text(),\n      "spectral_frequency_gap_disclosed":"selected-eigenspace bridge" in pop or "selected-eigenspace bridge" in (ROOT/"M311_ModeLockBridge.lean").read_text()}
     return {"lane":"adversarial_reviewer","status":"PASS" if all(checks.values()) else "FAIL","checks":checks,
       "open_obligations":["Derive Channel-37 coordinate from a source-backed Newton-Rotor / Information-Lagrangian recurrence.","Prove selected-eigenspace bridge from live IHO operator to scalar oscillator frequency.","Prove universal progress/reachability for the actual M-311 population transition.","Prove uniform polynomial bit/time bound and complete UNSAT certificate-generation route."]}
 
