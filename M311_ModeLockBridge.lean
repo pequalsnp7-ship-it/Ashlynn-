@@ -87,7 +87,7 @@ theorem unified_frequency_long_horizon_exact {n m : ℕ}
       phaseIter N (unifiedFrequencyPhase s 0) 0 := by
   exact trajectory_eq_phaseIter_of_locked
     (unifiedFrequencyPhase s) 0 N
-    (unified_frequency_zero_locked s)
+    (fun k _ => unified_frequency_zero_locked s k)
 
 /-- General long-horizon prediction theorem: once a concrete transition
 proves the same locked increment at every step, its N-step phase is exact. -/
