@@ -17,3 +17,4 @@ import M311_Unified_State_Commuting_Bridge
 import M311_Coordinated_Resonance_Escape
 import M311_ExactHarmonicPhase
 import M311_ModeLockBridge
+import M311_SAT_Scalable_Register
