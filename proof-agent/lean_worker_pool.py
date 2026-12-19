@@ -50,10 +50,13 @@ class LeanWorkerPool:
               "targets_total":len(TARGETS),"results":dict(self.results),
               "events":list(self.events),"started":self.started,"finished":self.finished,
               "open_obligations":[
-                {"name":"Channel-37 population-derived recurrence","status":"OPEN","plain":"The recovered controller defines the 14.4/588.8 thresholds and hysteresis, but the canonical Newton-Rotor / Information-Lagrangian recurrence deriving the coordinate from the evolving population is not in this source tree."},
-                {"name":"IHO eigenspace-to-frequency bridge","status":"OPEN","plain":"The exact population spectrum and scalar IHO calibration are formalized separately; a certified selected eigenspace of the live additive IHO operator is not proved to determine the scalar oscillator frequency."},
-                {"name":"Universal population progress and SAT reachability","status":"OPEN","plain":"Strict descent and a coordinated pair fallback are formalized, but the actual transition is not proved to reach a satisfying population for every satisfiable input."},
-                {"name":"Uniform polynomial decision and UNSAT construction","status":"OPEN","plain":"The accepted-move potential has a polynomial bound, but the canonical UNSAT certificate has 2^n assignments and concrete uniform bit/time costs are not instantiated."}
+                {"name":"Channel-37 population-derived recurrence","status":"OPEN_SOURCE_RECOVERY","plain":"The recovered controller has the threshold and hysteresis constants; the canonical Newton-Rotor / Information-Lagrangian recurrence deriving the coordinate from population state is not in the accessible source."},
+                {"name":"IHO eigenspace-to-frequency bridge","status":"OPEN","plain":"Exact population spectral participation and scalar IHO calibration are separate; no certified theorem makes the live selected eigenspace determine oscillator frequency."},
+                {"name":"Population/SEB tuning-to-solution theorem","status":"USER_REPORTED_SOLVED_REPLAY_PENDING","plain":"Preserve the user's reported completed reachability proof. Its authoritative source is not yet retrieved; the local coordinated-pair theorem is only a partial local result, not a replacement."},
+                {"name":"Uniform polynomial bit/time and UNSAT construction","status":"OPEN_PARTIAL","plain":"The potential has a polynomial fixed-point/accepted-move bound; the canonical UNSAT certificate still covers 2^n assignments and concrete uniform bit costs are not instantiated."}
+              ],
+              "reported_completed_proofs":[
+                {"name":"Bidirectional SAT-to-M-311 codec","status":"USER_REPORTED_SOLVED_REPLAY_PENDING","plain":"Preserve the reported bidirectional codec proof; retrieve the original source and replay it without substituting the local six-coordinate assignment codec."}
               ]}
     def start(self, count=4):
         with self.lock:
