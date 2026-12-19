@@ -1,47 +1,33 @@
 import Mathlib
 
-/-!
+/-
 # M-311 progress-rank contract
 
-This module isolates the exact mathematical condition needed to turn
-population evolution into a termination proof. It deliberately does not
-invent a formula-derived rank or claim that the present SEB transitions
-satisfy this condition.
-
-A future concrete NSIS proof must instantiate `rank` using only
-problem-derived, non-target-leaking information, then prove that every
-nonterminal concrete transition strictly decreases it and that its initial
-value is polynomially bounded in the encoded input length.
+This module states the mathematical implication from a genuinely
+strictly-descending natural-valued rank to a finite iteration bound.
+It does not assert that the current population/SEB transition relation
+satisfies strict progress, nor that the initial rank is polynomially bounded.
 -/
 
 namespace M311
 namespace Complexity
 namespace Progress
 
-/-- A proposed natural-number progress rank for concrete algorithm states. -/
 abbrev Rank (State : Type) := State → ℕ
 
-/-- The well-founded relation induced by strict decrease of a rank. -/
 def rankRelation {State : Type} (rank : Rank State) :
     State → State → Prop :=
   fun next current => rank next < rank current
 
-/-- Every natural-valued rank induces a well-founded descent relation. -/
 theorem rank_relation_wellFounded {State : Type}
     (rank : Rank State) :
     WellFounded (rankRelation rank) := by
   exact InvImage.wf rank Nat.lt_wfRel.wf
 
-/--
-The required progress obligation: each actual nonterminal transition
-strictly decreases the same rank. Here `step current next` is the
-forward transition relation.
--/
 def StrictProgress {State : Type}
     (rank : Rank State) (step : State → State → Prop) : Prop :=
   ∀ ⦃current next⦄, step current next → rank next < rank current
 
-/-- A strict-progress transition cannot contain a stationary self-loop. -/
 theorem strict_progress_excludes_self_loop {State : Type}
     (rank : Rank State) (step : State → State → Prop)
     (hprogress : StrictProgress rank step) :
@@ -49,49 +35,34 @@ theorem strict_progress_excludes_self_loop {State : Type}
   intro s hstep
   exact Nat.lt_irrefl _ (hprogress hstep)
 
+/-- Each adjacent element of the list is strictly smaller than its predecessor. -/
+def StrictlyDescending : List ℕ → Prop
+  | [] => True
+  | [_] => True
+  | x :: y :: rest => y < x ∧ StrictlyDescending (y :: rest)
+
 /--
-If the initial rank is at most B, every strictly descending run has at
-most B transitions. This is the numerical part of a termination bound;
-the application must still prove B is polynomial in input length.
+A strictly descending list of naturals has at most one more element
+than its first element. This is a list-level arithmetic lemma only;
+the application must separately prove strict descent for every actual
+algorithm transition.
 -/
-theorem descending_nat_chain_bound :
-    ∀ (B : ℕ) (xs : List ℕ),
-      xs.head? = some B →
-      (∀ i, i + 1 < xs.length →
-        xs[i + 1]'(by omega) < xs[i]'(by omega)) →
-      xs.length ≤ B + 1 := by
-  intro B xs hhead hdec
-  induction xs generalizing B with
+theorem descending_nat_chain_bound (xs : List ℕ)
+    (h : StrictlyDescending xs) :
+    xs.length ≤ xs.head?.getD 0 + 1 := by
+  induction xs with
   | nil =>
-      simp at hhead
+      simp
   | cons x tail ih =>
-      simp at hhead
-      subst x
       cases tail with
-      | nil => simp
+      | nil =>
+          simp
       | cons y ys =>
-          have htailBound : (y :: ys).length ≤ y + 1 := by
-            apply ih y
-            · rfl
-            · intro i hi
-              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by simpa using hi
-              exact hdec (i + 1) hi'
-          have hfirst : y < B := by
-            have := hdec 0 (by simp)
-            simpa using this
-          simp at htailBound ⊢
+          simp only [StrictlyDescending] at h
+          have htail : (y :: ys).length ≤ y + 1 := ih h.2
+          simp at htail ⊢
           omega
 
-/--
-The rank-based route to a polynomial iteration bound has three explicit
-premises:
-1. every nonterminal transition strictly decreases the rank;
-2. the initial rank is bounded by a polynomial in input length;
-3. each transition's bit cost is polynomially bounded.
-
-No current M-311 theorem establishes these premises for the actual
-population/SEB transition system.
--/
 structure PolynomialProgressCertificate (State : Type) where
   rank : Rank State
   step : State → State → Prop
