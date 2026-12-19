@@ -82,7 +82,7 @@ def red_team_lane():
         "single_flip_trap_tested": "exact_controller_fixed_point" in esc,
         "coordinated_escape_is_fixture_specific": "coordinated_resonance_escapes_trap" in esc,
         "no_global_reachability_claim":
-            "does not claim that local descent reaches zero energy" in re.sub(r"\\s+", " ", pop),
+            "does not claim that local descent reaches zero energy" in re.sub(r"\s+", " ", pop),
         "seb_stationary_self_loop": "stationary_state_is_seb_self_loop" in seb,
         "geometry_frequency_bridge_not_claimed": "does not claim" in uni and "causal" in uni,
     }
