@@ -70,5 +70,31 @@ theorem basis12_on_klein :
     KleinRelation ⟨1, 0, 0, 0, 0, 0⟩ := by
   simp [KleinRelation]
 
+/-- A canonical affine chart on the Klein quadric: when p12 = 1, the
+remaining five coordinates reconstruct a decomposable bivector.  This
+establishes the converse on this chart, not a global integral
+decomposability theorem for arbitrary six-tuples. -/
+theorem klein_unit_p12_iff_decomposable
+    (p : PluckerCoordinates) (hp : p.p12 = 1) :
+    KleinRelation p ↔
+      ∃ u v : Fin 4 → ℤ, pluckerCoordinates u v = p := by
+  constructor
+  · intro hk
+    cases p with
+    | mk p12 p13 p14 p23 p24 p34 =>
+      have hp12 : p12 = 1 := hp
+      have hklein :
+          p12 * p34 - p13 * p24 + p14 * p23 = 0 := hk
+      refine ⟨
+        (fun i => if i = 0 then 1 else if i = 1 then 0
+                  else if i = 2 then -p23 else -p24),
+        (fun i => if i = 0 then 0 else if i = 1 then 1
+                  else if i = 2 then p13 else p14),
+        ?_⟩
+      ext <;> simp [pluckerCoordinates, hp12] <;> linarith
+  · rintro ⟨u, v, huv⟩
+    rw [hu v] at *
+    exact decomposable_coordinates_obey_klein u v
+
 end Geometry
 end M311
