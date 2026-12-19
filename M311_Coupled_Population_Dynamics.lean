@@ -304,7 +304,7 @@ theorem exactCoupledStep_decreases_of_ne (X : Population n K)
       have hpair : exactAdmissiblePairMoves X f ≠ [] := by
         intro hp
         apply h
-        simp [exactCoordinatedPairStep, hp]
+        simp [hm, exactCoordinatedPairStep, hp]
       exact exactCoordinatedPairStep_decreases X f hpair
   | cons q qs =>
       rcases q with ⟨r, i⟩
