@@ -164,14 +164,15 @@ theorem nextMode_idempotent (m : FrequencyMode) (f : ℚ) :
   · by_cases h : channelCrossing ≤ f
     · have hr : ¬ f ≤ releaseThreshold := by
         intro hr
-        linarith [h, hr]
+        have hle : channelCrossing ≤ releaseThreshold := le_trans h hr
+        norm_num [channelCrossing, releaseThreshold, hysteresis] at hle
       simp [nextMode, h, hr]
     · simp [nextMode, h]
   · by_cases hr : f ≤ releaseThreshold
     · have h : ¬ channelCrossing ≤ f := by
         intro h
-        norm_num [channelCrossing, releaseThreshold, hysteresis] at h hr
-        linarith
+        have hle : channelCrossing ≤ releaseThreshold := le_trans h hr
+        norm_num [channelCrossing, releaseThreshold, hysteresis] at hle
       simp [nextMode, h, hr]
     · simp [nextMode, hr]
 
