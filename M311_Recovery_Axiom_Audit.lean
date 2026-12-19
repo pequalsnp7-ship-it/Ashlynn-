@@ -29,6 +29,8 @@ any stronger certificate. This audit is not itself a proof of P = NP.
 #print axioms M311.Unified.stepM311_commutes
 #print axioms M311.Unified.iterateM311_commutes
 #print axioms M311.ExactIHOPlucker.pluckerOf_satisfies_klein
+#print axioms M311.ExactIHOPlucker.EncodedFrequencyPluckerState.plucker_on_klein
+#print axioms M311.ExactIHOPlucker.EncodedFrequencyPluckerState.joint_admissible
 
 
 #print axioms M311.Complexity.SAT.unsat_certificate_sound
