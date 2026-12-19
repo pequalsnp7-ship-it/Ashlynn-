@@ -5,6 +5,7 @@ on:
     branches:
       - run43-agent-team-phase-recurrence-20261217
       - run43-agent-team-fix-20261219
+      - m311-proof-recovery-20261219
   workflow_dispatch:
 
 permissions:
