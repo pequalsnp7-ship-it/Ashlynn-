@@ -180,6 +180,60 @@ recomputed from the current Boolean population for every ranking pass.
 def exactSpectralScore (X : Population n K) (q : Fin K × Fin n) : ℕ :=
   PopulationSpectrum.spectralParticipation X q.2
 
+/-- Simultaneously flip two distinct coordinates in one population role. -/
+def flipPairMember (X : Population n K) (r : Fin K) (i j : Fin n) :
+    Population n K :=
+  fun s k => if s = r ∧ (k = i ∨ k = j) then !(X s k) else X s k
+
+/-- Canonically enumerate each unordered pair of distinct coordinates. -/
+def pairCandidateMoves : List (Fin K × (Fin n × Fin n)) :=
+  ((List.finRange K).flatMap fun r =>
+    (List.finRange n).flatMap fun i =>
+      (List.finRange n).filterMap fun j =>
+        if h : i < j then some (r, (i, j)) else none)
+
+/-- Coordinated resonance score from the live exact spectral participation
+of both coordinates in the current Boolean population. -/
+def exactPairSpectralScore (X : Population n K)
+    (q : Fin K × (Fin n × Fin n)) : ℕ :=
+  exactSpectralScore X (q.1, q.2.1) *
+    exactSpectralScore X (q.1, q.2.2)
+
+/-- Pair candidates are ordered by current spectral resonance, retaining
+canonical candidate order when scores tie. -/
+def spectrallyRankedPairMoves (X : Population n K) :
+    List (Fin K × (Fin n × Fin n)) :=
+  (pairCandidateMoves (n := n) (K := K)).mergeSort fun a b =>
+    exactPairSpectralScore X a > exactPairSpectralScore X b
+
+/-- Only coordinated moves that strictly lower the fully recomputed exact
+Information-Lagrangian are admissible. -/
+def exactAdmissiblePairMoves (X : Population n K) (f : CNF n) :
+    List (Fin K × (Fin n × Fin n)) :=
+  (spectrallyRankedPairMoves X).filter fun q =>
+    decide (informationLagrangian
+      (flipPairMember X q.1 q.2.1 q.2.2) f <
+      informationLagrangian X f)
+
+/-- Deterministic coordinated fallback after all single-coordinate
+resonance moves have been exhausted. -/
+def exactCoordinatedPairStep (X : Population n K) (f : CNF n) :
+    Population n K :=
+  match exactAdmissiblePairMoves X f with
+  | [] => X
+  | q :: _ => flipPairMember X q.1 q.2.1 q.2.2
+
+theorem exactCoordinatedPairStep_decreases (X : Population n K)
+    (f : CNF n) (h : exactAdmissiblePairMoves X f ≠ []) :
+    informationLagrangian (exactCoordinatedPairStep X f) f <
+      informationLagrangian X f := by
+  unfold exactCoordinatedPairStep at *
+  cases hm : exactAdmissiblePairMoves X f with
+  | nil => exact False.elim (h hm)
+  | cons q qs =>
+      have hmem : q ∈ exactAdmissiblePairMoves X f := by simp [hm]
+      exact of_decide_eq_true (List.mem_filter.mp hmem).2
+
 /-- Candidate population flips ranked by the current state's exact
 consensus/transverse spectral participation. -/
 def spectrallyRankedMoves (X : Population n K) : List (Fin K × Fin n) :=
@@ -193,13 +247,33 @@ def exactAdmissibleMoves (X : Population n K) (f : CNF n) :
     decide (informationLagrangian (flipMember X q.1 q.2) f <
       informationLagrangian X f)
 
-/-- Exact-spectrum transition. Spectral participation is refreshed from X
-on every call; no floating-point eigensolver or externally supplied mode is
-required for this complete-graph SEB coupling layer. -/
+/-- Exact-spectrum M-311 transition. Spectral participation is refreshed
+from the live population on every call. If no single-coordinate resonance
+move strictly lowers the exact Information-Lagrangian, the controller
+activates the bounded coordinated-pair resonance layer. It holds only when
+both admissible move sets are empty. -/
 def exactCoupledStep (X : Population n K) (f : CNF n) : Population n K :=
   match exactAdmissibleMoves X f with
-  | [] => X
   | (r, i) :: _ => flipMember X r i
+  | [] => exactCoordinatedPairStep X f
+
+/-- If the single-coordinate layer is stationary but a coordinated pair is
+admissible, the engine's actual transition takes the pair step. -/
+theorem exactCoupledStep_uses_coordinated_fallback (X : Population n K)
+    (f : CNF n) (hsingle : exactAdmissibleMoves X f = [])
+    (hpair : exactAdmissiblePairMoves X f ≠ []) :
+    exactCoupledStep X f = exactCoordinatedPairStep X f := by
+  simp [exactCoupledStep, hsingle]
+
+/-- The actual engine transition strictly descends whenever either its
+single-coordinate or coordinated-pair layer has an admissible move. -/
+theorem exactCoupledStep_decreases_of_pair (X : Population n K)
+    (f : CNF n) (hsingle : exactAdmissibleMoves X f = [])
+    (hpair : exactAdmissiblePairMoves X f ≠ []) :
+    informationLagrangian (exactCoupledStep X f) f <
+      informationLagrangian X f := by
+  rw [exactCoupledStep_uses_coordinated_fallback X f hsingle hpair]
+  exact exactCoordinatedPairStep_decreases X f hpair
 
 /-- Every nonstationary exact-spectrum transition strictly decreases the
 integer Information-Lagrangian. -/
