@@ -1,4 +1,5 @@
 import M311_Polynomial_Potential_Bound
+import M311_Coordinated_Resonance_Escape
 import M311_Unified_State_Commuting_Bridge
 import M311_IHO_Frequency_Plucker_Exact
 import M311_SAT_UNSAT_Certificate
