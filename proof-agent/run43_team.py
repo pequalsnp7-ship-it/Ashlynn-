@@ -173,3 +173,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# Repair branch trigger: source-lane missing-artifact handling is intentional.
