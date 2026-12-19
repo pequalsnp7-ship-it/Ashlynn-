@@ -20,6 +20,10 @@ any stronger certificate. This audit is not itself a proof of P = NP.
 #print axioms M311.CoupledPopulation.informationLagrangian_polynomial_bound
 #print axioms M311.CoupledPopulation.exact_controller_accepted_moves_polynomial_bound
 #print axioms M311.CoupledPopulation.exact_controller_fixed_point_polynomial_bound
+#print axioms M311.CoupledPopulation.exactCoupledStep_decreases_of_ne
+#print axioms M311.CoupledPopulation.exactCoordinatedPairStep_decreases
+#print axioms M311.Complexity.SAT.CoordinatedResonance.exact_controller_uses_coordinated_escape
+#print axioms M311.Complexity.SAT.CoordinatedResonance.coordinated_escape_contrasts_local_trap
 #print axioms M311.Complexity.SAT.PotentialBound.exact_controller_reaches_fixed_point_bounded
 #print axioms M311.Unified.stepM311_commutes
 #print axioms M311.Unified.iterateM311_commutes
