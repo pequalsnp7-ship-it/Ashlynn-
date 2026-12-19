@@ -1,5 +1,6 @@
 import M311_Population_Spectral_SEB
 import M311_Coupled_Population_Dynamics
+import M311_Coordinated_Resonance_Escape
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_SAT_Scalable_Register
