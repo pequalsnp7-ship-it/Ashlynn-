@@ -31,11 +31,18 @@ An obligation is marked **kernel-checked** only after the exact commit's GitHub 
 9. **Polynomial-time claim / P vs NP:** provide a uniform algorithm, correctness proof, worst-case polynomial runtime bound in input length, and a valid complexity-theoretic argument. No such proof is present in the current Entry 11 modules.
 10. **Mining advantage:** conduct reproducible equal-hash-budget experiments against unbiased baselines, publish raw telemetry and acceptance/rejection results, and use statistical analysis. Lean proofs of controller contracts cannot establish a mining advantage.
 
-## Latest verification run
+## Latest verification run — fixed baseline
 
-- Workflow run: 47168294322
-- Commit: 68040516ebbdf6fd6b45dbe8945c51f70990f44b
-- Workflow: M-311 Lean 4 Kernel Verification
-- At last inspection: job in progress during Lean toolchain installation; no final build result yet.
+- **Latest verified baseline:** GitHub Actions run **#578**
+- **Run ID:** 50487111315
+- **Commit:** `bfea2f54cbd2f817dca0c400e17e7053ba44fb4a`
+- **Workflow:** M-311 Lean 4 Kernel Verification
+- **Result:** completed successfully
+- **Lean toolchain:** 4.19.0
+- **Passed steps:** Python exact multivector regression tests (4), Lean toolchain setup, `lake update`, `lake exe cache get`, `lake build`, `lake build M311`, and `lake env lean M311.lean`.
+- **Interpretation:** the modules imported by `M311.lean` at this commit built, elaborated, and were kernel-checked by Lean.
+- **Scope limitation:** this run does **not** prove a polynomial-time SAT/UNSAT algorithm, a polynomial worst-case bit bound, or the claimed universal M-311 population/SEB reachability theorem. The SAT exhaustive and population bridge modules are reference constructions over the full assignment space; the strict-decrease obligation is not discharged by the current progress-rank contract, and the recovered SEB relation permits a stationary self-loop.
+- **Historical run #573:** cancelled; it is not the latest verified baseline and does not supersede #578.
+- **Baseline policy:** use commit `bfea2f54cbd2f817dca0c400e17e7053ba44fb4a` as the fixed comparison point for subsequent proof work. Do not silently move the baseline or upgrade an obligation without new source and successful kernel evidence.
 
 Do not upgrade any status without new evidence.
