@@ -48,7 +48,7 @@ theorem unsat_certificate_complete {n : ℕ} (f : CNF n)
     checkUnsatCertificate f (Finset.univ : UnsatCertificate n) = true := by
   change decide (∀ a : Assignment n,
     a ∈ (Finset.univ : UnsatCertificate n) ∧ checkWitness f a = false) = true
-  apply of_decide_eq_true
+  simp only [decide_eq_true_eq]
   intro a
   constructor
   · simp
