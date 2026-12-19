@@ -10,3 +10,9 @@ import M311_Unified_State_Commuting_Bridge
 import M311_Recovery_Axiom_Audit
 import M311_SAT_UNSAT_Certificate
 import M311_SAT_Register_Bridge
+import M311_SAT_UNSAT_Certificate
+import M311_SAT_Register_Bridge
+import M311_NSIS_Composed_Progress_Kernel
+import M311_Deterministic_Innovation
+import M311_Lossless_Assignment_Grassmannian
+import Ashlynn_NSIS_M311_Complexity_Bounds
