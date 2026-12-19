@@ -68,17 +68,20 @@ theorem descending_nat_chain_bound :
       simp at hhead
       subst x
       cases tail with
-      | nil => simp
+      | nil =>
+          simp
       | cons y ys =>
           have htailBound : (y :: ys).length ≤ y + 1 := by
             apply ih y
             · rfl
             · intro i hi
-              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by simpa using hi
+              have hi' : (i + 1) + 1 < (B :: y :: ys).length := by
+                simp only [List.length_cons] at hi ⊢
+                omega
               exact hdec (i + 1) hi'
           have hfirst : y < B := by
-            have := hdec 0 (by simp)
-            simpa using this
+            have h := hdec 0 (by simp)
+            simpa using h
           simp at htailBound ⊢
           omega
 
