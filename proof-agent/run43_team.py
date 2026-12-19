@@ -105,7 +105,7 @@ def kernel_lane(timeout):
         return {"lane": "lean_kernel", "status": "FAIL",
                 "reason": "sorryAx found", "steps": steps}
     bad = []
-    for m in re.finditer(r"depends on axioms:\\s*\\[([^\\]]*)\\]", audit, re.S):
+    for m in re.finditer(r"depends on axioms:\s*\[([^\]]*)\]", audit, re.S):
         bad += [x.strip() for x in m.group(1).split(",")
                 if x.strip() and x.strip() not in ALLOWED]
     if bad:
