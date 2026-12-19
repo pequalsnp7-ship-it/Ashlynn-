@@ -292,6 +292,28 @@ theorem exactCoupledStep_decreases (X : Population n K) (f : CNF n)
         of_decide_eq_true (List.mem_filter.mp hmem |>.2)
       exact hlt
 
+/-- Any actual state change selected by the integrated single/pair controller
+strictly decreases the exact Information-Lagrangian. -/
+theorem exactCoupledStep_decreases_of_ne (X : Population n K)
+    (f : CNF n) (h : exactCoupledStep X f ≠ X) :
+    informationLagrangian (exactCoupledStep X f) f <
+      informationLagrangian X f := by
+  unfold exactCoupledStep at h ⊢
+  cases hm : exactAdmissibleMoves X f with
+  | nil =>
+      have hpair : exactAdmissiblePairMoves X f ≠ [] := by
+        intro hp
+        apply h
+        simp [exactCoordinatedPairStep, hp]
+      exact exactCoordinatedPairStep_decreases X f hpair
+  | cons q qs =>
+      rcases q with ⟨r, i⟩
+      have hmem : (r, i) ∈ exactAdmissibleMoves X f := by simp [hm]
+      have hlt : informationLagrangian (flipMember X r i) f <
+          informationLagrangian X f :=
+        of_decide_eq_true (List.mem_filter.mp hmem |>.2)
+      exact hlt
+
 
 end CoupledPopulation
 end M311
