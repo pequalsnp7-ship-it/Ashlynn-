@@ -1,6 +1,9 @@
 import M311_Polynomial_Potential_Bound
 import M311_Unified_State_Commuting_Bridge
 import M311_IHO_Frequency_Plucker_Exact
+import M311_SAT_UNSAT_Certificate
+import M311_SAT_Register_Bridge
+
 
 /-!
 Explicit dependency-axiom audit for the recovered proof-path declarations.
@@ -17,8 +20,6 @@ any stronger certificate. This audit is not itself a proof of P = NP.
 #print axioms M311.Unified.iterateM311_commutes
 #print axioms M311.ExactIHOPlucker.pluckerOf_satisfies_klein
 
-import M311_SAT_UNSAT_Certificate
-import M311_SAT_Register_Bridge
 
 #print axioms M311.Complexity.SAT.unsat_certificate_sound
 #print axioms M311.Complexity.SAT.unsat_certificate_complete
