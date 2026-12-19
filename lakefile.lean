@@ -35,3 +35,5 @@ lean_lib M311_IHO_Frequency_Plucker_Exact
 lean_lib M311_Unified_State_Commuting_Bridge
 lean_lib M311_Recovery
 lean_lib M311_Recovery_Axiom_Audit
+lean_lib M311_SAT_UNSAT_Certificate
+lean_lib M311_SAT_Register_Bridge
