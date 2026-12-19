@@ -28,9 +28,21 @@ instance (p : PluckerCoordinates) : Decidable (KleinRelation p) := by
   unfold KleinRelation
   infer_instance
 
-/-- A decomposable bivector's six coordinates must satisfy this relation. -/
+/-- Coordinates of the decomposable bivector formed by two vectors in ℤ⁴. -/
+def pluckerCoordinates (u v : Fin 4 → ℤ) : PluckerCoordinates where
+  p12 := u 0 * v 1 - u 1 * v 0
+  p13 := u 0 * v 2 - u 2 * v 0
+  p14 := u 0 * v 3 - u 3 * v 0
+  p23 := u 1 * v 2 - u 2 * v 1
+  p24 := u 1 * v 3 - u 3 * v 1
+  p34 := u 2 * v 3 - u 3 * v 2
+
+/-- Every decomposable bivector's coordinates satisfy the Klein relation. -/
 theorem decomposable_coordinates_obey_klein
-    (p : PluckerCoordinates) (h : KleinRelation p) : KleinRelation p := h
+    (u v : Fin 4 → ℤ) :
+    KleinRelation (pluckerCoordinates u v) := by
+  simp only [KleinRelation, pluckerCoordinates]
+  ring
 
 /-- Scaling all six Plücker coordinates preserves the Klein relation. -/
 def scale (c : ℤ) (p : PluckerCoordinates) : PluckerCoordinates :=
