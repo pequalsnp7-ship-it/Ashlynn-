@@ -50,10 +50,10 @@ class LeanWorkerPool:
               "targets_total":len(TARGETS),"results":dict(self.results),
               "events":list(self.events),"started":self.started,"finished":self.finished,
               "open_obligations":[
-                {"name":"Polynomially bounded progress rank","status":"OPEN","plain":"No rank is yet proved to decrease on every actual population transition."},
-                {"name":"Complete SAT reachability","status":"OPEN","plain":"The current exact reference covers all 2^n assignments; efficient M-311 reachability is not proved."},
-                {"name":"Polynomial worst-case runtime","status":"OPEN","plain":"No polynomial upper bound for all inputs is established."},
-                {"name":"Polynomial UNSAT decision","status":"OPEN","plain":"The current UNSAT certificate uses exhaustive coverage."}
+                {"name":"Channel-37 population-derived recurrence","status":"OPEN","plain":"The recovered controller defines the 14.4/588.8 thresholds and hysteresis, but the canonical Newton-Rotor / Information-Lagrangian recurrence deriving the coordinate from the evolving population is not in this source tree."},
+                {"name":"IHO eigenspace-to-frequency bridge","status":"OPEN","plain":"The exact population spectrum and scalar IHO calibration are formalized separately; a certified selected eigenspace of the live additive IHO operator is not proved to determine the scalar oscillator frequency."},
+                {"name":"Universal population progress and SAT reachability","status":"OPEN","plain":"Strict descent and a coordinated pair fallback are formalized, but the actual transition is not proved to reach a satisfying population for every satisfiable input."},
+                {"name":"Uniform polynomial decision and UNSAT construction","status":"OPEN","plain":"The accepted-move potential has a polynomial bound, but the canonical UNSAT certificate has 2^n assignments and concrete uniform bit/time costs are not instantiated."}
               ]}
     def start(self, count=4):
         with self.lock:
