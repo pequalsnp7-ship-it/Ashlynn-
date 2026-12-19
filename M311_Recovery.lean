@@ -8,3 +8,5 @@ import M311_Boolean_Problem_Encoding
 import M311_IHO_Frequency_Plucker_Exact
 import M311_Unified_State_Commuting_Bridge
 import M311_Recovery_Axiom_Audit
+import M311_SAT_UNSAT_Certificate
+import M311_SAT_Register_Bridge
