@@ -29,3 +29,4 @@ lean_lib M311_Unified_State_Commuting_Bridge
 lean_lib M311_Coordinated_Resonance_Escape
 lean_lib M311_ExactHarmonicPhase
 lean_lib M311_ModeLockBridge
+lean_lib M311_SAT_Scalable_Register
