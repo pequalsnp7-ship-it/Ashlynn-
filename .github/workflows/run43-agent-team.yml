@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - run43-agent-team-phase-recurrence-20261217
+      - run43-agent-team-fix-20261219
   workflow_dispatch:
 
 permissions:
