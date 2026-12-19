@@ -3,6 +3,11 @@ import M311_Unified_State_Commuting_Bridge
 import M311_IHO_Frequency_Plucker_Exact
 import M311_SAT_UNSAT_Certificate
 import M311_SAT_Register_Bridge
+import M311_NSIS_Composed_Progress_Kernel
+import M311_Deterministic_Innovation
+import M311_Lossless_Assignment_Grassmannian
+import Ashlynn_NSIS_M311_Complexity_Bounds
+
 
 
 /-!
@@ -28,3 +33,13 @@ any stronger certificate. This audit is not itself a proof of P = NP.
 #print axioms M311.Complexity.SAT.RegisterBridge.registerUNSAT_iff_not_IsSAT
 #print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_correct
 #print axioms M311.Complexity.SAT.RegisterBridge.registerBankDecision_no_iff
+
+#print axioms M311.Complexity.SAT.RegisterBridge.check_encoded_assignment
+#print axioms M311.Complexity.SAT.RegisterBridge.register_bank_cardinality
+#print axioms M311.Complexity.SAT.canonical_unsat_certificate_cardinality
+#print axioms M311.NSIS.Architecture.goal_reachable
+#print axioms M311.Complexity.Innovation.every_free_coordinate_changes
+#print axioms M311.Geometry.AssignmentCodec.decodeAssignment_encodeAssignment
+#print axioms M311.Geometry.AssignmentCodec.encodeAssignment_injective
+#print axioms AshlynnNSIS.M311.Complexity.Target4.total_bit_cost_bound
+#print axioms AshlynnNSIS.M311.Complexity.Target4.uniform_model_meets_target4
