@@ -80,40 +80,6 @@ structure FrequencyPluckerState where
   plucker : PluckerCoordinates
   deriving DecidableEq, Repr
 
-/-- Constructive unified payload: the controller and the two generating
-vectors are the stored state; Plücker coordinates are computed from those
-vectors, never supplied as an independent field. This makes Klein membership
-a theorem of the representation itself. -/
-structure EncodedFrequencyPluckerState where
-  controller : FrequencyState
-  generator₁ : Vector4
-  generator₂ : Vector4
-
-/-- Decode the geometric coordinates from the encoded generators. -/
-def EncodedFrequencyPluckerState.plucker
-    (s : EncodedFrequencyPluckerState) : PluckerCoordinates :=
-  pluckerOf s.generator₁ s.generator₂
-
-/-- Every encoded state satisfies the Klein relation by construction. -/
-theorem EncodedFrequencyPluckerState.plucker_on_klein
-    (s : EncodedFrequencyPluckerState) :
-    KleinRelation s.plucker := by
-  exact pluckerOf_satisfies_klein s.generator₁ s.generator₂
-
-/-- The frequency controller remains an explicit exact rational state. -/
-def EncodedFrequencyPluckerState.frequency
-    (s : EncodedFrequencyPluckerState) : ℚ :=
-  s.controller.frequency
-
-/-- The complete encoded state is jointly admissible whenever its
-frequency controller satisfies the exact SEB/IHO predicate. The geometric
-half is unconditional and follows from the constructive Plücker encoding. -/
-theorem EncodedFrequencyPluckerState.joint_admissible
-    (s : EncodedFrequencyPluckerState)
-    (h : EntryAdmissible s.controller) :
-    EntryAdmissible s.controller ∧ KleinRelation s.plucker :=
-  ⟨h, s.plucker_on_klein⟩
-
 /-- Product admissibility: exact SEB/IHO frequency constraints AND Klein
 quadric membership. This is a conjunction, not an invented frequency-to-
 geometry equation. -/
