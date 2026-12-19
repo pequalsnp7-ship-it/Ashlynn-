@@ -13,7 +13,13 @@ PROOF_PATH_MODULES = (
     "M311_Boolean_Problem_Encoding.lean",
     "M311_IHO_Frequency_Plucker_Exact.lean",
     "M311_Unified_State_Commuting_Bridge.lean",
-)
+    "M311_SAT_UNSAT_Certificate.lean",
+    "M311_SAT_Register_Bridge.lean",
+    "M311_NSIS_Composed_Progress_Kernel.lean",
+    "M311_Deterministic_Innovation.lean",
+    "M311_Lossless_Assignment_Grassmannian.lean",
+    "Ashlynn_NSIS_M311_Complexity_Bounds.lean",
+
 HAS_RECOVERY_MODULES = all((ROOT / name).is_file() for name in PROOF_PATH_MODULES)
 
 
