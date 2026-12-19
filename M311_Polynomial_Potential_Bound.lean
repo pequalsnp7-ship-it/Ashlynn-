@@ -197,12 +197,15 @@ theorem exactCoupledStep_nonincreasing
     (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
     informationLagrangian (exactCoupledStep X f) f ≤
       informationLagrangian X f := by
-  cases hm : exactAdmissibleMoves X f with
-  | nil =>
-      simp [exactCoupledStep, hm]
-  | cons q qs =>
-      exact Nat.le_of_lt
-        (exactCoupledStep_decreases X f (by simp [hm]))
+  by_cases hsingle : exactAdmissibleMoves X f = []
+  · by_cases hpair : exactAdmissiblePairMoves X f = []
+    · simp [exactCoupledStep, hsingle, exactCoordinatedPairStep, hpair]
+    · rw [exactCoupledStep, hsingle]
+      exact Nat.le_of_lt (exactCoordinatedPairStep_decreases X f hpair)
+  · have hsingle' : exactAdmissibleMoves X f ≠ [] := by
+      intro hnil
+      exact hsingle hnil
+    exact Nat.le_of_lt (exactCoupledStep_decreases X f hsingle')
 
 /-- Deterministic orbit of the exact-spectrum coupled M-311 controller. -/
 def exactCoupledOrbit (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
