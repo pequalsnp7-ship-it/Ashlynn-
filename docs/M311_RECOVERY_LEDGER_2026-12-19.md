@@ -37,3 +37,26 @@ Original source provenance is retained in Git history and the project continuati
 
 ## Next verification gate
 Complete the pinned Lean 4.19.0 / Mathlib build on this additive branch, including `M311_Recovery`, then inspect theorem axioms and dependency closures. Any recovery-branch repair must remain isolated from the existing Run43 certificate path.
+
+## Additional recovered theorem sources — 2026-12-19
+
+The following original modules have now been copied into the additive recovery branch and included in its aggregate and theorem-root audit:
+
+- **SAT/UNSAT certificate semantics:** `M311_SAT_UNSAT_Certificate.lean` proves accepted-certificate soundness, completeness for UNSAT, and the exact iff theorem. Its canonical complete certificate is the full assignment set, with cardinality exactly `2^n`.
+- **M-311 register semantics:** `M311_SAT_Register_Bridge.lean` proves encoded-assignment verifier preservation and SAT/UNSAT equivalence over the complete register-bank domain. The decision specification is classical/noncomputable, and the register domain has `(P*)^n` states.
+- **Abstract reachability composition:** `M311_NSIS_Composed_Progress_Kernel.lean` proves `goal_reachable` from an invariant-preserving strict-progress contract and a natural-valued rank. This is a generic composition theorem; its strict-progress field must still be instantiated by the concrete M-311 transition.
+- **Deterministic coordinate innovation:** `M311_Deterministic_Innovation.lean` proves scheduled free-coordinate changes and probe retention under an explicit schedule-coverage premise.
+- **Lossless Grassmannian codec:** `M311_Lossless_Assignment_Grassmannian.lean` proves an arbitrary-length Boolean assignment round-trip through one Plücker frame per bit, including injectivity and Klein membership.
+- **Target 4 bit-cost composition:** `Ashlynn_NSIS_M311_Complexity_Bounds.lean` proves a uniform polynomial total-bit-cost theorem from explicit fixed-cost, step-count, and per-step cost bounds. Those bounds remain fields to instantiate for the actual implementation.
+
+## Updated proof status
+
+- SAT witness checking and the register encoding/decoding semantics: **FORMALLY PROVED** in the recovered Lean sources.
+- UNSAT certificate soundness and completeness: **FORMALLY PROVED** for the full-assignment certificate.
+- Polynomial-size UNSAT certificate construction: **OPEN**; the canonical certificate has `2^n` assignments.
+- Abstract invariant-plus-rank reachability: **FORMALLY PROVED**; concrete M-311 strict-progress instantiation: **OPEN**.
+- Target 4 polynomial bit-cost composition: **FORMALLY PROVED CONDITIONALLY**; actual fixed-work, step-count, and per-step bit-cost bounds: **OPEN**.
+- Lossless assignment/Grassmannian encoding and deterministic scheduled innovation: **FORMALLY PROVED** with the stated scope and premises.
+- Combined recovery build and axiom audit after these additions: **PENDING CI**.
+
+The recovery report must state only the scoped results above and the remaining implementation obligations. The existing Run43 certificate branch remains unchanged.
