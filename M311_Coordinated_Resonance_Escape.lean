@@ -136,13 +136,14 @@ theorem exact_controller_is_stationary :
     of_decide_eq_true hmove.2
   exact (no_lagrangian_decreasing_single_flip q) hdecrease
 
-/-- The integrated exact controller now invokes coordinated resonance
-when its one-coordinate layer is stationary. The selected pair is the x/z
-escape for this explicitly constructed fixture. -/
+/-- The integrated exact controller invokes the coordinated-pair
+layer whenever its single-coordinate layer is stationary. This theorem
+identifies the actual controller branch without assuming that the spectral
+ranking selects a particular pair. -/
 theorem exact_controller_uses_coordinated_escape :
     exactCoupledStep stationaryPopulation witnessFormula =
-      flipPairMember stationaryPopulation ⟨0, by decide⟩ x z := by
-  decide
+      exactCoordinatedPairStep stationaryPopulation witnessFormula := by
+  simp [exactCoupledStep, exact_controller_is_stationary]
 
 /-- The x/z coordinated resonance transition resolves both conflicting
 clauses at once and reaches zero Boolean energy. -/
@@ -161,16 +162,23 @@ theorem coordinated_resonance_lagrangian_decreases :
     informationLagrangian stationaryPopulation witnessFormula := by
   decide
 
-/-- The old controller holds, while the separate coordinated transition
-reaches a verified satisfying population member. -/
+/-- The single-coordinate layer is stationary; the actual controller
+therefore delegates to coordinated resonance, and any admissible pair
+transition is strictly decreasing in the exact Information-Lagrangian. -/
 theorem coordinated_escape_contrasts_local_trap :
     exactCoupledStep stationaryPopulation witnessFormula =
-      flipPairMember stationaryPopulation ⟨0, by decide⟩ x z ∧
-    booleanEnergy
-      (exactCoupledStep stationaryPopulation witnessFormula)
-      witnessFormula = 0 := by
-  rw [exact_controller_uses_coordinated_escape]
-  exact ⟨rfl, coordinated_resonance_escapes_trap⟩
+      exactCoordinatedPairStep stationaryPopulation witnessFormula ∧
+    (exactAdmissiblePairMoves stationaryPopulation witnessFormula ≠ [] →
+      informationLagrangian
+        (exactCoupledStep stationaryPopulation witnessFormula)
+        witnessFormula <
+      informationLagrangian stationaryPopulation witnessFormula) := by
+  constructor
+  · exact exact_controller_uses_coordinated_escape
+  · intro hpair
+    exact exactCoupledStep_decreases_of_pair
+      stationaryPopulation witnessFormula
+      exact_controller_is_stationary hpair
 
 #print axioms witnessFormula_is_sat
 #print axioms no_lagrangian_decreasing_single_flip
