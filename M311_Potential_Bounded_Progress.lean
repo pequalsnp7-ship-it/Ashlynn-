@@ -74,11 +74,7 @@ theorem exact_controller_reaches_fixed_point_bounded
     (fun Y => CoupledPopulation.exactCoupledStep Y f)
     (fun Y => CoupledPopulation.informationLagrangian Y f) X
   intro Y hne
-  have hmove : CoupledPopulation.exactAdmissibleMoves Y f ≠ [] := by
-    intro hnil
-    apply hne
-    simp [CoupledPopulation.exactCoupledStep, hnil]
-  exact CoupledPopulation.exactCoupledStep_decreases Y f hmove
+  exact CoupledPopulation.exactCoupledStep_decreases_of_ne Y f hne
 
 end PotentialBound
 end SAT
