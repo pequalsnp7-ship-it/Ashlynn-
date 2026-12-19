@@ -1,0 +1,7 @@
+artifact_name: lean-kernel-verification-50518408595-1
+artifact_id: 17321344387
+artifact_created_utc: 2026-12-19T17:41:06Z
+artifact_expires_utc: 2027-03-19T17:38:04Z
+artifact_size_bytes: 1299
+artifact_sha256: a4772c598902c21993d0010a82153bf8d1a702dd68a3441572ae4bd4d548af16
+artifact_file: m311-run-673-verification.zip
