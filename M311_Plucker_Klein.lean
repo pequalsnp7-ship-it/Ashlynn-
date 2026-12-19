@@ -93,7 +93,7 @@ theorem klein_unit_p12_iff_decomposable
         ?_⟩
       ext <;> simp [pluckerCoordinates, hp12] <;> linarith
   · rintro ⟨u, v, huv⟩
-    rw [hu v] at *
+    rw [huv]
     exact decomposable_coordinates_obey_klein u v
 
 end Geometry
