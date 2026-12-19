@@ -1,0 +1,8 @@
+timestamp_utc: 2026-12-19T17:41:05Z
+repository: pequalsnp7-ship-it/Ashlynn-
+commit: e630c724b81bf5460f8a2553a6110eb1138cfd10
+run_id: 50518408595
+run_attempt: 1
+lean_toolchain: leanprover/lean4:v4.19.0
+lean_version: Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+job_status: success
