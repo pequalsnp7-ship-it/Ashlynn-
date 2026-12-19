@@ -19,7 +19,7 @@ PROOF_PATH_MODULES = (
     "M311_Deterministic_Innovation.lean",
     "M311_Lossless_Assignment_Grassmannian.lean",
     "Ashlynn_NSIS_M311_Complexity_Bounds.lean",
-
+)
 HAS_RECOVERY_MODULES = all((ROOT / name).is_file() for name in PROOF_PATH_MODULES)
 
 
