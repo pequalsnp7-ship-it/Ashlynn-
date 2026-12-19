@@ -76,7 +76,7 @@ def proof_scope_lane():
             "unsat_certificate_complete", "goal_reachable",
             "every_free_coordinate_changes", "decodeAssignment_encodeAssignment",
             "total_bit_cost_bound"]),
-        "recovery_aggregate_kept_separate": "\\nimport M311\\n" not in aggregate,
+        "recovery_aggregate_kept_separate": "\nimport M311\n" not in aggregate,
     }
     return {"lane": "proof_scope", "status": "PASS" if all(checks.values()) else "FAIL",
             "checks": checks,
