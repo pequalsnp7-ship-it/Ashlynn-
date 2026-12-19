@@ -26,6 +26,12 @@ PROOF_PATH_MODULES = [
     "M311_Boolean_Problem_Encoding.lean",
     "M311_IHO_Frequency_Plucker_Exact.lean",
     "M311_Unified_State_Commuting_Bridge.lean",
+    "M311_SAT_UNSAT_Certificate.lean",
+    "M311_SAT_Register_Bridge.lean",
+    "M311_NSIS_Composed_Progress_Kernel.lean",
+    "M311_Deterministic_Innovation.lean",
+    "M311_Lossless_Assignment_Grassmannian.lean",
+    "Ashlynn_NSIS_M311_Complexity_Bounds.lean",
 ]
 
 
@@ -65,15 +71,20 @@ def proof_scope_lane():
     expected_imports = [p.removesuffix(".lean") for p in PROOF_PATH_MODULES]
     checks = {
         "recovery_aggregate_imports_proof_path": all(f"import {name}" in aggregate for name in expected_imports),
-        "axiom_audit_targets_recovered_theorems": "informationLagrangian_polynomial_bound" in audit and "stepM311_commutes" in audit,
+        "axiom_audit_targets_recovered_theorems": all(term in audit for term in [
+            "informationLagrangian_polynomial_bound", "stepM311_commutes",
+            "unsat_certificate_complete", "goal_reachable",
+            "every_free_coordinate_changes", "decodeAssignment_encodeAssignment",
+            "total_bit_cost_bound"]),
         "recovery_aggregate_kept_separate": "import M311" not in aggregate,
     }
     return {"lane": "proof_scope", "status": "PASS" if all(checks.values()) else "FAIL",
             "checks": checks,
             "open_obligations": [
-                "Establish universal progress and reachability for the actual M-311 population transition.",
-                "Establish a uniform polynomial bit/time bound for a complete SAT/UNSAT decision procedure.",
-                "Complete the SAT/UNSAT certificate-generation and independent-verification route.",
+                "Instantiate the abstract strict-progress contract for the concrete M-311 population transition.",
+                "Prove a polynomial-size, polynomial-time UNSAT certificate construction; the canonical checked certificate currently has 2^n assignments.",
+                "Instantiate every Target4 fixed-cost, step-count, and per-step bit-cost bound from the concrete implementation.",
+                "Compose the verified SAT witness and UNSAT certificate branches into one deterministic total polynomial-time decision procedure.",
             ]}
 
 
