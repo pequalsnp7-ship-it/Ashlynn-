@@ -160,6 +160,58 @@ theorem pairCoupledStep_reaches_fixed_point_bounded
         intro Y hne
         exact pairCoupledStep_drop_of_ne Y f hne))
 
+
+
+/-- Exact pair-stationarity: no candidate pair strictly lowers the
+Information-Lagrangian. -/
+def pairStationary (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) : Prop :=
+  admissiblePairMoves X f = []
+
+/-- The deterministic pair controller holds exactly at pair-stationary
+states. A selected candidate has distinct coordinates, so flipping it
+cannot leave the Boolean population unchanged. -/
+theorem pairCoupledStep_eq_self_iff_pairStationary
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
+    pairCoupledStep X f = X ↔ pairStationary X f := by
+  constructor
+  · intro hEq
+    by_contra hnot
+    have hne : admissiblePairMoves X f ≠ [] := by
+      simpa [pairStationary] using hnot
+    cases hm : admissiblePairMoves X f with
+    | nil => exact hne hm
+    | cons q qs =>
+        rcases q with ⟨r, i, j⟩
+        have hmem : (r, i, j) ∈ admissiblePairMoves X f := by
+          simp [hm]
+        have hcand : (r, i, j) ∈ candidatePairMoves (n := n) (K := K) :=
+          (List.mem_filter.mp hmem).1
+        have hltBool :
+            decide (i.val < j.val) = true :=
+          (List.mem_filter.mp hcand).2
+        have hij : i.val < j.val := of_decide_eq_true hltBool
+        have hflip : flipPairMember X r i j = X := by
+          simpa [pairCoupledStep, hm] using hEq
+        have hpoint := congrFun (congrFun hflip r) i
+        have hbit : !(X r i) = X r i := by
+          simpa [flipPairMember] using hpoint
+        cases X r i <;> contradiction
+  · intro hstationary
+    simp [pairStationary, pairCoupledStep, hstationary]
+
+/-- The bounded orbit theorem lands at a state with no admissible pair
+resonance transition, not merely at an informal equilibrium. -/
+theorem pairCoupledOrbit_reaches_pairStationary
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
+    ∃ t, t ≤ informationLagrangian X f ∧
+      pairStationary (pairCoupledOrbit X f t) f := by
+  obtain ⟨t, ht, hfixed⟩ :=
+    pairCoupledStep_reaches_fixed_point_bounded X f
+  exact ⟨t, ht,
+    (pairCoupledStep_eq_self_iff_pairStationary
+      (pairCoupledOrbit X f t) f).mp hfixed⟩
+
 end CoupledPopulation
 
 namespace Complexity.SAT.PairResonanceRegression
