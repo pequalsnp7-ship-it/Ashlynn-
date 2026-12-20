@@ -156,7 +156,7 @@ theorem certified_escape_is_admissible :
               (⟨0, by decide⟩ : Fin 3)
               (⟨2, by decide⟩ : Fin 3)) witnessFormula <
           informationLagrangian stationaryPopulation witnessFormula) = true :=
-    of_decide_eq_true hlt
+    decide_eq_true hlt
   have hmem :
       ((⟨0, by decide⟩ : Fin 1),
         (⟨0, by decide⟩ : Fin 3),
