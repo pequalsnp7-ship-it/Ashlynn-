@@ -1,0 +1,170 @@
+import M311_Coordinated_Resonance_Escape
+
+/-!
+# Bounded pair-resonance candidate family
+
+This module adds a deterministic, polynomial-size family of coordinated
+two-coordinate population perturbations. It is a concrete extension of the
+one-bit controller and includes the previously certified positive-energy
+trap as a regression test.
+
+It does NOT claim that two-coordinate moves suffice for arbitrary 3-SAT.
+The universal escape theorem remains open. The purpose here is to replace
+an assumed helpful move with an explicit candidate-generation rule whose
+candidate count is bounded by K*n^2.
+-/
+
+namespace M311
+namespace CoupledPopulation
+
+variable {n K : ℕ}
+
+/-- Every ordered population/member-coordinate pair slot, before removing
+duplicates and the diagonal. -/
+def allPairSlots : List (Fin K × Fin n × Fin n) :=
+  (List.finRange K).flatMap fun r =>
+    (List.finRange n).flatMap fun i =>
+      (List.finRange n).map fun j => (r, i, j)
+
+/-- Canonical pair candidates: each member and each strictly increasing
+coordinate pair occurs once. -/
+def candidatePairMoves : List (Fin K × Fin n × Fin n) :=
+  (allPairSlots (n := n) (K := K)).filter fun q =>
+    decide (q.2.1.val < q.2.2.val)
+
+/-- The raw pair-slot domain has exactly K*n*n entries. -/
+theorem allPairSlots_length :
+    (allPairSlots (n := n) (K := K)).length = K * n * n := by
+  simp [allPairSlots]
+
+/-- Filtering to canonical unordered pairs cannot increase the candidate
+count. Thus pair candidate generation has an explicit O(K*n^2) domain. -/
+theorem candidatePairMoves_length_le :
+    (candidatePairMoves (n := n) (K := K)).length ≤ K * n * n := by
+  unfold candidatePairMoves
+  calc
+    (allPairSlots (n := n) (K := K)).filter
+        (fun q => decide (q.2.1.val < q.2.2.val)) |>.length
+        ≤ (allPairSlots (n := n) (K := K)).length :=
+          List.length_filter_le _ _
+    _ = K * n * n := allPairSlots_length
+
+/-- Flip two distinct coordinates of one population member simultaneously. -/
+def flipPairMember (X : Population n K) (r : Fin K)
+    (i j : Fin n) : Population n K :=
+  fun s k =>
+    if s = r ∧ (k = i ∨ k = j) then !(X s k) else X s k
+
+/-- The exact information-Lagrangian filter over the bounded pair family. -/
+def admissiblePairMoves (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) :
+    List (Fin K × Fin n × Fin n) :=
+  (candidatePairMoves (n := n) (K := K)).filter fun q =>
+    decide
+      (informationLagrangian
+          (flipPairMember X q.1 q.2.1 q.2.2) f <
+        informationLagrangian X f)
+
+/-- Deterministic coordinated transition: take the first admissible
+two-coordinate resonance move, or remain at the current state. -/
+def pairCoupledStep (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) : Population n K :=
+  match admissiblePairMoves X f with
+  | [] => X
+  | (r, i, j) :: _ => flipPairMember X r i j
+
+/-- Every accepted pair transition strictly decreases the exact integer
+Information-Lagrangian. -/
+theorem pairCoupledStep_decreases (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n)
+    (h : admissiblePairMoves X f ≠ []) :
+    informationLagrangian (pairCoupledStep X f) f <
+      informationLagrangian X f := by
+  unfold pairCoupledStep at *
+  cases hm : admissiblePairMoves X f with
+  | nil => exact False.elim (h hm)
+  | cons q qs =>
+      rcases q with ⟨r, i, j⟩
+      have hmem : (r, i, j) ∈ admissiblePairMoves X f := by
+        simp [hm]
+      have hlt :
+          informationLagrangian (flipPairMember X r i j) f <
+            informationLagrangian X f :=
+        of_decide_eq_true (List.mem_filter.mp hmem |>.2)
+      exact hlt
+
+/-- Pair-candidate generation itself has a polynomial-size upper bound,
+independent of whether any candidate is accepted. -/
+theorem admissiblePairMoves_length_le (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) :
+    (admissiblePairMoves X f).length ≤ K * n * n := by
+  unfold admissiblePairMoves
+  exact Nat.le_trans (List.length_filter_le _ _)
+    candidatePairMoves_length_le
+
+end CoupledPopulation
+
+namespace Complexity.SAT.PairResonanceRegression
+
+open M311.CoupledPopulation
+open M311.Complexity.SAT.GlobalReachabilityAudit
+
+/-- The previously certified x/z coordinated escape is a member of the
+new bounded pair-candidate family. -/
+theorem certified_escape_is_pair_candidate :
+    ((⟨0, by decide⟩ : Fin 1),
+      (⟨0, by decide⟩ : Fin 3),
+      (⟨2, by decide⟩ : Fin 3)) ∈
+        candidatePairMoves (n := 3) (K := 1) := by
+  apply List.mem_filter.mpr
+  constructor
+  · simp [candidatePairMoves, allPairSlots]
+  · decide
+
+/-- The generic pair-flip operation reproduces the already certified
+coordinated escape state on the regression instance. -/
+theorem pair_flip_matches_certified_escape :
+    flipPairMember stationaryPopulation
+        (⟨0, by decide⟩ : Fin 1)
+        (⟨0, by decide⟩ : Fin 3)
+        (⟨2, by decide⟩ : Fin 3) = escapeState := by
+  funext s k
+  simp [flipPairMember, escapeState,
+    GlobalReachabilityAudit.flipPairMember,
+    stationaryPopulation, stationaryAssignment]
+
+/-- The bounded pair family admits the concrete escape transition and
+strictly lowers the implemented Information-Lagrangian on this SAT trap. -/
+theorem certified_escape_is_admissible :
+    (admissiblePairMoves stationaryPopulation witnessFormula).length > 0 := by
+  have hlt :
+      informationLagrangian
+          (flipPairMember stationaryPopulation
+            (⟨0, by decide⟩ : Fin 1)
+            (⟨0, by decide⟩ : Fin 3)
+            (⟨2, by decide⟩ : Fin 3)) witnessFormula <
+        informationLagrangian stationaryPopulation witnessFormula := by
+    rw [pair_flip_matches_certified_escape]
+    exact CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
+  have hdec :
+      decide
+        (informationLagrangian
+            (flipPairMember stationaryPopulation
+              (⟨0, by decide⟩ : Fin 1)
+              (⟨0, by decide⟩ : Fin 3)
+              (⟨2, by decide⟩ : Fin 3)) witnessFormula <
+          informationLagrangian stationaryPopulation witnessFormula) = true :=
+    of_decide_eq_true hlt
+  have hmem :
+      ((⟨0, by decide⟩ : Fin 1),
+        (⟨0, by decide⟩ : Fin 3),
+        (⟨2, by decide⟩ : Fin 3)) ∈
+          admissiblePairMoves stationaryPopulation witnessFormula := by
+    apply List.mem_filter.mpr
+    exact ⟨certified_escape_is_pair_candidate, hdec⟩
+  exact Nat.lt_of_lt_of_le
+    (by decide : 0 < 1)
+    (List.one_le_length.mpr ⟨_, hmem⟩)
+
+end Complexity.SAT.PairResonanceRegression
+end M311
