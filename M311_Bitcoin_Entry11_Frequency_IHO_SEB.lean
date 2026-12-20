@@ -89,7 +89,7 @@ theorem seb_preserves_entry_admissible {a b : FrequencyState}
 theorem seb_uses_crossing_and_hysteresis
     (f : ℚ) :
     nextMode .low f = (if channelCrossing ≤ f then .high else .low) ∧
-    nextMode .high f = (if f < releaseThreshold then .low else .high) := by
+    nextMode .high f = (if f ≤ releaseThreshold then .low else .high) := by
   constructor <;> rfl
 
 /-- Regression test: the exact 588.8 point engages the controller. -/
