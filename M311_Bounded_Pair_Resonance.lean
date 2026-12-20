@@ -145,7 +145,7 @@ theorem certified_escape_is_admissible :
             (⟨2, by decide⟩ : Fin 3)) witnessFormula <
         informationLagrangian stationaryPopulation witnessFormula := by
     rw [pair_flip_matches_certified_escape]
-    exact CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
+    exact M311.Complexity.SAT.CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
   have hdec :
       decide
         (informationLagrangian
