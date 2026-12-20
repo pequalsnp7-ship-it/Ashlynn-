@@ -1,5 +1,8 @@
-name: Run 43 Unified M-311 Proof Team
+name: Legacy Run 43 Unified M-311 Proof Team
 
+# SAFETY GUARD:
+# This is a historical Run 43 workflow only. It must never execute from
+# Run 673 or any post-certification branch. Do not repoint it at Run 673.
 on:
   push:
     branches:
@@ -11,16 +14,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: run43-proof-team-${{ github.ref }}
+  group: legacy-run43-proof-team-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   proof-team:
-    name: Unified proof team — source, red-team, Lean kernel
+    if: github.ref == 'refs/heads/run43-agent-team-phase-recurrence-20261217' || github.ref == 'refs/heads/run43-agent-team-fix-20261219'
+    name: Legacy Run 43 proof team — restricted to historical branches
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout Run-43 baseline
+      - name: Checkout historical Run 43 branch only
         uses: actions/checkout@v4
       - name: Install pinned Lean toolchain
         run: |
@@ -33,15 +37,15 @@ jobs:
         run: |
           lake update
           lake exe cache get
-      - name: Test unified proof-team lanes
+      - name: Test legacy Run 43 team lanes
         run: python3 -m unittest discover -s proof-agent -p 'test_run43_team.py' -v
-      - name: Run unified proof-team orchestrator
+      - name: Run legacy Run 43 orchestrator
         run: python3 proof-agent/run43_team.py --timeout 2400
-      - name: Upload durable team report
+      - name: Upload historical team report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: run43-proof-team-report
+          name: legacy-run43-proof-team-report
           path: proof-agent/run43-team-report.json
           if-no-files-found: warn
           retention-days: 30
