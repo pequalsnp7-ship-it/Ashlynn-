@@ -67,3 +67,6 @@ lean_lib M311_Polynomial_Potential_Bound
 
 -- Input-derived fixed-capacity population interface.
 lean_lib M311_Input_Derived_Population_Capacity
+
+-- Explicit draft target; not part of audited theorem roots.
+lean_lib M311_Remaining_Proof_Drafts
