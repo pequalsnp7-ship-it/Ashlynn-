@@ -63,14 +63,14 @@ def releaseThreshold : ℚ := channelCrossing - hysteresis
 /--
 SEB mode update:
 * low -> high at or above the 588.8 crossing;
-* high -> low only below 588.75;
+* high -> low at or below 588.75;
 * otherwise retain the prior mode.
 This is a Schmitt-trigger-style hysteresis rule.
 -/
 def nextMode (current : FrequencyMode) (nextFrequency : ℚ) : FrequencyMode :=
   match current with
   | .low => if channelCrossing ≤ nextFrequency then .high else .low
-  | .high => if nextFrequency < releaseThreshold then .low else .high
+  | .high => if nextFrequency ≤ releaseThreshold then .low else .high
 
 /-- SEB transition: monotone cycle, valid next IHO state, and correct mode update. -/
 def SEBTransition (a b : FrequencyState) : Prop :=
@@ -97,9 +97,9 @@ theorem seb_crossing_point_engages :
     nextMode .low channelCrossing = .high := by
   simp [nextMode]
 
-/-- Regression test: exactly 588.75 does NOT release an engaged controller. -/
+/-- Regression test: exactly 588.75 releases an engaged controller. -/
 theorem seb_release_equality_holds :
-    nextMode .high releaseThreshold = .high := by
+    nextMode .high releaseThreshold = .low := by
   simp [nextMode]
 
 /-- Regression test: release occurs immediately below 588.75. -/
@@ -109,12 +109,12 @@ theorem seb_release_below_boundary :
   intro f hf
   simp [nextMode, hf]
 
-/-- Regression test: the hysteresis band preserves either prior mode. -/
+/-- Regression test: strict interior of the hysteresis band preserves either prior mode. -/
 theorem seb_hysteresis_band_holds :
-    ∀ f : ℚ, releaseThreshold ≤ f → f < channelCrossing →
+    ∀ f : ℚ, releaseThreshold < f → f < channelCrossing →
       nextMode .low f = .low ∧ nextMode .high f = .high := by
   intro f hlo hhi
-  simp [nextMode, not_le.mpr hhi, not_lt.mpr hlo]
+  simp [nextMode, not_le.mpr (le_of_lt hhi), not_le.mpr hlo]
 
 theorem release_threshold_exact :
     releaseThreshold = (11775 : ℚ) / 20 := by
@@ -134,6 +134,16 @@ theorem multiplier_low_exact :
 theorem multiplier_high_exact :
     modeMultiplier .high = (67 : ℚ) / 2 := by
   norm_num [modeMultiplier, multiplierHigh]
+
+/-- At the upward crossing, the controller engages the 33.5 multiplier. -/
+theorem seb_crossing_selects_high_multiplier :
+    modeMultiplier (nextMode .low channelCrossing) = (67 : ℚ) / 2 := by
+  simp [nextMode, modeMultiplier, multiplierHigh]
+
+/-- At the release boundary, the controller returns to multiplier 32. -/
+theorem seb_release_selects_low_multiplier :
+    modeMultiplier (nextMode .high releaseThreshold) = 32 := by
+  simp [nextMode, modeMultiplier, multiplierLow]
 
 /-- IHO/SEB controller admissibility does not imply a valid block. -/
 def SHA256dMeetsTarget
