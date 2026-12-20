@@ -60,8 +60,9 @@ inductive Stage
   | macroSnap
   deriving DecidableEq, Repr
 
-def advance (s : Stage) (g : Gates) : Stage :=
-  match s with
+noncomputable def advance (s : Stage) (g : Gates) : Stage := by
+  classical
+  exact match s with
   | .cycle59 => .cycle60
   | .cycle60 => if g.lieAligned ∧ g.commutatorSmall then .cycle61 else .cycle60
   | .cycle61 => if g.pluckerClosed then .cycle62 else .cycle61
