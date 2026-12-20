@@ -1,5 +1,6 @@
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
+import M311_Bounded_Pair_Resonance
 
 /-!
 # M-311: input-polynomial rank and explicit complexity boundary
@@ -156,6 +157,25 @@ structure FullPolynomialDecisionObligations where
   bitCostRefinement : Prop
   decisionSoundness : Prop
   decisionCompleteness : Prop
+
+
+
+/-- Input-polynomial bound for the pair controller's total transitions
+until it reaches a state with no admissible two-coordinate resonance move.
+Here m is explicitly the actual clause count. This is a bound on arrival
+at pair-stationarity, not on reaching a satisfying assignment. -/
+theorem pair_controller_total_steps_to_pair_stationarity_input_polynomial_bound
+    (n m : ℕ)
+    (X : M311.CoupledPopulation.Population n (inputPopulationSize n m))
+    (f : M311.Complexity.SAT.CNF n) (hClauseCount : f.length = m) :
+    ∃ t, t ≤ inputRankBound n m ∧
+      M311.CoupledPopulation.pairStationary
+        (M311.CoupledPopulation.pairCoupledOrbit X f t) f := by
+  obtain ⟨t, ht, hstationary⟩ :=
+    M311.CoupledPopulation.pairCoupledOrbit_reaches_pairStationary X f
+  refine ⟨t, Nat.le_trans ht
+    (informationLagrangian_input_polynomial_bound n m X f hClauseCount),
+    hstationary⟩
 
 end InputPolynomialAudit
 end Complexity
