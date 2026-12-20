@@ -8,9 +8,10 @@ This module specializes the exact integer Information-Lagrangian bound to
 an input-derived population. The formula's clause count is an explicit
 hypothesis, never silently identified with an unrelated parameter.
 
-The results bound accepted improvements and fixed-point rank. They do not
-bound stationary repetitions, prove escape from non-satisfying fixed points,
-or establish bit-operation complexity.
+The accepted-move count is bounded on non-increasing trajectories. For the
+concrete exact controller, every non-fixed state makes a strict move, so the
+fixed-point theorem also bounds total iterations. Neither result proves that
+a fixed point is SAT/UNSAT, nor establishes bit-operation complexity.
 -/
 
 namespace M311
@@ -53,7 +54,7 @@ theorem accepted_moves_input_polynomial_bound
   exact informationLagrangian_input_polynomial_bound n m (Y 0) f hClauseCount
 
 /-- The concrete exact-spectrum controller inherits the accepted-move
-bound. This does not bound the number of stationary repetitions. -/
+bound. -/
 theorem exact_controller_accepted_moves_input_polynomial_bound
     (n m : ℕ)
     (X : Population n (inputPopulationSize n m))
@@ -67,6 +68,27 @@ theorem exact_controller_accepted_moves_input_polynomial_bound
   intro t ht
   exact M311.CoupledPopulation.exactCoupledStep_nonincreasing
     (M311.CoupledPopulation.exactCoupledOrbit X f t) f
+
+/-- Total iterations of the concrete deterministic controller until
+its first fixed point are bounded by the input-polynomial rank, when m is
+the actual clause count. This uses the genuine one-bit controller theorem:
+non-fixed states strictly decrease the natural-valued Information-Lagrangian.
+It is a fixed-point bound, not a SAT decision bound. -/
+theorem exact_controller_total_steps_to_fixed_point_input_polynomial_bound
+    (n m : ℕ)
+    (X : Population n (inputPopulationSize n m))
+    (f : M311.Complexity.SAT.CNF n) (hClauseCount : f.length = m) :
+    ∃ t, t ≤ inputRankBound n m ∧
+      M311.CoupledPopulation.exactCoupledStep
+          (M311.CoupledPopulation.exactCoupledOrbit X f t) f =
+        M311.CoupledPopulation.exactCoupledOrbit X f t := by
+  obtain ⟨t, ht, hfixed⟩ :=
+    M311.Complexity.SAT.PotentialBound.exact_controller_reaches_fixed_point_bounded
+      X f
+  refine ⟨t, Nat.le_trans ht ?_, ?_⟩
+  · exact informationLagrangian_input_polynomial_bound n m X f hClauseCount
+  · simpa [M311.CoupledPopulation.exactCoupledOrbit,
+      M311.Complexity.SAT.PotentialBound.orbit] using hfixed
 
 def candidateDomainSize (n m : ℕ) : ℕ :=
   inputPopulationSize n m * n
