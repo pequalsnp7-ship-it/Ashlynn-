@@ -152,6 +152,9 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.CoupledPopulation.candidatePairMoves_length_le
 #print axioms M311.CoupledPopulation.admissiblePairMoves_length_le
 #print axioms M311.CoupledPopulation.pairCoupledStep_decreases
+#print axioms M311.CoupledPopulation.pairCoupledStep_nonincreasing
+#print axioms M311.CoupledPopulation.pairCoupledStep_drop_of_ne
+#print axioms M311.CoupledPopulation.pairCoupledStep_reaches_fixed_point_bounded
 #print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_pair_candidate
 #print axioms M311.Complexity.SAT.PairResonanceRegression.pair_flip_matches_certified_escape
 #print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_admissible
