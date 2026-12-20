@@ -71,16 +71,16 @@ theorem no_decreasing_single :
   fin_cases r
   fin_cases i <;> decide
 
-/-- No distinct two-coordinate transition strictly decreases the same
-Information-Lagrangian. This checks every pair, not just the pair selected
-by the spectral ranking. -/
+/-- No two-coordinate transition strictly decreases the same
+Information-Lagrangian. This checks every ordered pair, including the
+diagonal, so it covers every candidate surviving spectral ranking. -/
 theorem no_decreasing_pair :
-    ∀ q : Fin 1 × (Fin 4 × Fin 4), q.2.1 ≠ q.2.2 →
+    ∀ q : Fin 1 × (Fin 4 × Fin 4),
       ¬ (informationLagrangian
           (flipPairMember stationaryPopulation q.1 q.2.1 q.2.2)
           witnessFormula <
         informationLagrangian stationaryPopulation witnessFormula) := by
-  rintro ⟨r, ⟨i, j⟩⟩ hij
+  rintro ⟨r, ⟨i, j⟩⟩
   fin_cases r
   fin_cases i <;> fin_cases j <;> decide
 
@@ -103,16 +103,13 @@ theorem exact_pair_layer_stationary :
   apply List.eq_nil_iff_forall_not_mem.mpr
   intro q hq
   have hmove := List.mem_filter.mp hq
-  have hdistinct : q.2.1 ≠ q.2.2 := by
-    simp [pairCandidateMoves] at hmove
-    exact hmove.1.2
   have hdecrease :
       informationLagrangian
           (flipPairMember stationaryPopulation q.1 q.2.1 q.2.2)
           witnessFormula <
         informationLagrangian stationaryPopulation witnessFormula :=
     of_decide_eq_true hmove.2
-  exact (no_decreasing_pair q hdistinct) hdecrease
+  exact (no_decreasing_pair q) hdecrease
 
 /-- The integrated exact controller is a fixed point at positive Boolean
 energy even though the input formula is satisfiable. -/
