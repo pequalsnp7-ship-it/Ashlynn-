@@ -17,6 +17,7 @@ import M311_Coordinated_Resonance_Escape
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
+import M311_Input_Polynomial_Complexity_Audit
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -100,7 +101,14 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms Ashlynn.M311.BitcoinCoverage.rotated_worker_is_valid
 #print axioms Ashlynn.M311.BitcoinCoverage.every_lane_has_nonce
 
- 
+-- Input-derived polynomial rank and concrete fixed-point iteration bound.
+#print axioms M311.Complexity.InputPolynomialAudit.informationLagrangian_input_polynomial_bound
+#print axioms M311.Complexity.InputPolynomialAudit.accepted_moves_input_polynomial_bound
+#print axioms M311.Complexity.InputPolynomialAudit.exact_controller_accepted_moves_input_polynomial_bound
+#print axioms M311.Complexity.InputPolynomialAudit.exact_controller_total_steps_to_fixed_point_input_polynomial_bound
+#print axioms M311.Complexity.InputPolynomialAudit.literal_occurrences_le_three_mul_clause_count
+#print axioms M311.Complexity.InputPolynomialAudit.scan_rank_envelope_is_input_polynomial
+
 -- Actual transition audit: finite local descent and the explicit SAT trap.
 #print axioms M311.Complexity.SAT.PotentialBound.exact_controller_reaches_fixed_point_bounded
 #print axioms M311.Complexity.SAT.GlobalReachabilityAudit.witnessFormula_is_sat
