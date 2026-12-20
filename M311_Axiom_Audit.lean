@@ -14,6 +14,7 @@ import M311_Boolean_Plucker_Noninjectivity
 import M311_Bitcoin_Nonce_Coverage
 import M311_Global_Reachability_Obstruction
 import M311_Coordinated_Resonance_Escape
+import M311_Bounded_Pair_Resonance
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
@@ -145,3 +146,12 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.InputCapacity.population_configuration_cardinality
 #print axioms M311.Complexity.InputCapacity.capacity_is_input_derived
 #print axioms M311.Complexity.InputCapacity.transition_preserves_capacity
+
+-- Bounded pair-resonance candidate family and regression roots.
+#print axioms M311.CoupledPopulation.allPairSlots_length
+#print axioms M311.CoupledPopulation.candidatePairMoves_length_le
+#print axioms M311.CoupledPopulation.admissiblePairMoves_length_le
+#print axioms M311.CoupledPopulation.pairCoupledStep_decreases
+#print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_pair_candidate
+#print axioms M311.Complexity.SAT.PairResonanceRegression.pair_flip_matches_certified_escape
+#print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_admissible
