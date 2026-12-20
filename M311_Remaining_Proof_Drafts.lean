@@ -2,9 +2,7 @@ import Mathlib
 
 /-!
 Ashlynn NSIS / M-311: remaining proof architecture draft.
-This module is intentionally a draft. The explicit sorry obligations
-are not accepted as completed proof certificates and must not be included
-in the theorem-root no-sorry audit as if they were closed.
+The remaining sorry markers are explicit open obligations, not completed proofs.
 -/
 
 namespace AshlynnNSIS
@@ -18,7 +16,7 @@ theorem boolean_idempotent (x : F2) : x * x = x := by
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
   rw [boolean_idempotent]
-  exact add_self x
+  norm_num
 end PolynomialBridge
 
 namespace GroebnerContract
@@ -30,13 +28,14 @@ structure GroebnerCertificate (generators : Finset R) where
     Ideal.span (basis : Set R) =
     Ideal.span (generators : Set R)
   unitCriterion :
-    (1 : R) ∈ Ideal.span (basis : Set R) ↔ basis.Nonempty
+    (1 : R) ∈ Ideal.span (basis : Set R) ↔
+      (1 : R) ∈ Ideal.span (generators : Set R)
 
 theorem groebner_preserves_unit
     (G : Finset R) (C : GroebnerCertificate G) :
     (1 : R) ∈ Ideal.span (G : Set R) ↔
       (1 : R) ∈ Ideal.span (C.basis : Set R) := by
-  rw [C.sameIdeal]
+  rw [← C.sameIdeal]
 end GroebnerContract
 
 namespace Buchberger
@@ -57,6 +56,8 @@ theorem pending_pairs_decrease
   obtain ⟨hdec, _⟩ := h
   omega
 
+/-- Conditional queue-depletion contract. The actual Buchberger update must
+still be shown to satisfy the one-pair-decrease hypothesis. -/
 theorem finite_pair_processing
     (initial : State)
     (run : Nat → State)
@@ -68,18 +69,16 @@ theorem finite_pair_processing
 end Buchberger
 
 namespace PopulationProgress
-variable {State : Type}
-
-structure Dynamics where
+structure Dynamics (State : Type) where
   rank : State → Nat
   solved : State → Prop
   next : State → State
 
-def StrictProgress (D : Dynamics) : Prop :=
+def StrictProgress {State : Type} (D : Dynamics State) : Prop :=
   ∀ s, ¬ D.solved s → D.rank (D.next s) < D.rank s
 
 theorem no_infinite_strict_progress
-    (D : Dynamics)
+    {State : Type} (D : Dynamics State)
     (hprogress : StrictProgress D)
     (initial : State)
     (orbit : Nat → State)
@@ -92,6 +91,10 @@ end PopulationProgress
 
 namespace FinalTheorem
 variable {Formula State : Type}
+
+def iterate (next : State → State) : Nat → State → State
+  | 0, s => s
+  | k + 1, s => iterate next k (next s)
 
 structure VerifiedM311 (Formula State : Type) where
   initial : Formula → State
@@ -106,15 +109,15 @@ structure VerifiedM311 (Formula State : Type) where
     ∀ f s w, decode s = some w → accepts f w
   reachability :
     ∀ f, (∃ w, accepts f w) →
-      ∃ k, solved ((Function.iterate next k) (initial f))
+      ∃ k, solved (iterate next k (initial f))
 
 theorem sat_reaches_verified
     (D : VerifiedM311 Formula State)
     (f : Formula)
     (hsat : ∃ w, D.accepts f w) :
     ∃ k w,
-      D.decode ((Function.iterate D.next k) (D.initial f)) =
-        some w ∧ D.accepts f w := by
+      D.decode (iterate D.next k (D.initial f)) = some w ∧
+        D.accepts f w := by
   sorry
 end FinalTheorem
 
