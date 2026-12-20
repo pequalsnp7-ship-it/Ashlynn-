@@ -20,3 +20,4 @@ lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
 lean_lib M311
+lean_lib M311_SEB_Independent
