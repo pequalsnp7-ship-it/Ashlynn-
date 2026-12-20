@@ -160,3 +160,4 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_pair_candidate
 #print axioms M311.Complexity.SAT.PairResonanceRegression.pair_flip_matches_certified_escape
 #print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_admissible
+#print axioms M311.Complexity.InputPolynomialAudit.pair_controller_total_steps_to_pair_stationarity_input_polynomial_bound
