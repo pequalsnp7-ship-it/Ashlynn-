@@ -15,6 +15,7 @@ import M311_Bitcoin_Nonce_Coverage
 import M311_Global_Reachability_Obstruction
 import M311_Coordinated_Resonance_Escape
 import M311_Bounded_Pair_Resonance
+import M311_Bounded_Triple_Resonance
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
@@ -161,3 +162,16 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.PairResonanceRegression.pair_flip_matches_certified_escape
 #print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_admissible
 #print axioms M311.Complexity.InputPolynomialAudit.pair_controller_total_steps_to_pair_stationarity_input_polynomial_bound
+
+
+-- Bounded triple-resonance candidate family and pair-stationary regression.
+#print axioms M311.CoupledPopulation.allTripleSlots_length
+#print axioms M311.CoupledPopulation.candidateTripleMoves_length_le
+#print axioms M311.CoupledPopulation.admissibleTripleMoves_length_le
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.no_pair_descent_at_regression_state
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.pair_stationary_positive_energy
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_reaches_satisfying_assignment
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_zero_energy
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_strictly_lowers_lagrangian
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_candidate
+#print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_admissible
