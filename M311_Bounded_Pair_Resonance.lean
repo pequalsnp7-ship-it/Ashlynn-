@@ -1,4 +1,5 @@
 import M311_Coordinated_Resonance_Escape
+import M311_Potential_Bounded_Progress
 
 /-!
 # Bounded pair-resonance candidate family
@@ -118,6 +119,46 @@ theorem pairCoupledStep_nonincreasing (X : Population n K)
       have hne : admissiblePairMoves X f ≠ [] := by simp [hm]
       have hlt := pairCoupledStep_decreases X f hne
       exact Nat.le_of_lt (by simpa [pairCoupledStep, hm] using hlt)
+
+
+
+/-- Orbit of the deterministic bounded pair-resonance controller. -/
+def pairCoupledOrbit (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) : ℕ → Population n K
+  | 0 => X
+  | t + 1 => pairCoupledStep (pairCoupledOrbit X f t) f
+
+/-- If a pair transition changes the state, it must have selected an
+admissible pair, and therefore strictly lowers the natural-valued
+Information-Lagrangian. -/
+theorem pairCoupledStep_drop_of_ne
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n)
+    (hne : pairCoupledStep X f ≠ X) :
+    informationLagrangian (pairCoupledStep X f) f <
+      informationLagrangian X f := by
+  by_cases hnil : admissiblePairMoves X f = []
+  · apply False.elim
+    apply hne
+    simp [pairCoupledStep, hnil]
+  · exact pairCoupledStep_decreases X f (by simpa using hnil)
+
+/-- The pair controller reaches a fixed point within at most its initial
+integer Information-Lagrangian value. This bounds total controller
+transitions, including the final stationary check; it does not assert that
+the fixed point has zero Boolean energy. -/
+theorem pairCoupledStep_reaches_fixed_point_bounded
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
+    ∃ t, t ≤ informationLagrangian X f ∧
+      pairCoupledStep (pairCoupledOrbit X f t) f =
+        pairCoupledOrbit X f t := by
+  simpa [pairCoupledOrbit] using
+    (M311.Complexity.SAT.PotentialBound.reaches_fixed_point_bounded
+      (step := fun Y => pairCoupledStep Y f)
+      (potential := fun Y => informationLagrangian Y f)
+      X
+      (by
+        intro Y hne
+        exact pairCoupledStep_drop_of_ne Y f hne))
 
 end CoupledPopulation
 
