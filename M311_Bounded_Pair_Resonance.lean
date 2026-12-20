@@ -102,6 +102,23 @@ theorem admissiblePairMoves_length_le (X : Population n K)
   exact Nat.le_trans (List.length_filter_le _ _)
     candidatePairMoves_length_le
 
+
+
+/-- The pair controller is non-increasing in the exact integer
+Information-Lagrangian. If no pair is admissible, it holds the state and
+the potential is unchanged; otherwise the selected pair strictly lowers it. -/
+theorem pairCoupledStep_nonincreasing (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) :
+    informationLagrangian (pairCoupledStep X f) f ≤
+      informationLagrangian X f := by
+  cases hm : admissiblePairMoves X f with
+  | nil =>
+      simp [pairCoupledStep, hm]
+  | cons q qs =>
+      have hne : admissiblePairMoves X f ≠ [] := by simp [hm]
+      have hlt := pairCoupledStep_decreases X f hne
+      exact Nat.le_of_lt (by simpa [pairCoupledStep, hm] using hlt)
+
 end CoupledPopulation
 
 namespace Complexity.SAT.PairResonanceRegression
