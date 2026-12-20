@@ -8,7 +8,7 @@ stationary not only under every one-coordinate flip, but under every
 two-coordinate flip in the integrated exact controller.
 
 This is a counterexample to the proposed universal fixed-point escape
-claim for the present one-/two-coordinate transition rule. It does not
+claim for the present one- or two-coordinate transition rule. It does not
 rule out a stronger transition rule with a separately proved invariant.
 -/
 
@@ -124,7 +124,7 @@ theorem integrated_controller_positive_energy_fixed_point :
       exact_pair_layer_stationary, exactCoordinatedPairStep]
 
 /-- Hence no universal theorem asserting that the current integrated
-one-/two-coordinate controller escapes every positive-energy SAT fixed
+one- or two-coordinate controller escapes every positive-energy SAT fixed
 point can be proved: this instance is a counterexample. -/
 theorem not_universally_escaping :
     ¬ (∀ (f : CNF 4) (X : Population 4 1),
