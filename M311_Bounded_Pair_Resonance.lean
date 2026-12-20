@@ -124,12 +124,14 @@ theorem certified_escape_is_pair_candidate :
 /-- The generic pair-flip operation reproduces the already certified
 coordinated escape state on the regression instance. -/
 theorem pair_flip_matches_certified_escape :
-    flipPairMember stationaryPopulation
+    M311.CoupledPopulation.flipPairMember stationaryPopulation
         (⟨0, by decide⟩ : Fin 1)
         (⟨0, by decide⟩ : Fin 3)
-        (⟨2, by decide⟩ : Fin 3) = escapeState := by
+        (⟨2, by decide⟩ : Fin 3) =
+      M311.Complexity.SAT.CoordinatedResonance.escapeState := by
   funext s k
-  simp [flipPairMember, escapeState,
+  simp [M311.CoupledPopulation.flipPairMember,
+    M311.Complexity.SAT.CoordinatedResonance.escapeState,
     GlobalReachabilityAudit.flipPairMember,
     stationaryPopulation, stationaryAssignment]
 
