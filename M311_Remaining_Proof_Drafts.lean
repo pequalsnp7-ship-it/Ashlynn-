@@ -1,0 +1,121 @@
+import Mathlib
+
+/-!
+Ashlynn NSIS / M-311: remaining proof architecture draft.
+This module is intentionally a draft. The explicit sorry obligations
+are not accepted as completed proof certificates and must not be included
+in the theorem-root no-sorry audit as if they were closed.
+-/
+
+namespace AshlynnNSIS
+
+namespace PolynomialBridge
+abbrev F2 := ZMod 2
+abbrev BoolAssignment (n : Nat) := Fin n → F2
+
+theorem boolean_idempotent (x : F2) : x * x = x := by
+  fin_cases x <;> norm_num
+
+theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
+  rw [boolean_idempotent]
+  exact add_self x
+end PolynomialBridge
+
+namespace GroebnerContract
+variable {R : Type} [CommRing R]
+
+structure GroebnerCertificate (generators : Finset R) where
+  basis : Finset R
+  sameIdeal :
+    Ideal.span (basis : Set R) =
+    Ideal.span (generators : Set R)
+  unitCriterion :
+    (1 : R) ∈ Ideal.span (basis : Set R) ↔ basis.Nonempty
+
+theorem groebner_preserves_unit
+    (G : Finset R) (C : GroebnerCertificate G) :
+    (1 : R) ∈ Ideal.span (G : Set R) ↔
+      (1 : R) ∈ Ideal.span (C.basis : Set R) := by
+  rw [C.sameIdeal]
+end GroebnerContract
+
+namespace Buchberger
+structure State where
+  basisSize : Nat
+  pendingPairs : Nat
+  processedPairs : Nat
+
+def Step (s t : State) : Prop :=
+  t.pendingPairs + 1 = s.pendingPairs ∧
+  t.processedPairs = s.processedPairs + 1
+
+def Complete (s : State) : Prop := s.pendingPairs = 0
+
+theorem pending_pairs_decrease
+    (s t : State) (h : Step s t) :
+    t.pendingPairs < s.pendingPairs := by
+  obtain ⟨hdec, _⟩ := h
+  omega
+
+theorem finite_pair_processing
+    (initial : State)
+    (run : Nat → State)
+    (hstart : run 0 = initial)
+    (hstep : ∀ k, (run k).pendingPairs > 0 →
+      Step (run k) (run (k+1))) :
+    ∃ k ≤ initial.pendingPairs, Complete (run k) := by
+  sorry
+end Buchberger
+
+namespace PopulationProgress
+variable {State : Type}
+
+structure Dynamics where
+  rank : State → Nat
+  solved : State → Prop
+  next : State → State
+
+def StrictProgress (D : Dynamics) : Prop :=
+  ∀ s, ¬ D.solved s → D.rank (D.next s) < D.rank s
+
+theorem no_infinite_strict_progress
+    (D : Dynamics)
+    (hprogress : StrictProgress D)
+    (initial : State)
+    (orbit : Nat → State)
+    (hstart : orbit 0 = initial)
+    (hstep : ∀ k, ¬ D.solved (orbit k) →
+      orbit (k+1) = D.next (orbit k)) :
+    ∃ k ≤ D.rank initial, D.solved (orbit k) := by
+  sorry
+end PopulationProgress
+
+namespace FinalTheorem
+variable {Formula State : Type}
+
+structure VerifiedM311 (Formula State : Type) where
+  initial : Formula → State
+  next : State → State
+  solved : State → Prop
+  rank : State → Nat
+  decode : State → Option (List Bool)
+  accepts : Formula → List Bool → Prop
+  progress :
+    ∀ f s, ¬ solved s → rank (next s) < rank s
+  soundness :
+    ∀ f s w, decode s = some w → accepts f w
+  reachability :
+    ∀ f, (∃ w, accepts f w) →
+      ∃ k, solved ((Function.iterate next k) (initial f))
+
+theorem sat_reaches_verified
+    (D : VerifiedM311 Formula State)
+    (f : Formula)
+    (hsat : ∃ w, D.accepts f w) :
+    ∃ k w,
+      D.decode ((Function.iterate D.next k) (D.initial f)) =
+        some w ∧ D.accepts f w := by
+  sorry
+end FinalTheorem
+
+end AshlynnNSIS
