@@ -45,12 +45,12 @@ theorem serializeHeader_length (h : HeaderFields) :
 
 /-- A certificate records a computed digest as a 256-bit unsigned integer. -/
 structure TargetCertificate where
-  digestAsInteger : Nat
+  digest : BitVec 256
   target : Nat
 
 /-- The exact inclusive proof-of-work comparison. -/
 def targetAccepted (c : TargetCertificate) : Prop :=
-  c.digestAsInteger ≤ c.target
+  c.digest.toNat ≤ c.target
 
 theorem targetAccepted_iff (c : TargetCertificate) :
     targetAccepted c ↔ c.digestAsInteger ≤ c.target := Iff.rfl
@@ -73,7 +73,7 @@ structure VerifiedHeaderHit where
   accepted : targetAccepted certificate
 
 theorem verified_hit_meets_target (hit : VerifiedHeaderHit) :
-    hit.certificate.digestAsInteger ≤ hit.certificate.target :=
+    hit.certificate.digest.toNat ≤ hit.certificate.target :=
   hit.accepted
 
 end BlockCertificate
