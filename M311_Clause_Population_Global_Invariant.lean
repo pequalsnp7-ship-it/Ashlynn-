@@ -53,7 +53,6 @@ or per-clause-local surrogate. -/
 theorem clause_population_invariant_holds (S : ClausePopulationState n K) :
     ClausePopulationInvariant S := by
   intro r
-  intro r
   rfl
 
 /-- The actual implemented exact-spectrum M-311 transition, lifted to the
