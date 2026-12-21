@@ -53,13 +53,13 @@ def targetAccepted (c : TargetCertificate) : Prop :=
   c.digest.toNat ≤ c.target
 
 theorem targetAccepted_iff (c : TargetCertificate) :
-    targetAccepted c ↔ c.digestAsInteger ≤ c.target := Iff.rfl
+    targetAccepted c ↔ c.digest.toNat ≤ c.target := Iff.rfl
 
 theorem targetAccepted_sound (c : TargetCertificate)
-    (h : targetAccepted c) : c.digestAsInteger ≤ c.target := h
+    (h : targetAccepted c) : c.digest.toNat ≤ c.target := h
 
 theorem targetAccepted_complete (c : TargetCertificate)
-    (h : c.digestAsInteger ≤ c.target) : targetAccepted c := h
+    (h : c.digest.toNat ≤ c.target) : targetAccepted c := h
 
 /--
 The current formal boundary: an engine-produced certificate is only a
