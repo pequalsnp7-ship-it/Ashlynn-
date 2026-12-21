@@ -182,3 +182,101 @@ def allocate(distributable, shares):
         remaining -= part
     result[names[-1]] = remaining
     return result
+
+
+@dataclass(frozen=True)
+class RoyaltyTerms:
+    """Contractual royalty terms; this calculates an estimate, not legal entitlement."""
+    rate: Decimal
+    basis: str = "net_sales"
+    minimum_per_period: Decimal = ZERO
+    cap: Decimal | None = None
+    currency: str = "USD"
+
+    def __post_init__(self):
+        rate = Decimal(str(self.rate))
+        if not rate.is_finite() or not (Decimal("0") <= rate <= Decimal("1")):
+            raise ValueError("royalty rate must be between 0 and 1")
+        if self.basis not in {"gross_sales", "net_sales", "net_receipts"}:
+            raise ValueError("unsupported royalty basis")
+        object.__setattr__(self, "rate", rate)
+        object.__setattr__(self, "minimum_per_period", money(self.minimum_per_period))
+        if self.cap is not None:
+            object.__setattr__(self, "cap", money(self.cap))
+        if len(self.currency) != 3 or not self.currency.isalpha():
+            raise ValueError("currency must be a three-letter code")
+
+    def calculate(self, royalty_base, previously_paid=ZERO):
+        base = money(royalty_base)
+        paid = money(previously_paid)
+        raw = (base * self.rate).quantize(CENT, rounding=ROUND_HALF_UP)
+        due = max(raw, self.minimum_per_period)
+        if self.cap is not None:
+            due = min(due, max(ZERO, self.cap - paid))
+        return due
+
+
+@dataclass(frozen=True)
+class Milestone:
+    milestone_id: str
+    description: str
+    amount: Decimal
+    due_date: str = ""
+    completed: bool = False
+    completion_evidence_ref: str = ""
+
+    def __post_init__(self):
+        if not self.milestone_id.strip() or not self.description.strip():
+            raise ValueError("milestone ID and description are required")
+        object.__setattr__(self, "amount", money(self.amount))
+        if self.completed and not self.completion_evidence_ref.strip():
+            raise ValueError("completed milestone requires evidence reference")
+
+
+@dataclass
+class ContractRecord:
+    contract_id: str
+    counterparty: str
+    contract_type: str
+    currency: str = "USD"
+    upfront_amount: Decimal = ZERO
+    milestones: list[Milestone] = field(default_factory=list)
+    royalty_terms: RoyaltyTerms | None = None
+    signed: bool = False
+    executed_document_ref: str = ""
+
+    def __post_init__(self):
+        if not self.contract_id.strip() or not self.counterparty.strip():
+            raise ValueError("contract ID and counterparty are required")
+        if self.contract_type not in {"license", "development", "supply", "services", "government", "other"}:
+            raise ValueError("unsupported contract type")
+        self.upfront_amount = money(self.upfront_amount)
+        if self.signed and not self.executed_document_ref.strip():
+            raise ValueError("signed contract requires executed document reference")
+
+    @property
+    def milestone_value(self):
+        return sum((m.amount for m in self.milestones), ZERO)
+
+    @property
+    def completed_milestone_value(self):
+        return sum((m.amount for m in self.milestones if m.completed), ZERO)
+
+    @property
+    def scheduled_contract_value(self):
+        return self.upfront_amount + self.milestone_value
+
+
+def group_revenue_report(record: CommercialRecord, shares):
+    """Return a guarded allocation report; no member payout is authorized by this function."""
+    summary = record.revenue_summary()
+    if not summary["distribution_allowed"]:
+        return {"distribution_allowed": False, "blockers": summary["distribution_blockers"],
+                "cash_collected": summary["cash_collected"], "allocations": {}}
+    allocations = allocate(record.distributable, shares)
+    return {"distribution_allowed": True, "blockers": [],
+            "cash_collected": summary["cash_collected"],
+            "expenses": summary["expenses"], "reserve": summary["reserve"],
+            "distributable": summary["distributable"],
+            "allocations": {k: str(v) for k, v in allocations.items()},
+            "notice": "Illustrative allocation only; obtain authorized legal/accounting approval before payment."}
