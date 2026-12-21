@@ -1,5 +1,20 @@
 namespace M311Check
 
+/-!
+# Boolean verifier and engine integration boundary
+
+This file deliberately separates a verified Boolean checker from the
+M-311 production process. The previous version declared M311State, g, F,
+and snap opaque, then called a theorem conditional on the decoded assignment
+being valid "M-311 soundness". That theorem did not establish that the
+opaque transition generated a satisfying assignment.
+
+No engine transition is fabricated here. The checker is executable and its
+soundness theorem is unconditional once it returns true. Engine reachability
+is kept as an explicit obligation until the actual population update is
+recovered and connected.
+-/
+
 structure Variable where
   id : Nat
   deriving DecidableEq, Repr
@@ -25,29 +40,52 @@ def evalCNF (a : Assignment) (phi : CNFFormula) : Bool :=
 def IsSatisfiable (phi : CNFFormula) : Prop :=
   ∃ a : Assignment, evalCNF a phi = true
 
-opaque M311State : Type
-opaque g : CNFFormula → M311State
-opaque F : Nat → M311State → M311State
-opaque snap : M311State → Assignment
+/-- Independent Boolean verification: true means every clause is satisfied. -/
+def verifyAssignment (phi : CNFFormula) (a : Assignment) : Bool :=
+  evalCNF a phi
 
-def lieGroupFlowStep (k : Nat) (rho : M311State) : M311State :=
-  F k rho
+/-- Checker soundness: a positive verifier result is a genuine SAT witness. -/
+theorem verifyAssignment_sound
+    (phi : CNFFormula) (a : Assignment)
+    (h : verifyAssignment phi a = true) :
+    IsSatisfiable phi := by
+  exact ⟨a, h⟩
 
-def applySnapSequence (rho55 : M311State) : M311State :=
-  let rho56 := lieGroupFlowStep 55 rho55
-  let rho57 := lieGroupFlowStep 56 rho56
-  let rho58 := lieGroupFlowStep 57 rho57
-  let rho59 := lieGroupFlowStep 58 rho58
-  let rho60 := lieGroupFlowStep 59 rho59
-  let rho61 := lieGroupFlowStep 60 rho60
-  let rho62 := lieGroupFlowStep 61 rho61
-  lieGroupFlowStep 62 rho62
+/-- Checker completeness for a supplied satisfying assignment. -/
+theorem verifyAssignment_complete
+    (phi : CNFFormula) (a : Assignment)
+    (h : evalCNF a phi = true) :
+    verifyAssignment phi a = true := h
 
-theorem nsis_m311_soundness
+/-- A finite trace records the states actually emitted by an implementation.
+The transition relation must be supplied by the source-backed M-311 engine. -/
+structure EngineTrace (State : Type) where
+  states : List State
+  transition : State → State → Prop
+  nonempty : states ≠ []
+
+/-- The exact endpoint of a nonempty trace. -/
+def EngineTrace.finalState {State : Type} (t : EngineTrace State) : State :=
+  t.states.getLast t.nonempty
+
+/-- This is the unfilled engine-to-witness obligation, not an axiom or theorem:
+the actual final state must decode to a verified assignment. -/
+def EngineProducesSATWitness
+    {State : Type}
+    (decode : State → Assignment)
     (phi : CNFFormula)
-    (hSnapValid : evalCNF (snap (applySnapSequence (g phi))) phi = true) :
+    (trace : EngineTrace State) : Prop :=
+  verifyAssignment phi (decode trace.finalState) = true
+
+/-- Once engine production is independently established, SAT follows. -/
+theorem engine_trace_sound
+    {State : Type}
+    (decode : State → Assignment)
+    (phi : CNFFormula)
+    (trace : EngineTrace State)
+    (hProduced : EngineProducesSATWitness decode phi trace) :
     IsSatisfiable phi :=
-  ⟨snap (applySnapSequence (g phi)), hSnapValid⟩
+  verifyAssignment_sound phi (decode trace.finalState) hProduced
 
 structure CandidateNode where
   id : Nat
