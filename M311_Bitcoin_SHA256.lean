@@ -6,7 +6,8 @@ import M311_Bitcoin_Block_Certificate
 Words are natural numbers reduced modulo 2^32, giving exact arithmetic
 without machine-overflow assumptions. This module defines the FIPS word
 operations, constants, big-endian block decoding, and 64-word schedule.
-It does not yet claim compression, padding, SHA-256d, or a PoW result.
+The module also defines compression, padding, SHA-256d, and the genesis
+known-answer statements; kernel verification is still pending.
 -/
 
 namespace M311
@@ -231,7 +232,7 @@ theorem genesis_sha256d_known_answer :
   decide
 
 /-- Bitcoin's little-endian PoW integer for the genesis header is below its
-mainnet difficulty-one target, once compared below. -/
+mainnet difficulty-one target. -/
 theorem genesis_pow_integer_known_answer :
     sha256dInteger genesisHeader =
       10628944869218562084050143519444549580389464591454674019345556079 := by
