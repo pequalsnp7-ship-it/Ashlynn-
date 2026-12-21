@@ -97,6 +97,99 @@ theorem schedule_entry_is_word32 (block : List UInt8) (i : Nat)
   -- The full array invariant is proved alongside compression in the next stage.
   sorry
 
+
+/-- The standard SHA-256 initial chaining value. -/
+def initialHashState : Array Nat := #[
+  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+  0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+]
+
+/-- One SHA-256 compression round, with state ordered a,b,c,d,e,f,g,h. -/
+def compressionRound (state : Array Nat) (scheduleWord roundConstant : Nat) :
+    Array Nat := Id.run do
+  let a := state[0]!
+  let b := state[1]!
+  let c := state[2]!
+  let d := state[3]!
+  let e := state[4]!
+  let f := state[5]!
+  let g := state[6]!
+  let h := state[7]!
+  let t1 := word32
+    (h + bigSigma1 e + choose e f g + roundConstant + scheduleWord)
+  let t2 := word32 (bigSigma0 a + majority a b c)
+  return #[
+    word32 (t1 + t2), a, b, c,
+    word32 (d + t1), e, f, g
+  ]
+
+/-- Apply all 64 SHA-256 rounds and feed the result into the chaining state. -/
+def compressBlock (chainingState : Array Nat) (block : List UInt8) :
+    Array Nat :=
+  let schedule := expandSchedule block
+  let rounds := (List.range 64).foldl
+    (fun state i => compressionRound state schedule[i]! roundConstants[i]!)
+    chainingState
+  #[
+    word32 (chainingState[0]! + rounds[0]!),
+    word32 (chainingState[1]! + rounds[1]!),
+    word32 (chainingState[2]! + rounds[2]!),
+    word32 (chainingState[3]! + rounds[3]!),
+    word32 (chainingState[4]! + rounds[4]!),
+    word32 (chainingState[5]! + rounds[5]!),
+    word32 (chainingState[6]! + rounds[6]!),
+    word32 (chainingState[7]! + rounds[7]!)
+  ]
+
+/-- Encode one 32-bit word as four SHA-256 big-endian bytes. -/
+def wordToBytesBE (w : Nat) : List UInt8 :=
+  (List.range 4).map fun i =>
+    UInt8.ofNat ((word32 w / 2 ^ (8 * (3 - i))) % 256)
+
+/-- Encode the message bit length as an unsigned 64-bit big-endian field. -/
+def lengthBytesBE (bitLength : Nat) : List UInt8 :=
+  (List.range 8).map fun i =>
+    UInt8.ofNat ((bitLength / 2 ^ (8 * (7 - i))) % 256)
+
+/-- Standard SHA-256 Merkle-Damgård padding, including the 64-bit bit length. -/
+def padMessage (message : List UInt8) : List UInt8 :=
+  let zeroCount := (56 - ((message.length + 1) % 64) + 64) % 64
+  message ++ [UInt8.ofNat 128] ++
+    List.replicate zeroCount (UInt8.ofNat 0) ++
+    lengthBytesBE (message.length * 8)
+
+/-- Process all 64-byte blocks of an already padded message. -/
+def processPaddedMessage (padded : List UInt8) : Array Nat :=
+  let blockCount := padded.length / 64
+  (List.range blockCount).foldl
+    (fun state i =>
+      compressBlock state ((padded.drop (i * 64)).take 64))
+    initialHashState
+
+/-- SHA-256 digest bytes, serialized in the standard big-endian word order. -/
+def sha256Digest (message : List UInt8) : List UInt8 :=
+  (processPaddedMessage (padMessage message)).toList.flatMap wordToBytesBE
+
+/-- Bitcoin's double-SHA-256 digest: SHA256(SHA256(message)). -/
+def sha256dDigest (message : List UInt8) : List UInt8 :=
+  sha256Digest (sha256Digest message)
+
+/-- Interpret raw SHA-256 digest bytes using Bitcoin's little-endian PoW integer. -/
+def sha256dInteger (message : List UInt8) : Nat :=
+  M311.Bitcoin.BlockCertificate.littleEndianBytesToNat
+    (sha256dDigest message)
+
+/-- The standard SHA-256 empty-message padding is exactly one block. -/
+theorem empty_message_padding_length :
+    (padMessage []).length = 64 := by
+  norm_num [padMessage, lengthBytesBE]
+
+/-- The standard SHA-256 padding always has a whole number of 64-byte blocks. -/
+theorem padded_message_block_aligned (message : List UInt8) :
+    (padMessage message).length % 64 = 0 := by
+  simp [padMessage, lengthBytesBE, List.length_append, List.length_replicate]
+  omega
+
 end SHA256
 end Bitcoin
 end M311
