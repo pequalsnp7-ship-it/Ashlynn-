@@ -1,0 +1,18 @@
+name: M-311 C++ Grassmannian-IHO regression
+on:
+  push:
+    branches:
+      - m311-autonomous-regression-repair-20261221
+    paths:
+      - 'cpp/grassmannian_iho/**'
+      - '.github/workflows/cpp-grassmannian-iho.yml'
+  workflow_dispatch:
+jobs:
+  exact-cpp-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile exact-integer regression
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic cpp/grassmannian_iho/grassmannian_iho_test.cpp -o /tmp/m311-grassmannian-iho-test
+      - name: Run regression
+        run: /tmp/m311-grassmannian-iho-test
