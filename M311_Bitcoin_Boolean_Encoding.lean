@@ -4,7 +4,7 @@ import M311_Bitcoin_SHA256
 # M-311 Bitcoin Boolean encoding — curve layer deferred
 
 This module fixes the Boolean problem boundary for an 80-byte Bitcoin
-header. It does NOT implement SHA-256d, claim a winning nonce, or claim that
+header and uses the concrete SHA-256d implementation. It does NOT claim a winning nonce, or claim that
 the current M-311 population dynamics reach a satisfying assignment.
 
 The PGA/Grassmannian/Plücker curve layer is deliberately deferred. The
@@ -88,8 +88,8 @@ theorem pow_witness_iff_encoded
 /-!
 ## Explicit unclosed obligations
 
-1. Implement SHA-256 compression and double hashing in Lean, with known-answer
-   tests and exact byte/endianness correspondence.
+1. Kernel-check the SHA-256 compression, padding, SHA-256d and genesis
+   known-answer statements in the imported SHA-256 module.
 2. Decode compact nBits into the exact target and bind the target to a fresh
    Bitcoin template.
 3. Recover and formalize the actual M-311 population transition.
