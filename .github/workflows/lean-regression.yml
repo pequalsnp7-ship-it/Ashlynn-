@@ -1,0 +1,24 @@
+name: M-311 exact regression
+on:
+  push:
+    branches:
+      - m311-autonomous-regression-repair-20261221
+    paths:
+      - 'M311_Four_Variable_Global_Regression.lean'
+      - 'M311_Coupled_Population_Dynamics.lean'
+      - 'M311_SAT_Witness_Verifier.lean'
+      - 'M311_Population_Spectral_SEB.lean'
+      - 'lakefile.lean'
+      - 'lean-toolchain'
+      - '.github/workflows/lean-regression.yml'
+  workflow_dispatch:
+jobs:
+  four-variable-kernel-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+      - name: Compile exact four-variable regression
+        run: lake build M311_Four_Variable_Global_Regression
