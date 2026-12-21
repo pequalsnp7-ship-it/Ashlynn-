@@ -86,6 +86,41 @@ theorem pow_witness_iff_encoded
     exact ⟨decodeNonce state, h⟩
 
 /-!
+
+/-- The locally implemented SHA-256d consensus predicate, with Bitcoin's
+little-endian digest integer. No caller-supplied hash oracle is accepted. -/
+def consensusPowPredicate
+    (header : HeaderFamily) (target : Nat) (nonce : NonceBits) : Bool :=
+  decide (sha256dInteger (serializeHeader (header nonce)) ≤ target)
+
+/-- Boolean encoding preserves the concrete SHA-256d predicate. -/
+theorem encoded_consensus_pow_iff
+    (header : HeaderFamily) (target : Nat) (nonce : NonceBits) :
+    consensusPowPredicate header target
+      (decodeNonce (encodeNonce nonce)) =
+    consensusPowPredicate header target nonce := by
+  rw [decode_encode_nonce]
+
+/-- A nonce witness for the concrete locally implemented SHA-256d predicate. -/
+def IsConsensusPowWitness
+    (header : HeaderFamily) (target : Nat) : Prop :=
+  ∃ nonce : NonceBits,
+    consensusPowPredicate header target nonce = true
+
+/-- Exact equivalence between nonce witnesses and their 311-coordinate
+Boolean encodings under the concrete SHA-256d predicate. -/
+theorem consensus_pow_witness_iff_encoded
+    (header : HeaderFamily) (target : Nat) :
+    IsConsensusPowWitness header target ↔
+      ∃ state : Fin 311 → Bool,
+        consensusPowPredicate header target (decodeNonce state) = true := by
+  constructor
+  · rintro ⟨nonce, h⟩
+    exact ⟨encodeNonce nonce, by simpa [decode_encode_nonce] using h⟩
+  · rintro ⟨state, h⟩
+    exact ⟨decodeNonce state, h⟩
+
+/-!
 ## Explicit unclosed obligations
 
 1. Kernel-check the SHA-256 compression, padding, SHA-256d and genesis
