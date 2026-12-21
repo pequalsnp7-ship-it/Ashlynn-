@@ -118,3 +118,17 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
 - **Scope boundary:** compression rounds, standard SHA-256 padding, final digest serialization, SHA-256d, genesis known-answer proof, and the M-311 transition connection are not implemented by this foundation yet.
 - Status: **source authored and wired into aggregate; Lean kernel status pending**. No claim of a complete SHA-256 implementation is made.
 - The temporary unfinished theorem placeholder was removed before proceeding; the new source contains no `sorry` declaration.
+
+
+### SHA-256 / SHA-256d implementation and Bitcoin predicate integration — authored
+
+- New module: `M311_Bitcoin_SHA256.lean` (registered in `lakefile.lean`, imported by aggregate `M311.lean`).
+- Source commits: `58103df` (initial word/schedule draft), `b6418d7` (cleanup), `02a074f` (Lake registration), `ba76d17` (aggregate import), `2a77c5c` (compression/padding/digest implementation), `5565bc3` and `87cee63` (genesis vector and corrected little-endian integer), `5f73ee3` and `95b40c6` (remove unfinished schedule theorem; module contains no `sorry`/ `admit` declarations).
+- Definitions now include: modulo-2^32 words; XOR/AND/complement; rotate and shift; choice, majority and sigma functions; all 64 FIPS round constants; big-endian word decoding; 64-word message schedule; 64 compression rounds and feed-forward; SHA-256 padding and length encoding; block processing; digest serialization; SHA-256d; Bitcoin little-endian digest integer.
+- Added the exact 80-byte Bitcoin genesis header, expected raw SHA-256d bytes, and kernel-computation theorem statements for the genesis digest, little-endian integer, and difficulty-one target comparison.
+- Independent Python reference check of the supplied genesis header: 80 bytes; raw SHA256d digest begins `6fe28c0a...` and equals the recorded 32-byte vector; little-endian integer is `10628944869218562084050143519444549580389464591454674019345556079`, below mainnet difficulty-one target `26959535291011309493156476344723991336010898738574164086137773096960`. This is a reference cross-check, not a Lean kernel result.
+- Boolean integration: `M311_Bitcoin_Boolean_Encoding.lean` now imports the concrete SHA-256 and compact-target modules, defines the SHA256d-based proof-of-work predicate, decodes nBits from the four header bytes in Bitcoin little-endian order, validates mainnet compact target against `mainnetPowLimit`, and proves encode/decode witness-equivalence statements for the concrete predicate.
+- Latest integration commits: `afc797b` (concrete SHA256d nonce predicate) and `04af4d4` (compact nBits / mainnet target binding).
+- Current source scan: neither `M311_Bitcoin_SHA256.lean` nor `M311_Bitcoin_Boolean_Encoding.lean` contains a `sorry` or `admit` command.
+- **Status: authored, not yet Lean-kernel verified.** The `decide` genesis known-answer proofs are claims in source until the Lean kernel checks them. The Python vector check does not replace that check.
+- Remaining Bitcoin work: compile and kernel-check these modules; prove block-schedule/state invariants; connect the actual M-311 population transition (not a caller-supplied relation) to header evolution; prove reachability/termination and a resource bound without assuming a target hit.
