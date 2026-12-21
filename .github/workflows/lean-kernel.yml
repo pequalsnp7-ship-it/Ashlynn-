@@ -25,6 +25,8 @@ jobs:
           auto-config: true
       - name: Build all registered Lean libraries
         run: lake build
+      - name: Build aggregate M-311 library and dependencies
+        run: lake build M311
       - name: Check aggregate M-311 imports
         run: lake env lean M311.lean
       - name: Check Bitcoin block certificate directly
