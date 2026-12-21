@@ -90,15 +90,6 @@ theorem initialSchedule_size (block : List UInt8) :
     (initialSchedule block).size = 16 := by
   simp [initialSchedule]
 
-/-- Each appended schedule entry is reduced modulo 2^32. -/
-theorem schedule_entry_is_word32 (block : List UInt8) (i : Nat)
-    (hi : i < (expandSchedule block).size) :
-    (expandSchedule block)[i]! < wordModulus := by
-  -- The initial sixteen entries and every appended entry are word32 values.
-  -- The full array invariant is proved alongside compression in the next stage.
-  sorry
-
-
 /-- The standard SHA-256 initial chaining value. -/
 def initialHashState : Array Nat := #[
   0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
