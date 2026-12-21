@@ -130,3 +130,22 @@ class LeanWorkerPool:
             if t is not threading.current_thread():t.join()
         with self.lock:self.running=False;self.finished=time.time()
 pool=LeanWorkerPool()
+
+
+if __name__ == "__main__":
+    import argparse, json, sys
+    parser = argparse.ArgumentParser(description="Run the registered Lean proof targets.")
+    parser.add_argument("--workers", type=int, default=100, help="verification lanes (1-100)")
+    args = parser.parse_args()
+    pool.start(args.workers)
+    pool.wait_for_workers()
+    result = pool.snapshot()
+    print(json.dumps(result, indent=2, sort_keys=True))
+    failed = [name for name, item in result["results"].items()
+              if item["status"] != "KERNEL_CHECKED"]
+    print(f"\nLANES_REQUESTED={result['worker_count']}")
+    print(f"TARGETS_CHECKED={sum(x['status'] == 'KERNEL_CHECKED' for x in result['results'].values())}")
+    print(f"TARGETS_NOT_CHECKED={len(failed)}")
+    if failed:
+        print("NOT_CHECKED=" + ",".join(failed))
+        sys.exit(1)
