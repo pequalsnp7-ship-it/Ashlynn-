@@ -61,3 +61,5 @@ lean_lib M311_Input_Polynomial_Complexity_Audit
 
 -- Explicit draft target; not part of audited theorem roots.
 lean_lib M311_Remaining_Proof_Drafts
+
+lean_lib M311_Four_Variable_Global_Regression
