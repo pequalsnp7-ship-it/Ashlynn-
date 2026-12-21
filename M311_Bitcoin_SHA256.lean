@@ -231,12 +231,19 @@ theorem genesis_sha256d_known_answer :
   decide
 
 /-- Bitcoin's little-endian PoW integer for the genesis header is below its
-mainnet difficulty-one target. -/
+mainnet difficulty-one target, once compared below. -/
 theorem genesis_pow_integer_known_answer :
     sha256dInteger genesisHeader =
-      26959535291011309493156476344723991336010898738574164086137773096960 := by
+      10628944869218562084050143519444549580389464591454674019345556079 := by
   decide
 
+
+/-- The genesis SHA256d integer satisfies the exact difficulty-one target. -/
+theorem genesis_meets_difficulty_one_target :
+    sha256dInteger genesisHeader ≤
+      26959535291011309493156476344723991336010898738574164086137773096960 := by
+  rw [genesis_pow_integer_known_answer]
+  norm_num
 end SHA256
 end Bitcoin
 end M311
