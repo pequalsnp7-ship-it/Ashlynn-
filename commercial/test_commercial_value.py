@@ -91,5 +91,62 @@ class CommercialValueTests(unittest.TestCase):
         self.assertIn("buyer or licensee not identified", blockers)
 
 
+    def test_royalty_calculation_and_cap(self):
+        from commercial_value import RoyaltyTerms
+        terms = RoyaltyTerms(D("0.05"), basis="net_sales", cap=D("1000"))
+        self.assertEqual(terms.calculate(D("10000")), D("500.00"))
+        self.assertEqual(terms.calculate(D("20000"), previously_paid=D("800")), D("200.00"))
+
+    def test_royalty_rate_and_basis_validation(self):
+        from commercial_value import RoyaltyTerms
+        with self.assertRaises(ValueError):
+            RoyaltyTerms(D("1.2"))
+        with self.assertRaises(ValueError):
+            RoyaltyTerms(D("0.05"), basis="undefined")
+
+    def test_completed_milestone_requires_evidence(self):
+        from commercial_value import Milestone
+        with self.assertRaises(ValueError):
+            Milestone("M1", "Prototype accepted", D("5000"), completed=True)
+
+    def test_contract_requires_executed_document_when_signed(self):
+        from commercial_value import ContractRecord
+        with self.assertRaises(ValueError):
+            ContractRecord("C1", "Buyer", "license", signed=True)
+
+    def test_contract_value_and_milestone_status(self):
+        from commercial_value import ContractRecord, Milestone, RoyaltyTerms
+        c = ContractRecord(
+            "C-1", "Example licensee", "license",
+            upfront_amount=D("10000"),
+            milestones=[
+                Milestone("M1", "Design validation", D("5000"), completed=True,
+                          completion_evidence_ref="acceptance-report"),
+                Milestone("M2", "Production qualification", D("15000")),
+            ],
+            royalty_terms=RoyaltyTerms(D("0.04")),
+            signed=True, executed_document_ref="executed-license.pdf",
+        )
+        self.assertEqual(c.scheduled_contract_value, D("30000.00"))
+        self.assertEqual(c.completed_milestone_value, D("5000.00"))
+
+    def test_group_report_blocks_without_clearance(self):
+        from commercial_value import group_revenue_report
+        r = ready_record()
+        r.ownership_cleared = False
+        r.receipts.append(Receipt(D("1000"), "receipt-1", True))
+        report = group_revenue_report(r, {"member-a": D("1")})
+        self.assertFalse(report["distribution_allowed"])
+        self.assertEqual(report["allocations"], {})
+
+    def test_group_report_allocates_only_after_all_gates(self):
+        from commercial_value import group_revenue_report
+        r = ready_record()
+        r.receipts.append(Receipt(D("1000"), "receipt-1", True))
+        report = group_revenue_report(r, {"member-a": D("0.6"), "member-b": D("0.4")})
+        self.assertTrue(report["distribution_allowed"])
+        self.assertEqual(sum(D(v) for v in report["allocations"].values()), D("800.00"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
