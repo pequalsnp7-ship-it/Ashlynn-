@@ -87,8 +87,6 @@ theorem pow_witness_iff_encoded
   · rintro ⟨state, h⟩
     exact ⟨decodeNonce state, h⟩
 
-/-!
-
 /-- The locally implemented SHA-256d consensus predicate, with Bitcoin's
 little-endian digest integer. No caller-supplied hash oracle is accepted. -/
 def consensusPowPredicate
@@ -121,8 +119,6 @@ theorem consensus_pow_witness_iff_encoded
     exact ⟨encodeNonce nonce, by simpa [decode_encode_nonce] using h⟩
   · rintro ⟨state, h⟩
     exact ⟨decodeNonce state, h⟩
-
-/-!
 
 /-- Decode the four serialized nBits bytes as Bitcoin's little-endian uint32. -/
 def headerCompactBits (h : HeaderFields) : Nat :=
