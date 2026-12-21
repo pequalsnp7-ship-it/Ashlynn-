@@ -109,4 +109,14 @@ theorem block974000_header_serialization_matches_wire_bytes :
       block974000Header := by
   native_decide
 
+
+/-- The independently known mainnet block 974,000 hash satisfies its
+    compact-target threshold (0x1701e5ac). -/
+theorem block974000_hash_meets_mainnet_target :
+    M311.Bitcoin.BooleanState.hashMeetsTarget
+      M311.Bitcoin.SHA256d.sha256dBits
+      (0x01e5ac * 2 ^ (8 * (0x17 - 3)))
+      (M311.Bitcoin.HeaderBooleanBridge.serializeBits block974000Fields) = true := by
+  native_decide
+
 end M311.Bitcoin.SHA256d.KAT
