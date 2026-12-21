@@ -1,3 +1,4 @@
+import M311_Bitcoin_Compact_Target
 import M311_Bitcoin_SHA256
 
 /-!
@@ -18,6 +19,7 @@ namespace BooleanEncoding
 
 open BlockCertificate
 open M311.Bitcoin.SHA256
+open M311.Bitcoin.CompactTarget
 
 /-- The 32 Boolean coordinates of a Bitcoin header nonce. -/
 abbrev NonceBits := Fin 32 → Bool
@@ -121,12 +123,60 @@ theorem consensus_pow_witness_iff_encoded
     exact ⟨decodeNonce state, h⟩
 
 /-!
+
+/-- Decode the four serialized nBits bytes as Bitcoin's little-endian uint32. -/
+def headerCompactBits (h : HeaderFields) : Nat :=
+  (h.nBits ⟨0, by decide⟩).toNat +
+  256 * (h.nBits ⟨1, by decide⟩).toNat +
+  256^2 * (h.nBits ⟨2, by decide⟩).toNat +
+  256^3 * (h.nBits ⟨3, by decide⟩).toNat
+
+/-- The target represented by a header's compact nBits field. -/
+def headerExpandedTarget (h : HeaderFields) : Nat :=
+  expandedTarget (headerCompactBits h)
+
+/-- Mainnet target validity is checked from the serialized header field. -/
+def headerMainnetTargetValid (h : HeaderFields) : Prop :=
+  compactTargetValid (headerCompactBits h) mainnetPowLimit
+
+/-- Full mainnet proof-of-work predicate: valid compact target and the
+concrete SHA-256d digest integer at or below that target. -/
+def mainnetHeaderPowPredicate (h : HeaderFields) : Bool :=
+  decide (headerMainnetTargetValid h ∧
+    sha256dInteger (serializeHeader h) ≤ headerExpandedTarget h)
+
+/-- The mainnet predicate is preserved by exact Boolean nonce encode/decode. -/
+theorem encoded_mainnet_pow_iff
+    (header : HeaderFamily) (nonce : NonceBits) :
+    mainnetHeaderPowPredicate (header (decodeNonce (encodeNonce nonce))) =
+    mainnetHeaderPowPredicate (header nonce) := by
+  rw [decode_encode_nonce]
+
+/-- A mainnet PoW witness uses both the compact target encoded in nBits and
+the actual locally implemented SHA-256d digest. -/
+def IsMainnetPowWitness (header : HeaderFamily) : Prop :=
+  ∃ nonce : NonceBits,
+    mainnetHeaderPowPredicate (header nonce) = true
+
+/-- Mainnet witness equivalence for the 311-coordinate Boolean encoding. -/
+theorem mainnet_pow_witness_iff_encoded
+    (header : HeaderFamily) :
+    IsMainnetPowWitness header ↔
+      ∃ state : Fin 311 → Bool,
+        mainnetHeaderPowPredicate (header (decodeNonce state)) = true := by
+  constructor
+  · rintro ⟨nonce, h⟩
+    exact ⟨encodeNonce nonce, by simpa [decode_encode_nonce] using h⟩
+  · rintro ⟨state, h⟩
+    exact ⟨decodeNonce state, h⟩
+
+/-!
 ## Explicit unclosed obligations
 
 1. Kernel-check the SHA-256 compression, padding, SHA-256d and genesis
    known-answer statements in the imported SHA-256 module.
-2. Decode compact nBits into the exact target and bind the target to a fresh
-   Bitcoin template.
+2. Bind the decoded target to a fresh Bitcoin template and prove byte-level
+   header serialization correspondence.
 3. Recover and formalize the actual M-311 population transition.
 4. Prove that transition's states decode to a nonce witness when it reports
    success, without assuming the witness or leaking the target.
