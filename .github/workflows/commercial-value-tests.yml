@@ -1,0 +1,25 @@
+name: Commercial value ledger tests
+
+on:
+  push:
+    branches: [commercial-value-module]
+    paths:
+      - "commercial/**"
+      - ".github/workflows/commercial-value-tests.yml"
+  pull_request:
+    paths:
+      - "commercial/**"
+      - ".github/workflows/commercial-value-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  commercial-value-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run commercial ledger regression tests
+        working-directory: commercial
+        run: python -m unittest -v
