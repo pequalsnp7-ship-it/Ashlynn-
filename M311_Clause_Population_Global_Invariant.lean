@@ -25,13 +25,15 @@ open M311.CoupledPopulation
 variable {n K : ℕ}
 
 /-- One row records the truth value of every clause for one population member. -/
-def clauseTruthRow (f : CNF n) (X : Population n K) (r : Fin K) :
-    List Bool :=
-  f.map (evalClause (X r))
+/-- The row is the complete ordered list of clauses violated by one
+population member; no clauses are sampled or dropped. -/
+def clauseViolationRow (f : CNF n) (X : Population n K) (r : Fin K) :
+    List (Clause n) :=
+  f.filter fun c => !(evalClause (X r) c)
 
-/-- Exact number of false entries in a member's whole-formula clause row. -/
+/-- Exact number of entries in a member's whole-formula violation row. -/
 def rowViolationCount (f : CNF n) (X : Population n K) (r : Fin K) : ℕ :=
-  ((clauseTruthRow f X r).filter fun truth => !truth).length
+  (clauseViolationRow f X r).length
 
 /-- The state stores the formula and all Boolean population members.
 Clause rows are recomputed from these two authoritative fields. -/
@@ -51,8 +53,8 @@ or per-clause-local surrogate. -/
 theorem clause_population_invariant_holds (S : ClausePopulationState n K) :
     ClausePopulationInvariant S := by
   intro r
-  simp [ClausePopulationInvariant, rowViolationCount, clauseTruthRow,
-    memberViolationEnergy, List.filter_map]
+  intro r
+  rfl
 
 /-- The actual implemented exact-spectrum M-311 transition, lifted to the
 state carrying the unchanged input formula. -/
@@ -78,8 +80,8 @@ theorem global_energy_is_sum_of_clause_rows
     (S : ClausePopulationState n K) :
     booleanEnergy S.population S.formula =
       ∑ r : Fin K, rowViolationCount S.formula S.population r := by
-  simp [booleanEnergy, rowViolationCount, clauseTruthRow,
-    memberViolationEnergy, List.filter_map]
+  simp [booleanEnergy, rowViolationCount, clauseViolationRow,
+    memberViolationEnergy]
 
 /-- The four-coordinate regression is included without weakening its
 support requirement: every proper mask is non-decreasing, while the full
