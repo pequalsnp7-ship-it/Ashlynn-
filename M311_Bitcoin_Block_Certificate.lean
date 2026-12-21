@@ -57,7 +57,7 @@ def littleEndianBytesToNat : List UInt8 → Nat
 /-- The first two bytes demonstrate the least-significant-byte-first rule. -/
 theorem little_endian_two_byte_example :
     littleEndianBytesToNat [UInt8.ofNat 1, UInt8.ofNat 2] = 513 := by
-  norm_num [littleEndianBytesToNat]
+  decide
 
 /-- Appending one raw digest byte multiplies the tail's value by 256. -/
 theorem little_endian_cons (b : UInt8) (rest : List UInt8) :
