@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - m311-bitcoin-boolean-encoding-20261221
+      - btc-sha256d-kernel-repair-20261221
   pull_request:
   workflow_dispatch:
 
@@ -23,5 +24,7 @@ jobs:
         run: lake env lean M311.lean
       - name: Check Bitcoin block certificate directly
         run: lake env lean M311_Bitcoin_Block_Certificate.lean
+      - name: Check exact compact-target decoding directly
+        run: lake env lean M311_Bitcoin_Compact_Target.lean
       - name: Check Plucker Klein theorem directly
         run: lake env lean M311_Plucker_Klein.lean
