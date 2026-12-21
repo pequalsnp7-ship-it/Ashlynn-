@@ -107,3 +107,14 @@ This record preserves the exact state of the five-stage Bitcoin proof effort. It
 ## Next action
 
 Run the 100-lane campaign on the hardened compact-target source and corrected aggregate build order. Then proceed to an actual Lean SHA-256 compression and padding implementation, using known-answer vectors as regression checks and the genesis header as the end-to-end SHA-256d target.
+
+
+### SHA-256 implementation foundation — authored
+
+- Added `M311_Bitcoin_SHA256.lean`, registered it as a Lake library, and imported it into aggregate `M311.lean`.
+- Source commit sequence: `58103df` (initial file), `b6418d7` (removed an unfinished theorem placeholder), `02a074f` (Lake registration), `ba76d17` (aggregate import).
+- The module defines exact modulo-`2^32` word arithmetic, XOR/AND/complement, rotate-right, logical shift, SHA-256 choice/majority and sigma functions, the 64 round constants, big-endian 32-bit block-word decoding, and the 64-word message-schedule recurrence.
+- A small kernel theorem checks that the round-constant list has exactly 64 entries; the initial schedule size theorem is also included.
+- **Scope boundary:** compression rounds, standard SHA-256 padding, final digest serialization, SHA-256d, genesis known-answer proof, and the M-311 transition connection are not implemented by this foundation yet.
+- Status: **source authored and wired into aggregate; Lean kernel status pending**. No claim of a complete SHA-256 implementation is made.
+- The temporary unfinished theorem placeholder was removed before proceeding; the new source contains no `sorry` declaration.
