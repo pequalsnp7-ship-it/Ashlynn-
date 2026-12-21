@@ -7,7 +7,7 @@ This record preserves the exact state of the five-stage Bitcoin proof effort. It
 
 | Stage | Required result | Current artifact/evidence | Status |
 |---|---|---|---|
-| 1. Compact target | Exact Bitcoin compact `nBits` decoding, negative/overflow/zero rejection, expansion, and network `powLimit` check | `M311_Bitcoin_Compact_Target.lean`; exact mainnet difficulty-one component, expansion, validity, and 256-bit-bound theorems authored | **Authored; kernel result pending** |
+| 1. Compact target | Exact Bitcoin compact `nBits` decoding, negative/overflow/zero rejection, expansion, and network `powLimit` check | `M311_Bitcoin_Compact_Target.lean`; mainnet difficulty-one arithmetic plus uint32, zero, sign, overflow, and above-powLimit rejection theorems authored; initial version compiled in 100-lane run | **Initial module kernel-checked; expanded edge-case version pending next run** |
 | 2. SHA-256 | Exact SHA-256 compression, message schedule, padding, and digest semantics in Lean | No complete Lean implementation in this branch | **Open** |
 | 3. SHA-256d/genesis | Double-hash the exact 80-byte genesis header and match the published digest with Bitcoin byte order | Existing block certificate serializes an 80-byte header, but current frequency/Boolean modules abstract the hash; no Lean SHA-256d proof | **Open** |
 | 4. M-311 coupling | Feed the independently computed digest and exact target comparison into the actual M-311 state transition | Current engine module has a controller-admissibility theorem and a consensus-hit structure; it does not yet prove the actual transition produces a valid hit | **Open** |
@@ -50,6 +50,34 @@ This record preserves the exact state of the five-stage Bitcoin proof effort. It
 - Last observed state: Lean installation and `lake update` completed; Mathlib cache retrieval was in progress. The final build/kernel result was not available at the time of this record.
 - Python multivector regression tests and Bitcoin SHA256d/compact-target known-answer tests completed successfully in this run. These Python tests are supporting regression evidence, not a Lean kernel proof.
 
+
+
+### 100-lane verification campaign — successful
+
+- Run ID: `50928264194` (extended workflow run #792)
+- Tested commit: `35242cef02f07b3866be1e86dafdc5a32a3edddf`
+- Outcome: **success**.
+- `LANES_REQUESTED=100`; `TARGETS_CHECKED=14`; `TARGETS_NOT_CHECKED=0`.
+- All 14 registered Lean targets reported `KERNEL_CHECKED` with exit code 0, including `M311_Bitcoin_Compact_Target`, `M311_Bitcoin_Block_Certificate`, `M311_Bitcoin_Boolean_Encoding`, `M311_Bitcoin_Engine_Reachability`, and aggregate `M311`.
+- The campaign's final `lake build` and `lake build M311` completed successfully; `lake env lean M311.lean` also completed successfully in that campaign.
+- The campaign still listed six open obligations, including actual SHA-256d integration, a concrete M-311 Bitcoin population transition, a decreasing rank for that transition, complete efficient reachability, polynomial worst-case runtime, and polynomial UNSAT decision.
+- This is proof checking of the existing declarations, not proof of those open obligations.
+
+### Direct workflow import-path correction
+
+- Run ID: `50928264228` (direct workflow run #6)
+- Tested commit: `35242cef02f07b3866be1e86dafdc5a32a3edddf`
+- `lake build` passed, but the following standalone aggregate import failed because the default build had not populated the root module oleans in the Lean search path.
+- Exact error: `unknown module prefix 'M311_Egan_Minkowski_Foundation'`.
+- This is a workflow target-ordering/configuration issue. The successful 100-lane run independently built `M311` and checked the aggregate successfully.
+- Workflow correction prepared: explicitly run `lake build M311` before the standalone aggregate import.
+
+### Compact-target hardening in progress
+
+- Added a uint32 compact-field boundary to the validity predicate.
+- Added exact rejection theorems for zero target, negative compact encoding, exponent overflow, values outside uint32, and a target above mainnet powLimit.
+- These expanded theorems are authored but are not marked kernel-checked until the next campaign runs.
+
 ## Proof integrity rules
 
 1. No SHA-256 or SHA-256d claim until Lean contains the actual algorithm, not a stub or uninterpreted hash.
@@ -62,4 +90,4 @@ This record preserves the exact state of the five-stage Bitcoin proof effort. It
 
 ## Next action
 
-Wait for the repaired workflow and extended verification to complete. If Stage 1 passes, proceed to the actual Lean SHA-256 compression and padding implementation, with known-answer vectors used as regression checks and the genesis header as the end-to-end SHA-256d target.
+Run the 100-lane campaign on the hardened compact-target source and corrected aggregate build order. Then proceed to an actual Lean SHA-256 compression and padding implementation, using known-answer vectors as regression checks and the genesis header as the end-to-end SHA-256d target.
