@@ -143,3 +143,11 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
 - Extended campaign `50929346405` and `50929600510` were cancelled before their Lean 100-lane campaigns began; do not count either as a proof pass or as a source-level failure.
 - The SHA-256 module's remaining placeholder theorem was removed in `95b40c6`; current scan found no `sorry` or `admit` commands in the SHA-256 or Boolean integration modules.
 - Newest source integration commits include `04af4d4` (mainnet nBits decoding and compact-target validation) and `4425284` (this history entry). Kernel verification remains pending for all changes after the failed `a4cb632` build.
+
+
+### Boolean integration source correction — 2026-12-21
+
+- Commit `f3d1be2` corrected two accidentally opened module-documentation comment markers in `M311_Bitcoin_Boolean_Encoding.lean`.
+- Before correction, the newly inserted concrete SHA256d and mainnet-target declarations were inside a nested block comment rather than active Lean declarations. The source now places those declarations in the namespace body and retains the final explicit-obligations module note.
+- This correction is source-level only. It has not yet been kernel-verified.
+- Current working branch remains `btc-sha256d-kernel-repair-20261221`; no changes to `main), no merge, and no repository visibility change.
