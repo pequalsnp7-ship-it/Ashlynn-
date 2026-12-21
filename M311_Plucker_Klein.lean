@@ -61,6 +61,9 @@ theorem basis12_on_klein :
 end Geometry
 end M311
 
+namespace M311
+namespace Geometry
+
 /-- The six Plücker coordinates induced by the wedge of two vectors in
 ℤ⁴. The sign convention matches KleinRelation above. -/
 def wedgeCoordinates (u v : Fin 4 → ℤ) : PluckerCoordinates :=
@@ -79,3 +82,6 @@ theorem wedge_coordinates_obey_klein
     KleinRelation (wedgeCoordinates u v) := by
   simp [KleinRelation, wedgeCoordinates]
   ring
+
+end Geometry
+end M311
