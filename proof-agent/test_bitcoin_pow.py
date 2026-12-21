@@ -41,6 +41,21 @@ class BitcoinPowKnownAnswerTests(unittest.TestCase):
         self.assertEqual(miner.varint(253), bytes([0xfd, 0xfd, 0x00]))
         self.assertEqual(miner.varint(65536), bytes([0xfe, 0x00, 0x00, 0x01, 0x00]))
 
+    def test_bitcoin_genesis_header_sha256d_known_answer(self):
+        header = bytes.fromhex(
+            "01000000"
+            + "00" * 32
+            + "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            + "29ab5f49"
+            + "ffff001d"
+            + "1dac2b7c"
+        )
+        self.assertEqual(len(header), 80)
+        self.assertEqual(
+            int.from_bytes(miner.dsha(header), "little"),
+            0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
