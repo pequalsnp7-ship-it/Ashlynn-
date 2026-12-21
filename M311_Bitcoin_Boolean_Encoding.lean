@@ -1,4 +1,4 @@
-import M311_Bitcoin_Block_Certificate
+import M311_Bitcoin_SHA256
 
 /-!
 # M-311 Bitcoin Boolean encoding — curve layer deferred
@@ -17,6 +17,7 @@ namespace Bitcoin
 namespace BooleanEncoding
 
 open BlockCertificate
+open M311.Bitcoin.SHA256
 
 /-- The 32 Boolean coordinates of a Bitcoin header nonce. -/
 abbrev NonceBits := Fin 32 → Bool
