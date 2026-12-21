@@ -5,6 +5,7 @@ on:
       - m311-autonomous-regression-repair-20261221
     paths:
       - 'M311_Four_Variable_Global_Regression.lean'
+      - 'M311_Clause_Population_Global_Invariant.lean'
       - 'M311_Coupled_Population_Dynamics.lean'
       - 'M311_SAT_Witness_Verifier.lean'
       - 'M311_Population_Spectral_SEB.lean'
@@ -21,4 +22,4 @@ jobs:
         with:
           use-mathlib-cache: true
       - name: Compile exact four-variable regression
-        run: lake build M311_Four_Variable_Global_Regression
+        run: lake build M311_Four_Variable_Global_Regression M311_Clause_Population_Global_Invariant
