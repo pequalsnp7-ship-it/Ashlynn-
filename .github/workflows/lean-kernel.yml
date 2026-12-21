@@ -1,0 +1,25 @@
+name: M-311 Lean Kernel Verification
+
+on:
+  push:
+    branches:
+      - m311-bitcoin-boolean-encoding-20261221
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+      - name: Install Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: true
+      - name: Build all registered Lean libraries
+        run: lake build
+      - name: Check aggregate M-311 imports
+        run: lake env lean M311.lean
+      - name: Check Plucker Klein theorem directly
+        run: lake env lean M311_Plucker_Klein.lean
