@@ -60,3 +60,22 @@ theorem basis12_on_klein :
 
 end Geometry
 end M311
+
+/-- The six Plücker coordinates induced by the wedge of two vectors in
+ℤ⁴. The sign convention matches KleinRelation above. -/
+def wedgeCoordinates (u v : Fin 4 → ℤ) : PluckerCoordinates :=
+  ⟨u 0 * v 1 - u 1 * v 0,
+   u 0 * v 2 - u 2 * v 0,
+   u 0 * v 3 - u 3 * v 0,
+   u 1 * v 2 - u 2 * v 1,
+   u 1 * v 3 - u 3 * v 1,
+   u 2 * v 3 - u 3 * v 2⟩
+
+/-- Every decomposable bivector in four dimensions satisfies the Klein
+quadric equation. This is the actual algebraic Plücker identity, rather
+than a theorem whose hypothesis already assumes the Klein relation. -/
+theorem wedge_coordinates_obey_klein
+    (u v : Fin 4 → ℤ) :
+    KleinRelation (wedgeCoordinates u v) := by
+  simp [KleinRelation, wedgeCoordinates]
+  ring
