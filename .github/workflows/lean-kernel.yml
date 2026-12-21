@@ -21,5 +21,7 @@ jobs:
         run: lake build
       - name: Check aggregate M-311 imports
         run: lake env lean M311.lean
+      - name: Check Bitcoin block certificate directly
+        run: lake env lean M311_Bitcoin_Block_Certificate.lean
       - name: Check Plucker Klein theorem directly
         run: lake env lean M311_Plucker_Klein.lean
