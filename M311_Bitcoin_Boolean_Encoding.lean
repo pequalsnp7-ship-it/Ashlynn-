@@ -1,0 +1,105 @@
+import M311_Bitcoin_Block_Certificate
+
+/-!
+# M-311 Bitcoin Boolean encoding — curve layer deferred
+
+This module fixes the Boolean problem boundary for an 80-byte Bitcoin
+header. It does NOT implement SHA-256d, claim a winning nonce, or claim that
+the current M-311 population dynamics reach a satisfying assignment.
+
+The PGA/Grassmannian/Plücker curve layer is deliberately deferred. The
+encoding here is exact Boolean data; the next required source-backed step is
+to connect the actual M-311 population transition to this encoding.
+-/
+
+namespace M311
+namespace Bitcoin
+namespace BooleanEncoding
+
+open BlockCertificate
+
+/-- The 32 Boolean coordinates of a Bitcoin header nonce. -/
+abbrev NonceBits := Fin 32 → Bool
+
+/-- Embed a nonce into a 311-coordinate Boolean M-311 state.
+Coordinates 0–31 carry the nonce; remaining coordinates are zero padding.
+This is an injective representation, not a claim about the dynamical
+population update. -/
+def encodeNonce (n : NonceBits) : Fin 311 → Bool :=
+  fun i => if h : i.val < 32 then n ⟨i.val, h⟩ else false
+
+/-- Recover the nonce coordinates from an M-311 Boolean state. -/
+def decodeNonce (s : Fin 311 → Bool) : NonceBits :=
+  fun i => s ⟨i.val, Nat.lt_trans i.isLt (by decide : 32 ≤ 311)⟩
+
+/-- Encoding followed by decoding preserves every nonce bit. -/
+theorem decode_encode_nonce (n : NonceBits) :
+    decodeNonce (encodeNonce n) = n := by
+  funext i
+  simp [decodeNonce, encodeNonce]
+
+/-- A header constructor fixes every header field except the nonce. -/
+abbrev HeaderFamily := NonceBits → HeaderFields
+
+/-- Exact Boolean proof-of-work predicate, parameterized by the
+independently implemented SHA-256d integer function. The parameter is
+intentional: this file does not smuggle in a fake or axiomatized hash. -/
+def powPredicate
+    (header : HeaderFamily)
+    (sha256dInteger : List UInt8 → Nat)
+    (target : Nat) (nonce : NonceBits) : Bool :=
+  decide (sha256dInteger (serializeHeader (header nonce)) ≤ target)
+
+/-- The Boolean encoding of the nonce satisfies exactly the same
+proof-of-work predicate after decoding. -/
+theorem encoded_pow_iff
+    (header : HeaderFamily)
+    (sha256dInteger : List UInt8 → Nat)
+    (target : Nat) (nonce : NonceBits) :
+    powPredicate header sha256dInteger target
+      (decodeNonce (encodeNonce nonce)) =
+    powPredicate header sha256dInteger target nonce := by
+  rw [decode_encode_nonce]
+
+/-- A satisfying nonce is a concrete Boolean witness. -/
+def IsPowWitness
+    (header : HeaderFamily)
+    (sha256dInteger : List UInt8 → Nat)
+    (target : Nat) : Prop :=
+  ∃ nonce : NonceBits,
+    powPredicate header sha256dInteger target nonce = true
+
+/-- The corresponding witness exists in the 311-coordinate encoding. -/
+theorem pow_witness_iff_encoded
+    (header : HeaderFamily)
+    (sha256dInteger : List UInt8 → Nat)
+    (target : Nat) :
+    IsPowWitness header sha256dInteger target ↔
+      ∃ state : Fin 311 → Bool,
+        powPredicate header sha256dInteger target
+          (decodeNonce state) = true := by
+  constructor
+  · rintro ⟨nonce, h⟩
+    exact ⟨encodeNonce nonce, by simpa [decode_encode_nonce] using h⟩
+  · rintro ⟨state, h⟩
+    exact ⟨decodeNonce state, h⟩
+
+/-!
+## Explicit unclosed obligations
+
+1. Implement SHA-256 compression and double hashing in Lean, with known-answer
+   tests and exact byte/endianness correspondence.
+2. Decode compact nBits into the exact target and bind the target to a fresh
+   Bitcoin template.
+3. Recover and formalize the actual M-311 population transition.
+4. Prove that transition's states decode to a nonce witness when it reports
+   success, without assuming the witness or leaking the target.
+5. Establish a termination/complexity bound. No polynomial bound follows
+   from this encoding.
+
+The curve geometry is not used in this first Boolean encoding stage.
+-/
+
+end BooleanEncoding
+end Bitcoin
+end M311
