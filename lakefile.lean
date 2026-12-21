@@ -15,6 +15,7 @@ lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Bitcoin_Block_Certificate
 lean_lib M311_Bitcoin_Compact_Target
 lean_lib M311_Bitcoin_Boolean_Encoding
+lean_lib M311_Bitcoin_SHA256
 lean_lib M311_Bitcoin_Engine_Reachability
 lean_lib M311_Plucker_Klein
 lean_lib M311_SAT_Witness_Verifier
