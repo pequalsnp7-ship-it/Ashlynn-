@@ -47,7 +47,7 @@ theorem controller_admissibility_does_not_imply_pow :
       EntryAdmissible calibratedController ∧
       ¬ SHA256dMeetsTarget hashAsInteger target header := by
   refine ⟨fun _ => 0, fun _ => 1, 0, calibratedController_admissible, ?_⟩
-  simp [SHA256dMeetsTarget]
+  norm_num [SHA256dMeetsTarget]
 
 /-- Full engine state: the controller and the exact 80-byte header are both
 represented. The population state must be added from the source-backed M-311
