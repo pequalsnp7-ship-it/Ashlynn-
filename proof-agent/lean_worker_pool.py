@@ -11,6 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [
     "M311_Egan_Minkowski_Foundation",
+    "M311_Bitcoin_Block_Certificate",
+    "M311_Bitcoin_Boolean_Encoding",
+    "M311_Bitcoin_Engine_Reachability",
     "M311_Bitcoin_Entry11_Frequency_IHO_SEB",
     "M311_Bitcoin_Entry11_NSIS_Bridge",
     "M311_Plucker_Klein",
@@ -50,6 +53,8 @@ class LeanWorkerPool:
               "targets_total":len(TARGETS),"results":dict(self.results),
               "events":list(self.events),"started":self.started,"finished":self.finished,
               "open_obligations":[
+                {"name":"Concrete M-311 Bitcoin population transition","status":"OPEN","plain":"The repository does not yet supply a source-backed transition from the 311-coordinate state to the next state."},
+                {"name":"SHA-256d and compact-target implementation","status":"OPEN","plain":"The 80-byte header layout is formalized, but SHA-256d compression, double hashing, nBits decoding, and known-answer tests are not yet integrated."},
                 {"name":"Polynomially bounded progress rank","status":"OPEN","plain":"No rank is yet proved to decrease on every actual population transition."},
                 {"name":"Complete SAT reachability","status":"OPEN","plain":"The current exact reference covers all 2^n assignments; efficient M-311 reachability is not proved."},
                 {"name":"Polynomial worst-case runtime","status":"OPEN","plain":"No polynomial upper bound for all inputs is established."},
