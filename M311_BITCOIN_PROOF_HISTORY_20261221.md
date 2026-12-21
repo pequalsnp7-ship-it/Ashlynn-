@@ -132,3 +132,14 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
 - Current source scan: neither `M311_Bitcoin_SHA256.lean` nor `M311_Bitcoin_Boolean_Encoding.lean` contains a `sorry` or `admit` command.
 - **Status: authored, not yet Lean-kernel verified.** The `decide` genesis known-answer proofs are claims in source until the Lean kernel checks them. The Python vector check does not replace that check.
 - Remaining Bitcoin work: compile and kernel-check these modules; prove block-schedule/state invariants; connect the actual M-311 population transition (not a caller-supplied relation) to header evolution; prove reachability/termination and a resource bound without assuming a target hit.
+
+
+### Kernel build diagnosis and correction
+
+- Direct Lean workflow `50929346421` completed with **failure** at commit `a4cb632`.
+- The failure was isolated to the new two-byte little-endian example in `M311_Bitcoin_Block_Certificate.lean`: `norm_num` left the closed goal `UInt8.toNat 1 + 512 = 513`.
+- The same run's initial `lake build` succeeded, but the subsequent aggregate `lake build M311` correctly exposed that proof error. This is a genuine kernel-build failure, not a stale campaign summary.
+- Corrected the closed example to use `by decide` in commit `d0c7f2d`. The direct workflow has not yet been rerun on that corrected commit.
+- Extended campaign `50929346405` and `50929600510` were cancelled before their Lean 100-lane campaigns began; do not count either as a proof pass or as a source-level failure.
+- The SHA-256 module's remaining placeholder theorem was removed in `95b40c6`; current scan found no `sorry` or `admit` commands in the SHA-256 or Boolean integration modules.
+- Newest source integration commits include `04af4d4` (mainnet nBits decoding and compact-target validation) and `4425284` (this history entry). Kernel verification remains pending for all changes after the failed `a4cb632` build.
