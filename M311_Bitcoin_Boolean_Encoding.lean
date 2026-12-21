@@ -30,7 +30,7 @@ def encodeNonce (n : NonceBits) : Fin 311 → Bool :=
 
 /-- Recover the nonce coordinates from an M-311 Boolean state. -/
 def decodeNonce (s : Fin 311 → Bool) : NonceBits :=
-  fun i => s ⟨i.val, Nat.lt_trans i.isLt (by decide : 32 ≤ 311)⟩
+  fun i => s ⟨i.val, Nat.lt_trans i.isLt (by decide : 32 < 311)⟩
 
 /-- Encoding followed by decoding preserves every nonce bit. -/
 theorem decode_encode_nonce (n : NonceBits) :
