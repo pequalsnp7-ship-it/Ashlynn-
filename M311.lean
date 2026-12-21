@@ -4,6 +4,7 @@ import M311_Bitcoin_Entry11_NSIS_Bridge
 import M311_Bitcoin_Block_Certificate
 import M311_Bitcoin_Compact_Target
 import M311_Bitcoin_Boolean_Encoding
+import M311_Bitcoin_SHA256
 import M311_Bitcoin_Engine_Reachability
 import M311_Plucker_Klein
 import M311_SAT_Witness_Verifier
