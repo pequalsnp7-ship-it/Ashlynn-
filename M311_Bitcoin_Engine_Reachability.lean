@@ -28,7 +28,7 @@ def calibratedController : FrequencyState :=
     mode := .low
     multiplier := multiplierLow
     cycle := 59
-    ihoIndex := ihoReference }
+    ihoIndex := 87 / 20 }
 
 /-- The calibrated controller is admissible under the current exact constants. -/
 theorem calibratedController_admissible :
@@ -38,8 +38,8 @@ theorem calibratedController_admissible :
     · rfl
     · norm_num [calibratedController, modeMultiplier, multiplierLow]
   · constructor
-    · norm_num [calibratedController, ihoLower, ihoReference]
-    · norm_num [calibratedController, ihoUpper, ihoReference]
+    · norm_num [calibratedController, ihoLower]
+    · norm_num [calibratedController, ihoUpper]
 
 /-- Controller admissibility does not imply a consensus hit. -/
 theorem controller_admissibility_does_not_imply_pow :
