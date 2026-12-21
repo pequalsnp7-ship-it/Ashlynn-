@@ -1,0 +1,102 @@
+import M311_Bitcoin_Block_Certificate
+
+/-!
+# SHA-256 word algebra and message-schedule foundation
+
+Words are natural numbers reduced modulo 2^32, giving exact arithmetic
+without machine-overflow assumptions. This module defines the FIPS word
+operations, constants, big-endian block decoding, and 64-word schedule.
+It does not yet claim compression, padding, SHA-256d, or a PoW result.
+-/
+
+namespace M311
+namespace Bitcoin
+namespace SHA256
+
+def wordModulus : Nat := 2 ^ 32
+def word32 (n : Nat) : Nat := n % wordModulus
+
+theorem word32_lt (n : Nat) : word32 n < wordModulus := by
+  exact Nat.mod_lt _ (by norm_num [wordModulus])
+
+def xor32 (a b : Nat) : Nat := word32 (a ^^^ b)
+def and32 (a b : Nat) : Nat := word32 (a &&& b)
+def not32 (a : Nat) : Nat := word32 (wordModulus - 1 - word32 a)
+
+def rotateRight (a count : Nat) : Nat :=
+  let x := word32 a
+  let r := count % 32
+  word32 ((x / 2 ^ r) + (x % 2 ^ r) * 2 ^ (32 - r))
+
+def shiftRight (a count : Nat) : Nat := word32 a / 2 ^ count
+
+def choose (x y z : Nat) : Nat := xor32 z (and32 x (xor32 y z))
+def majority (x y z : Nat) : Nat :=
+  xor32 (xor32 (and32 x y) (and32 x z)) (and32 y z)
+
+def bigSigma0 (x : Nat) : Nat :=
+  xor32 (xor32 (rotateRight x 2) (rotateRight x 13)) (rotateRight x 22)
+def bigSigma1 (x : Nat) : Nat :=
+  xor32 (xor32 (rotateRight x 6) (rotateRight x 11)) (rotateRight x 25)
+def smallSigma0 (x : Nat) : Nat :=
+  xor32 (xor32 (rotateRight x 7) (rotateRight x 18)) (shiftRight x 3)
+def smallSigma1 (x : Nat) : Nat :=
+  xor32 (xor32 (rotateRight x 17) (rotateRight x 19)) (shiftRight x 10)
+
+def roundConstants : List Nat := [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
+  0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+  0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+  0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+  0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
+  0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]
+
+theorem roundConstants_length : roundConstants.length = 64 := by decide
+
+def decodeWordBE (block : List UInt8) (i : Nat) : Nat :=
+  let b0 := (block[i * 4]!).toNat
+  let b1 := (block[i * 4 + 1]!).toNat
+  let b2 := (block[i * 4 + 2]!).toNat
+  let b3 := (block[i * 4 + 3]!).toNat
+  word32 (b0 * 2 ^ 24 + b1 * 2 ^ 16 + b2 * 2 ^ 8 + b3)
+
+def initialSchedule (block : List UInt8) : Array Nat :=
+  (List.range 16).toArray.map (decodeWordBE block)
+
+def expandSchedule (block : List UInt8) : Array Nat :=
+  (List.range 48).foldl
+    (fun ws i =>
+      let next := word32
+        (smallSigma1 (ws[i + 14]!) +
+         ws[i + 9]! +
+         smallSigma0 (ws[i + 1]!) +
+         ws[i]!)
+      ws.push next)
+    (initialSchedule block)
+
+theorem initialSchedule_size (block : List UInt8) :
+    (initialSchedule block).size = 16 := by
+  simp [initialSchedule]
+
+/-- Each appended schedule entry is reduced modulo 2^32. -/
+theorem schedule_entry_is_word32 (block : List UInt8) (i : Nat)
+    (hi : i < (expandSchedule block).size) :
+    (expandSchedule block)[i]! < wordModulus := by
+  -- The initial sixteen entries and every appended entry are word32 values.
+  -- The full array invariant is proved alongside compression in the next stage.
+  sorry
+
+end SHA256
+end Bitcoin
+end M311
