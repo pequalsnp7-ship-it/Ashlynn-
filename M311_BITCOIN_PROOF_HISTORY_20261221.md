@@ -78,6 +78,22 @@ This record preserves the exact state of the five-stage Bitcoin proof effort. It
 - Added exact rejection theorems for zero target, negative compact encoding, exponent overflow, values outside uint32, and a target above mainnet powLimit.
 - These expanded theorems are authored but are not marked kernel-checked until the next campaign runs.
 
+
+
+### Bitcoin digest byte-order formalization — authored
+
+- Commit: `7273d5913cd173df6aa592731a4dbf8fd49ff6d8`
+- Added `littleEndianBytesToNat` to `M311_Bitcoin_Block_Certificate.lean`.
+- Added a kernel-checkable two-byte example: raw bytes [01, 02] map to integer 513, plus the defining cons equation.
+- This formalizes the little-endian interpretation rule at the byte-list boundary. It does not yet connect a SHA-256d output to a 256-bit digest or prove the genesis-header known-answer vector.
+- Status: **authored; kernel check pending**.
+
+### Updated verification runs after compact-target hardening
+
+- Direct workflow run `50928977896` (run #9), on the hardened branch: in progress at last poll; manifest generation was still running, with build and direct Lean checks pending.
+- Extended 100-lane workflow run `50928977717` (run #795), on the hardened branch: in progress at last poll. Python multivector and Bitcoin SHA256d/compact-target known-answer steps passed; Mathlib dependency resolution was still running, so no Lean lane/kernel result was yet available.
+- The previous completed 100-lane campaign `50928264194` checked 14 targets successfully on the earlier source commit. Do not transfer that pass to the newer compact-target and digest-byte-order edits; they require their own kernel run.
+
 ## Proof integrity rules
 
 1. No SHA-256 or SHA-256d claim until Lean contains the actual algorithm, not a stub or uninterpreted hash.
