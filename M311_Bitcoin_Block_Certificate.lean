@@ -43,6 +43,27 @@ theorem serializeHeader_length (h : HeaderFields) :
     (serializeHeader h).length = 80 := by
   simp [serializeHeader, bytesToList]
 
+
+/--
+Bitcoin interprets the 32 digest bytes as a little-endian integer for the
+proof-of-work comparison. SHA-256's displayed hexadecimal digest is conventionally
+written in the opposite visual order; this function makes consensus byte order
+explicit. The first byte in the raw digest is the least-significant byte.
+-/
+def littleEndianBytesToNat : List UInt8 → Nat
+  | [] => 0
+  | b :: rest => b.toNat + 256 * littleEndianBytesToNat rest
+
+/-- The first two bytes demonstrate the least-significant-byte-first rule. -/
+theorem little_endian_two_byte_example :
+    littleEndianBytesToNat [UInt8.ofNat 1, UInt8.ofNat 2] = 513 := by
+  norm_num [littleEndianBytesToNat]
+
+/-- Appending one raw digest byte multiplies the tail's value by 256. -/
+theorem little_endian_cons (b : UInt8) (rest : List UInt8) :
+    littleEndianBytesToNat (b :: rest) =
+      b.toNat + 256 * littleEndianBytesToNat rest := rfl
+
 /-- A certificate records a computed digest as a 256-bit unsigned integer. -/
 structure TargetCertificate where
   digest : BitVec 256
