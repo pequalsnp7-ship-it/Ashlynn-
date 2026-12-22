@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: lean4-kernel-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
