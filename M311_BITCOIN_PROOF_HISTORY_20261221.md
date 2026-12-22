@@ -166,3 +166,15 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
   - Raised recursion depth and disabled heartbeat limits locally for the two concrete genesis computation theorems; they still use kernel `decide`, not `native_decide`.
 - The failure was a real source/kernel compile failure, not an infrastructure cancellation. The prior statement that the SHA module had been built was too broad: the earlier successful `lake build` did not build every registered root. The aggregate build specifically found and reported the SHA module errors.
 - Status after `0c454c4`: correction authored; no new successful Lean kernel run yet. Genesis digest KAT remains unverified until the updated aggregate build passes.
+
+
+### Source-backed population-transition audit — 2026-12-22
+
+- Inspected the complete tracked Lean source tree on the working branch at commit `1c3861f7212c0dfc616d2def101653e87ab2965c`.
+- `M311_SAT_Population_Bridge.lean` defines a finite reference population of all assignments and filters it with the independent witness verifier. Its own module documentation explicitly says this construction has (2^n) individuals and is not a polynomial-time M-311 harmonic-dynamics solver.
+- `M311_SAT_Symbolic_Population.lean` defines an intensional set by the witness-verifier predicate. Its documentation explicitly says deciding nonemptiness is still SAT and this is not an efficient executable solver.
+- `M311_Progress_Rank_Contract.lean` proves a generic strict-descent contract but does not instantiate it with an actual population transition.
+- `M311_Bitcoin_Engine_Reachability.lean` currently uses an abstract caller-supplied state function in `Reaches`; it does not define the population update. Its own documentation states that the actual M-311 population transition and its header connection remain obligations.
+- The complete tracked Lean source tree on this branch contains no source module named `M311_Coupled_Population_Dynamics.lean`, `M311_Coordinated_Resonance_Escape.lean`, or `M311_Unified_State_Commuting_Bridge.lean`. These paths returned 404 on the exact branch; no replacement transition equation was inferred.
+- Therefore no artificial Bitcoin population step was added. The next valid integration action is to recover the actual owner-designated M-311 population-update definition and its already-proved transition facts, then connect its state decoding to the exact 80-byte header and independent SHA256d predicate. This Bitcoin branch's missing bridge does not downgrade the owner's separately designated completed M-311 workstreams.
+- The genesis header literal was independently counted from the exact branch source after commit `0c454c4`: 80 bytes total; version 4, previous hash 32, merkle root 32, timestamp 4, nBits 4, nonce 4. This is a structural source check, not a SHA256d kernel result.
