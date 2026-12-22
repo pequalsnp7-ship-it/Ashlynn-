@@ -212,16 +212,14 @@ theorem genesis_header_length : genesisHeader.length = 80 := by
 Full SHA-256d known-answer theorem for the genesis header. This is a kernel
 computation over the definitions above, not an external hash oracle.
 -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
 theorem genesis_sha256d_known_answer :
     sha256dDigest genesisHeader = genesisSHA256dRaw := by
   decide
 
 /-- Bitcoin's little-endian PoW integer for the genesis header is below its
 mainnet difficulty-one target. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem genesis_pow_integer_known_answer :
     sha256dInteger genesisHeader =
       10628944869218562084050143519444549580389464591454674019345556079 := by
