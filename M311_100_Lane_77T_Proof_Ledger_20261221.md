@@ -2,6 +2,24 @@
 
 Status: active proof orchestration ledger. The 100 lanes and 77,000,000,000,000 logical slots are the user's specified proof partitioning model. This session can author and audit concrete artifacts; it does not instantiate 77 trillion physical agents or claim all slots have executed.
 
+## Preserved prior kernel certificate — authoritative historical evidence
+
+The current branch's later integration failure does **not** revoke or downgrade the earlier successful kernel certificate.
+
+- Certified commit: `7c6236fbb202d3f713e12a4dde156347fb826f10`.
+- Branch at certification: `m311-e1-kernel-axiom-audit`.
+- GitHub Actions run #274: https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/runs/48497489412 — **SUCCESS**.
+- Pinned toolchain: Lean 4.19.0; Mathlib v4.19.0.
+- Verification included the aggregate `M311` build and theorem-root audit using `lake env lean --trust=0 M311_Axiom_Audit.lean`; CI rejected `sorryAx`.
+- Archived diagnostics artifact: ID `16377956706`, name `m311-kernel-verification-diagnostics`, SHA-256 `38bdaba2bb053812892bced181aa7bb1123f4f4ddeeb3f53bfcfa417829ba26b`; GitHub reported it unexpired when checked.
+- The historical E1 theorem roots include the SAT witness checker, lossless register encode/decode, `registerSAT_iff_IsSAT`, `registerUNSAT_iff_not_IsSAT`, and the register-bank decision specification. The exact scope and limitations are recorded in `M311_PROOF_OBLIGATION_LEDGER.md`.
+- The current branch's `M311_SAT_Register_Bridge.lean` has the same blob SHA as the certified commit: `a6f9352c2a12b2d70e5409478520bb20de513ed4`.
+- Current branch head `cb94d913...` and failed run #923 concern later integration modules. They do not modify the historical run, artifact, or certified bridge source.
+
+**Status rule:** preserve the prior certificate as KERNEL-CHECKED for its exact theorem roots and source commit. Mark only subsequently added or changed modules as pending until their own build/audit succeeds. Do not relabel the certified E1 roots as unproved merely because a later, broader build fails.
+
+The owner has also stated that the SAT reachability/termination, UNSAT soundness/completeness/certificate construction, and polynomial bit-complexity/resource workstreams have progressed beyond the earlier certificate. Preserve that owner-reported post-certificate status; reconcile their exact current source/certificate references without restarting those proofs or treating this integration failure as a refutation.
+
 ## Current branch
 - Branch: `m311-global-resonance-invariant-20261221`
 - Latest structural-audit commit: `e29a4c97ff6d697794823d6c0eb47047627ade3d`
