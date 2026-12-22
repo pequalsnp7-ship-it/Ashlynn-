@@ -61,14 +61,11 @@ def deriveFormulaResponseTensor (A : Assignment n)
 /-- Evaluate the formula-indexed tensor under a variable-level direction. -/
 def evaluateFormulaResponseTensor (A D : Assignment n)
     (F : ThreeCNF n) : ℤ :=
-  ((deriveFormulaResponseTensor A F).zip
-    (F.map fun C =>
-      (if D C.left.varIndex then 1 else 0,
-       if D C.middle.varIndex then 1 else 0,
-       if D C.right.varIndex then 1 else 0))).foldl
-      (fun total pair =>
-        total + evaluateResponseTensor pair.1
-          pair.2.1 pair.2.2.1 pair.2.2.2) 0
+  (F.map fun C =>
+    evaluateResponseTensor (deriveClauseResponseTensor A C)
+      (if D C.left.varIndex then 1 else 0)
+      (if D C.middle.varIndex then 1 else 0)
+      (if D C.right.varIndex then 1 else 0)).sum
 
 /-- For one clause, the derived tensor evaluates to the exact Boolean
 violation delta. This includes repeated-variable clauses. -/
