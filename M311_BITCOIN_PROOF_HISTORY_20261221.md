@@ -151,3 +151,18 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
 - Before correction, the newly inserted concrete SHA256d and mainnet-target declarations were inside a nested block comment rather than active Lean declarations. The source now places those declarations in the namespace body and retains the final explicit-obligations module note.
 - This correction is source-level only. It has not yet been kernel-verified.
 - Current working branch remains `btc-sha256d-kernel-repair-20261221`; no changes to `main), no merge, and no repository visibility change.
+
+
+### First aggregate kernel build diagnosis — 2026-12-21
+
+- Direct workflow `50930019801` used Lean 4.19.0 and completed the base `lake build) successfully, but `lake build M311` failed while compiling `M311_Bitcoin_SHA256.lean`.
+- Exact compiler diagnostics:
+  1. `padded_message_block_aligned` was not discharged by the current `simp; omega` proof.
+  2. `genesis_header_length` evaluated false: the source header contained 76 bytes, because the previous-hash field had only 28 zero bytes instead of 32.
+  3. The genesis SHA256d and integer `decide` proofs exceeded Lean's default recursion-depth limit.
+- Source correction commit: `0c454c4`.
+  - Added the four missing zero bytes to the previous-hash field, restoring the 80-byte header layout.
+  - Removed the unproved generic padding-alignment lemma rather than weakening it or using an axiom. The empty-message padding theorem remains.
+  - Raised recursion depth and disabled heartbeat limits locally for the two concrete genesis computation theorems; they still use kernel `decide`, not `native_decide`.
+- The failure was a real source/kernel compile failure, not an infrastructure cancellation. The prior statement that the SHA module had been built was too broad: the earlier successful `lake build` did not build every registered root. The aggregate build specifically found and reported the SHA module errors.
+- Status after `0c454c4`: correction authored; no new successful Lean kernel run yet. Genesis digest KAT remains unverified until the updated aggregate build passes.
