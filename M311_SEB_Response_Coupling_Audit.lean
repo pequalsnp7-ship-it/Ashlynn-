@@ -67,31 +67,22 @@ cannot determine the sign of aggregate Boolean response. -/
 theorem spectrum_alone_does_not_determine_response_sign :
     cnfResponse baseAssignment toggleDirection positiveFormula < 0 ∧
     0 < cnfResponse baseAssignment toggleDirection negativeFormula := by
-  exact ⟨positive_formula_direction_response ▸ by decide,
-    negative_formula_direction_response ▸ by decide⟩
+  constructor <;> decide
 
 /-- A direction rule whose input is only the population cannot be guaranteed
 to improve both formula polarities at this same population. -/
 theorem no_population_only_direction_is_universally_improving
     (D : Population 1 1) :
-    ¬ (cnfResponse (oneMemberPopulation 0) (D 0) positiveFormula < 0 ∧
-       cnfResponse (oneMemberPopulation 0) (D 0) negativeFormula < 0) := by
+    ¬ (cnfResponse baseAssignment (D 0) positiveFormula < 0 ∧
+       cnfResponse baseAssignment (D 0) negativeFormula < 0) := by
   intro h
   by_cases hd : D 0 onlyVar
-  · have hp := h.1
-    have hn := h.2
-    simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
-      toggleDirection, oneMemberPopulation, onlyVar, pos, neg,
-      literalFalseIndicator, clauseResponse, toggledIndicator, applyDirection,
-      hd, evalLiteral, evalClause] at hp hn
-    omega
-  · have hp := h.1
-    have hn := h.2
-    simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
-      toggleDirection, oneMemberPopulation, onlyVar, pos, neg,
-      literalFalseIndicator, clauseResponse, toggledIndicator, applyDirection,
-      hd, evalLiteral, evalClause] at hp hn
-    omega
+  · simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
+      onlyVar, pos, neg, literalFalseIndicator, clauseResponse,
+      toggledIndicator, applyDirection, evalLiteral, evalClause, hd] at h
+  · simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
+      onlyVar, pos, neg, literalFalseIndicator, clauseResponse,
+      toggledIndicator, applyDirection, evalLiteral, evalClause, hd] at h
 
 end StructuralLawAudit
 end GlobalResponse
