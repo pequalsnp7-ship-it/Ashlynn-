@@ -55,7 +55,7 @@ theorem cnf_response_eq_total_violation_delta
   induction f with
   | nil => simp [cnfResponse, cnfViolationCount]
   | cons c cs ih =>
-      simp only [cnfResponse, cnfViolationCount, List.map_cons,
+      simp only [cnfResponse, cnfViolationCount, threeClauseViolation, List.map_cons,
         List.sum_cons]
       rw [three_literal_clause_response_is_boolean_delta]
       rw [ih]
@@ -78,7 +78,7 @@ theorem population_response_eq_total_violation_delta
           (fun r i => applyDirection (X r) (D r) i) f -
         populationViolationCount X f := by
   unfold populationResponse populationViolationCount
-  rw [Finset.sum_sub_distrib]
+  rw [← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro r hr
   exact cnf_response_eq_total_violation_delta (X r) (D r) f
