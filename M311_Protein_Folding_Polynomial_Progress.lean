@@ -150,10 +150,14 @@ theorem decision_sound (M : HarmonicModel)
     {n : ℕ} (f : CNF n) (h : decideWith M f = true) : IsSAT f := by
   cases hd : M.decode (M.tune (M.encode f)) with
   | none =>
-      change false = true at h
+      have hdec : decideWith M f = false := by
+        simp [decideWith, hd]
+      rw [hdec] at h
       cases h
   | some a =>
-      change checkWitness f a = true at h
+      have hdec : decideWith M f = checkWitness f a := by
+        simp [decideWith, hd]
+      rw [hdec] at h
       exact ⟨a, h⟩
 
 /-- Completeness: a model satisfying its SAT alignment contract returns YES. -/
