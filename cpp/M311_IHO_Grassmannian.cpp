@@ -19,7 +19,7 @@ using Assignment=std::vector<bool>;
 struct BitFrame { std::array<cpp_int,6> p; };
 BitFrame encode_bit(bool b){
  const cpp_int x=b?1:0;
- return BitFrame{{1,x,0,-1,-x,-x}};
+ return BitFrame{{1,x,0,0,-x,-x}};
 }
 bool bit_frame_klein(const BitFrame& f){
  return f.p[0]*f.p[5]-f.p[1]*f.p[4]+f.p[2]*f.p[3]==0;
