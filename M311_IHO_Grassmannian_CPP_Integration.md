@@ -10,6 +10,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 ## Implemented
+- Lossless input-scalable assignment codec: one exact six-coordinate Plücker frame per Boolean bit, with p13 carrying the bit and exact decode round-trip.
 - Exact arbitrary-precision modulus P* = 2^311 - 45.
 - Six Plucker minors from a decomposable 2-vector and exact Klein relation check.
 - Integer IHO operating band [4.2, 4.5] on a 10,000 scale.
