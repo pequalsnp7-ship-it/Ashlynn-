@@ -28,7 +28,7 @@ abbrev Digest := Array UInt8
 def word (n : Nat) : Word := UInt32.ofNat n
 
 def rotr (x : Word) (n : Nat) : Word :=
-  (x >>> n) ||| (x <<< (32 - n))
+  (x >>> word n) ||| (x <<< word (32 - n))
 
 def bigSigma0 (x : Word) : Word :=
   rotr x 2 ^^^ rotr x 13 ^^^ rotr x 22
@@ -84,17 +84,19 @@ def writeWordBE (w : Word) : Array UInt8 :=
      UInt8.ofNat (w.toNat / 2^8),
      UInt8.ofNat w.toNat ]
 
-def padded (message : Array UInt8) : Array UInt8 := Id.run do
-  let mut out := message.push (UInt8.ofNat 128)
-  let rem := out.size % 64
-  let zeros := (56 + 64 - rem) % 64
-  for _ in [:zeros] do
-    out := out.push 0
-  let bitLength := message.size * 8
-  for j in [0:8] do
-    let shift := 8 * (7 - j)
-    out := out.push (UInt8.ofNat (bitLength / 2^shift))
-  return out
+def paddingZeros (messageSize : Nat) : Nat :=
+  (56 + 64 - ((messageSize + 1) % 64)) % 64
+
+def bitLengthBytes (messageSize : Nat) : Array UInt8 :=
+  Array.ofFn fun j : Fin 8 =>
+    UInt8.ofNat (((messageSize * 8) / 2^(8 * (7 - j.val))) % 256)
+
+/-- SHA-256 padding as exact array concatenation; the length proof is
+structural rather than relying on simplification of imperative loops. -/
+def padded (message : Array UInt8) : Array UInt8 :=
+  message.push (UInt8.ofNat 128) ++
+    Array.replicate (paddingZeros message.size) (UInt8.ofNat 0) ++
+    bitLengthBytes message.size
 
 def messageSchedule (block : Array UInt8) : Array Word := Id.run do
   let mut w := (Array.range 16).map fun i => readWordBE block (4*i)
@@ -152,11 +154,11 @@ def sha256d (message : Array UInt8) : Digest :=
   sha256 (sha256 message)
 
 def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
-  (Array.range 80).map fun byteIndex =>
-    UInt8.ofNat ((List.range 8).foldl
+  Array.ofFn fun byteIndex : Fin 80 =>
+    UInt8.ofNat ((List.finRange 8).foldl
       (fun acc bitIndex =>
-        acc + if bits ⟨byteIndex*8+bitIndex, by omega⟩
-          then 2^bitIndex else 0) 0)
+        acc + if bits ⟨byteIndex.val*8+bitIndex.val, by omega⟩
+          then 2^bitIndex.val else 0) 0)
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
   fun i =>
@@ -170,7 +172,7 @@ def sha256dBits : BooleanState.SHA256dBits :=
 
 /-- The existing Boolean candidate checker, now instantiated with executable
     double-SHA-256 rather than an abstract hash parameter. -/
-def evalBitcoinCandidate (target : Nat)
+noncomputable def evalBitcoinCandidate (target : Nat)
     (candidate : BooleanState.CandidateState) : Bool :=
   BooleanState.evalCandidate sha256dBits target candidate
 
@@ -185,7 +187,7 @@ theorem evalBitcoinCandidate_correct
 /-- Padding always appends the mandatory 0x80 delimiter. -/
 theorem padded_size_multiple_64 (message : Array UInt8) :
     (padded message).size % 64 = 0 := by
-  simp [padded]
+  simp [padded, paddingZeros, bitLengthBytes]
   omega
 
 /-- The digest encoding is exactly 256 Boolean positions by its declared type. -/
