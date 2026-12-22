@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <vector>
 #include <boost/multiprecision/cpp_int.hpp>
 
 // Exact IHO/Grassmannian reference component; Boost multiprecision is a build dependency. This is a bounded geometric
@@ -12,6 +13,33 @@ using boost::multiprecision::cpp_int;
 namespace m311 {
 using V4=std::array<cpp_int,4>; using P6=std::array<cpp_int,6>;
 using B8=std::array<bool,8>;
+using Assignment=std::vector<bool>;
+// Lossless per-coordinate Grassmannian frame, matching
+// M311.Geometry.AssignmentCodec.encodeBit over exact integers.
+struct BitFrame { std::array<cpp_int,6> p; };
+BitFrame encode_bit(bool b){
+ const cpp_int x=b?1:0;
+ return BitFrame{{1,x,0,-1,-x,-x}};
+}
+bool bit_frame_klein(const BitFrame& f){
+ return f.p[0]*f.p[5]-f.p[1]*f.p[4]+f.p[2]*f.p[3]==0;
+}
+bool decode_bit(const BitFrame& f){
+ if(f.p[1]!=0 && f.p[1]!=1) throw std::invalid_argument("non-Boolean p13 payload");
+ return f.p[1]==1;
+}
+std::vector<BitFrame> encode_assignment(const Assignment& a){
+ std::vector<BitFrame> out;out.reserve(a.size());
+ for(bool b:a)out.push_back(encode_bit(b));return out;
+}
+Assignment decode_assignment(const std::vector<BitFrame>& frames){
+ Assignment out;out.reserve(frames.size());
+ for(const auto& f:frames){
+  if(!bit_frame_klein(f))throw std::invalid_argument("frame outside Klein quadric");
+  out.push_back(decode_bit(f));
+ }
+ return out;
+}
 const cpp_int Pstar=(cpp_int(1)<<311)-45;
 constexpr std::int64_t scale=10000, sig=8935, cross=5888000, release=5887500;
 constexpr std::int64_t ihoLo=42000, ihoHi=45000;
@@ -39,6 +67,14 @@ State step(const State&s){
 }
 void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 void self_test(){
+ for(bool b : {false,true}){
+  const auto frame=encode_bit(b);
+  check(bit_frame_klein(frame),"lossless per-bit Klein frame");
+  check(decode_bit(frame)==b,"lossless p13 Boolean round-trip");
+ }
+ const Assignment scalable{true,false,true,true,false,false,true,false,true};
+ check(decode_assignment(encode_assignment(scalable))==scalable,
+       "input-scalable lossless assignment round-trip");
  const std::array<B8,4> samples{{
  B8{0,0,0,0,0,0,0,0},B8{1,0,0,0,0,1,0,0},
  B8{1,0,1,0,0,1,0,1},B8{1,1,1,1,1,1,1,1}}};
@@ -55,7 +91,7 @@ void self_test(){
 }
 }
 int main(int argc,char**argv){try{
- if(argc==2&&std::string(argv[1])=="--self-test"){m311::self_test();std::cout<<"PASS: Plucker/Klein, IHO band, Channel 37 hysteresis, cycle overflow, 1787/2000 signature\n";return 0;}
+ if(argc==2&&std::string(argv[1])=="--self-test"){m311::self_test();std::cout<<"PASS: lossless per-bit Grassmannian codec, Plucker/Klein, IHO band, Channel 37 hysteresis, cycle overflow, 1787/2000 signature\n";return 0;}
  m311::B8 a{1,0,1,0,0,1,0,1};auto p=m311::project(a);
  m311::State s{m311::cross,false,59,44000,m311::sig};auto t=m311::step(s);
  std::cout<<"P_star_bits="<<boost::multiprecision::msb(m311::Pstar)+1<<"\n"
