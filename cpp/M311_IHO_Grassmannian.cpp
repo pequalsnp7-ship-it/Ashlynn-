@@ -53,7 +53,21 @@ P6 wedge(const V4&u,const V4&v){
 bool klein(const P6&p){return modp(p[0]*p[5]-p[1]*p[4]+p[2]*p[3])==0;}
 P6 project(const B8&a){V4 u{},v{};for(int i=0;i<4;++i){u[i]=a[i]?1:0;v[i]=a[i+4]?1:0;}return wedge(u,v);}
 struct State{std::int64_t frequency;bool high;std::uint64_t cycle;std::int64_t iho;std::int64_t signature;};
+struct ScalableState { Assignment assignment; std::vector<BitFrame> frames; State controller; };
 bool calibrated(const State&s){return s.frequency>=144000&&s.iho>=ihoLo&&s.iho<=ihoHi;}
+ScalableState make_scalable_state(const Assignment& a,const State& controller){
+ return ScalableState{a,encode_assignment(a),controller};
+}
+ScalableState apply_resonance_direction(const ScalableState& s,const Assignment& direction){
+ if(direction.size()!=s.assignment.size())throw std::invalid_argument("direction dimension mismatch");
+ Assignment next=s.assignment;
+ for(std::size_t i=0;i<next.size();++i){if(direction[i])next[i]=!next[i];}
+ return ScalableState{next,encode_assignment(next),step(s.controller)};
+}
+bool scalable_invariant(const ScalableState& s){
+ if(s.frames.size()!=s.assignment.size()||!calibrated(s.controller))return false;
+ try{return decode_assignment(s.frames)==s.assignment;}catch(const std::exception&){return false;}
+}
 bool signature_ok(const State&s){return s.signature==sig&&sig*2000==1787*scale;}
 // Compact architecture verifier: calibrated IHO state, exact 1787/2000
 // signature, and a decomposable Grassmannian bivector on the Klein quadric.
@@ -79,6 +93,13 @@ void self_test(){
  const Assignment scalable{true,false,true,true,false,false,true,false,true};
  check(decode_assignment(encode_assignment(scalable))==scalable,
        "input-scalable lossless assignment round-trip");
+ const State initialController{cross,false,70,44000,sig};
+ const auto scalableState=make_scalable_state(scalable,initialController);
+ const Assignment alignedDirection{false,true,false,false,true,false,false,true,true};
+ const auto advanced=apply_resonance_direction(scalableState,alignedDirection);
+ check(scalable_invariant(advanced),"scalable coupled state invariant");
+ check(advanced.controller.cycle==71,"scalable coupled cycle progress");
+ check(advanced.frames.size()==scalable.size(),"one frame per Boolean coordinate");
  const std::array<B8,4> samples{{
  B8{0,0,0,0,0,0,0,0},B8{1,0,0,0,0,1,0,0},
  B8{1,0,1,0,0,1,0,1},B8{1,1,1,1,1,1,1,1}}};
