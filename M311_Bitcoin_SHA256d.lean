@@ -28,7 +28,7 @@ abbrev Digest := Array UInt8
 def word (n : Nat) : Word := UInt32.ofNat n
 
 def rotr (x : Word) (n : Nat) : Word :=
-  (x >>> word n) ||| (x <<< word (32 - n))
+  UInt32.shiftRight x (word n) ||| UInt32.shiftLeft x (word (32 - n))
 
 def bigSigma0 (x : Word) : Word :=
   rotr x 2 ^^^ rotr x 13 ^^^ rotr x 22
@@ -157,7 +157,12 @@ def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
   Array.ofFn fun byteIndex : Fin 80 =>
     UInt8.ofNat ((List.finRange 8).foldl
       (fun acc bitIndex =>
-        acc + if bits ⟨byteIndex.val*8+bitIndex.val, by omega⟩
+        let bitPosition := byteIndex.val * 8 + bitIndex.val
+        have hbitPosition : bitPosition < 640 := by
+          have hbyte : byteIndex.val < 80 := byteIndex.isLt
+          have hbit : bitIndex.val < 8 := bitIndex.isLt
+          omega
+        acc + if bits ⟨bitPosition, hbitPosition⟩
           then 2^bitIndex.val else 0) 0)
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
