@@ -24,8 +24,14 @@ BitFrame encode_bit(bool b){
 bool bit_frame_klein(const BitFrame& f){
  return f.p[0]*f.p[5]-f.p[1]*f.p[4]+f.p[2]*f.p[3]==0;
 }
+bool canonical_bit_frame(const BitFrame& f){
+ if(f.p[1]!=0 && f.p[1]!=1)return false;
+ const cpp_int x=f.p[1];
+ return f.p[0]==1&&f.p[2]==0&&f.p[3]==0&&f.p[4]==-x&&f.p[5]==-x;
+}
 bool decode_bit(const BitFrame& f){
- if(f.p[1]!=0 && f.p[1]!=1) throw std::invalid_argument("non-Boolean p13 payload");
+ if(!canonical_bit_frame(f)||!bit_frame_klein(f))
+  throw std::invalid_argument("non-canonical Boolean Plucker frame");
  return f.p[1]==1;
 }
 std::vector<BitFrame> encode_assignment(const Assignment& a){
@@ -94,6 +100,19 @@ void self_test(){
  const Assignment scalable{true,false,true,true,false,false,true,false,true};
  check(decode_assignment(encode_assignment(scalable))==scalable,
        "input-scalable lossless assignment round-trip");
+ for(std::size_t n=0;n<=64;++n){
+  Assignment sample(n);
+  for(std::size_t i=0;i<n;++i)sample[i]=((17*i+13*n)%7)<3;
+  const auto frames=encode_assignment(sample);
+  check(decode_assignment(frames)==sample,"bounded-width assignment round-trip");
+  for(const auto& frame:frames)
+   check(canonical_bit_frame(frame)&&bit_frame_klein(frame),
+         "canonical per-bit Klein frame");
+ }
+ auto malformed=encode_bit(true);malformed.p[3]=1;
+ bool malformedRejected=false;
+ try{(void)decode_bit(malformed);}catch(const std::invalid_argument&){malformedRejected=true;}
+ check(malformedRejected,"reject non-canonical frame");
  const State initialController{cross,false,70,44000,sig};
  const auto scalableState=make_scalable_state(scalable,initialController);
  const Assignment alignedDirection{false,true,false,false,true,false,false,true,true};
