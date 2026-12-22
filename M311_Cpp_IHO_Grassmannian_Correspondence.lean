@@ -1,4 +1,4 @@
-import M311_Integer_SEB_Plucker_Population
+import M311_Resonant_Plucker_IHO_Population
 
 /-!
 # C++ / Lean correspondence boundary for the M-311 IHO–Grassmannian component
@@ -14,6 +14,7 @@ namespace Encoding
 
 open M311.Bitcoin.Entry11
 open M311.Geometry
+open M311.Complexity.SAT
 open M311.Unified
 
 /-- The C++ verifier tick is exactly the rational M-311 reference 1787/2000. -/
