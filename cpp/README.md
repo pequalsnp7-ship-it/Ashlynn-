@@ -11,4 +11,4 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The current reference checks the eight-bit Gr(2,4) projection, exact Klein relation, calibrated IHO band, Channel 37 hysteresis, cycle overflow guard, and exact 1787/2000 signature. It is not an arbitrary-size SAT solver and does not claim the universal M-311 alignment theorem.
+The reference checks both the legacy eight-bit projection and a lossless per-bit Gr(2,4) assignment codec, plus exact Klein relations, calibrated IHO band, Channel 37 hysteresis, cycle overflow guard, and the exact 1787/2000 signature. The per-bit codec scales linearly with assignment length and round-trips Boolean states; it does not establish that M-311 dynamics find a satisfying assignment or prove the universal alignment theorem.
