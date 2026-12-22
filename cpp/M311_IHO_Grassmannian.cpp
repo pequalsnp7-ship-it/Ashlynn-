@@ -1,0 +1,59 @@
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <boost/multiprecision/cpp_int.hpp>
+
+// Exact IHO/Grassmannian reference component. This is a bounded geometric
+// state-transition module, not a general SAT solver or a universal proof.
+using boost::multiprecision::cpp_int;
+namespace m311 {
+using V4=std::array<cpp_int,4>; using P6=std::array<cpp_int,6>;
+using B8=std::array<bool,8>;
+const cpp_int Pstar=(cpp_int(1)<<311)-45;
+constexpr std::int64_t scale=10000, sig=8935, cross=5888000, release=5887500;
+constexpr std::int64_t ihoLo=42000, ihoHi=45000;
+cpp_int modp(const cpp_int& x){cpp_int r=x%Pstar; return r<0?r+Pstar:r;}
+P6 wedge(const V4&u,const V4&v){
+ return {modp(u[0]*v[1]-u[1]*v[0]),modp(u[0]*v[2]-u[2]*v[0]),
+ modp(u[0]*v[3]-u[3]*v[0]),modp(u[1]*v[2]-u[2]*v[1]),
+ modp(u[1]*v[3]-u[3]*v[1]),modp(u[2]*v[3]-u[3]*v[2])};
+}
+bool klein(const P6&p){return modp(p[0]*p[5]-p[1]*p[4]+p[2]*p[3])==0;}
+P6 project(const B8&a){V4 u{},v{};for(int i=0;i<4;++i){u[i]=a[i]?1:0;v[i]=a[i+4]?1:0;}return wedge(u,v);}
+struct State{std::int64_t frequency;bool high;std::uint64_t cycle;std::int64_t iho;std::int64_t signature;};
+bool calibrated(const State&s){return s.frequency>=144000&&s.iho>=ihoLo&&s.iho<=ihoHi;}
+bool signature_ok(const State&s){return s.signature==sig&&sig*2000==1787*scale;}
+State step(const State&s){
+ if(!calibrated(s))throw std::invalid_argument("outside calibrated IHO region");
+ if(s.cycle==std::numeric_limits<std::uint64_t>::max())throw std::overflow_error("cycle overflow");
+ State t=s;if(!t.high&&t.frequency>=cross)t.high=true;
+ else if(t.high&&t.frequency<release)t.high=false;++t.cycle;return t;
+}
+void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
+void self_test(){
+ const std::array<B8,4> samples{{
+ B8{0,0,0,0,0,0,0,0},B8{1,0,0,0,0,1,0,0},
+ B8{1,0,1,0,0,1,0,1},B8{1,1,1,1,1,1,1,1}}};
+ for(const auto&a:samples)check(klein(project(a)),"Klein relation");
+ State s{cross,false,59,44000,sig};auto t=step(s);
+ check(t.high&&t.cycle==60&&signature_ok(t),"crossing/signature/cycle");
+ check(step(State{release,true,60,ihoLo,sig}).high,"inclusive hysteresis hold");
+ check(!step(State{release-1,true,61,ihoHi,sig}).high,"hysteresis release");
+ bool rejected=false;try{(void)step(State{144000,false,0,ihoLo-1,sig});}
+ catch(const std::invalid_argument&){rejected=true;}check(rejected,"IHO band guard");
+ rejected=false;try{(void)step(State{144000,false,std::numeric_limits<std::uint64_t>::max(),44000,sig});}
+ catch(const std::overflow_error&){rejected=true;}check(rejected,"cycle overflow guard");
+}
+}
+int main(int argc,char**argv){try{
+ if(argc==2&&std::string(argv[1])=="--self-test"){m311::self_test();std::cout<<"PASS: Plucker/Klein, IHO band, Channel 37 hysteresis, cycle overflow, 1787/2000 signature\n";return 0;}
+ m311::B8 a{1,0,1,0,0,1,0,1};auto p=m311::project(a);
+ m311::State s{m311::cross,false,59,44000,m311::sig};auto t=m311::step(s);
+ std::cout<<"P_star_bits="<<boost::multiprecision::msb(m311::Pstar)+1<<"\n"
+ <<"klein_exact="<<(m311::klein(p)?"true":"false")<<"\n"
+ <<"verifier_signature="<<(m311::signature_ok(s)?"true":"false")<<"\n"
+ <<"channel37_high="<<(t.high?"true":"false")<<"\ncycle="<<t.cycle<<"\n";return 0;
+ }catch(const std::exception&e){std::cerr<<e.what()<<"\n";return 1;}}
