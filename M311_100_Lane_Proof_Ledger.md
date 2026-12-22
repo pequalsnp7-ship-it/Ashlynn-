@@ -8,11 +8,11 @@ This ledger assigns 100 logical proof lanes. A lane is a named proof obligation,
 
 | Lanes | Proof responsibility | Current status |
 |---|---|---|
-| 01–05 | Exact P* arithmetic, Boolean-to-bivector projection, six Plucker minors, Klein identity | C++ reference implemented; local compile/self-test passed; Lean kernel correspondence pending |
-| 06–10 | IHO fixed-point encoding, [4.2,4.5] band, exact 1787/2000 signature, Channel 37 crossing/release, cycle overflow | C++ reference implemented; local tests passed; Lean bridge queued for kernel audit |
+| 01–05 | Exact P* arithmetic, Boolean-to-bivector projection, six Plucker minors, Klein identity | C++ reference implemented; local prototype compile/self-test passed; GitHub compile blocked by missing Boost headers; Lean kernel correspondence pending |
+| 06–10 | IHO fixed-point encoding, [4.2,4.5] band, exact 1787/2000 signature, Channel 37 crossing/release, cycle overflow | C++ reference implemented; local prototype tests passed; hosted CI dependency repair committed; Lean bridge kernel audit pending |
 | 11–15 | SEB transition semantics and exact rational/integer equivalence | Integer release boundary corrected to inclusive <= 5,887,500; Lean CI pending |
 | 16–20 | Hysteresis invariance, admissible-state preservation, transition composition | Existing Lean lemmas available; integrated branch kernel result pending |
-| 21–25 | Combined alignment verifier: calibrated state + 1787/2000 signature + Klein condition | C++ reference implementation and regression test added; local test passed |
+| 21–25 | Combined alignment verifier: calibrated state + 1787/2000 signature + Klein condition | C++ reference implementation and combined regression test added; local prototype test passed; hosted CI compile still needs rerun |
 | 26–30 | Population spectral decomposition and consensus/transverse participation | Existing Lean spectral module; no new universal result claimed |
 | 31–35 | Derive state-wide resonance invariant from SEB, Information-Lagrangian, PHG/IHO and spectra | Open theorem obligation |
 | 36–40 | Prove invariant preservation and nontrivial alignment progress without target leakage | Open theorem obligation |
@@ -26,14 +26,14 @@ This ledger assigns 100 logical proof lanes. A lane is a named proof obligation,
 | 76–80 | Certificate format, canonicalization, and independent Boolean verification | Witness verifier exists; generalized end-to-end certificate contract pending |
 | 81–85 | UNSAT certificate construction and checker soundness | Open beyond existing component lemmas |
 | 86–90 | No-target-leakage, assumption audit, and sound terminal-state classification | Partial component work; universal contract open |
-| 91–95 | Lean integration, theorem dependency closure, and `--trust=0` checking | CI run #847 pending at ledger creation |
-| 96–100 | C++ reproducible build, regression suite, CI evidence, and final proof manifest | C++ workflow run #3 queued at ledger creation |
+| 91–95 | Lean integration, theorem dependency closure, and `--trust=0` checking | Lean workflow run #847 was cancelled during toolchain installation after later branch pushes; no kernel result |
+| 96–100 | C++ reproducible build, regression suite, CI evidence, and final proof manifest | C++ workflow run #3 failed at compile because Boost headers were absent; workflow now installs libboost-dev, but a successful rerun is not yet observed |
 
 ## Evidence recorded in this branch
 
 - C++ reference component: `cpp/M311_IHO_Grassmannian.cpp`.
 - CMake build/test: `cpp/CMakeLists.txt`.
-- C++ CI: `.github/workflows/m311-cpp-integration.yml`.
+- C++ CI: `.github/workflows/m311-cpp-integration.yml`; first run #3 exposed missing Boost, and the workflow now installs `libboost-dev`.
 - Lean correspondence: `M311_Cpp_IHO_Grassmannian_Correspondence.lean`.
 - Lean module registration: `lakefile.lean`.
 - Lean CI includes the correspondence target: `.github/workflows/lean4-kernel.yml`.
