@@ -53,6 +53,7 @@ P6 wedge(const V4&u,const V4&v){
 bool klein(const P6&p){return modp(p[0]*p[5]-p[1]*p[4]+p[2]*p[3])==0;}
 P6 project(const B8&a){V4 u{},v{};for(int i=0;i<4;++i){u[i]=a[i]?1:0;v[i]=a[i+4]?1:0;}return wedge(u,v);}
 struct State{std::int64_t frequency;bool high;std::uint64_t cycle;std::int64_t iho;std::int64_t signature;};
+State step(const State& s); // defined below after calibration guards
 struct ScalableState { Assignment assignment; std::vector<BitFrame> frames; State controller; };
 bool calibrated(const State&s){return s.frequency>=144000&&s.iho>=ihoLo&&s.iho<=ihoHi;}
 ScalableState make_scalable_state(const Assignment& a,const State& controller){
