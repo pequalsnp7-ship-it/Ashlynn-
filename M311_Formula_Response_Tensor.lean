@@ -53,6 +53,35 @@ def deriveClauseResponseTensor (A : Assignment n)
    (1 - 2 * v) * (1 - 2 * w) * u,
    (1 - 2 * u) * (1 - 2 * v) * (1 - 2 * w)⟩
 
+/-- Each derived clause coefficient has magnitude at most one.
+The bound follows from Boolean falsity indicators; it is independent of
+the number of variables and does not rely on floating-point arithmetic. -/
+theorem derived_clause_tensor_coefficients_bounded
+    (A : Assignment n) (C : ThreeClause n) :
+    Int.natAbs (deriveClauseResponseTensor A C).linearLeft ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).linearMiddle ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).linearRight ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).pairLeftMiddle ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).pairLeftRight ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).pairMiddleRight ≤ 1 ∧
+    Int.natAbs (deriveClauseResponseTensor A C).cubic ≤ 1 := by
+  have hu : literalFalseIndicator A C.left = 0 ∨
+      literalFalseIndicator A C.left = 1 := by
+    unfold literalFalseIndicator
+    split <;> simp_all
+  have hv : literalFalseIndicator A C.middle = 0 ∨
+      literalFalseIndicator A C.middle = 1 := by
+    unfold literalFalseIndicator
+    split <;> simp_all
+  have hw : literalFalseIndicator A C.right = 0 ∨
+      literalFalseIndicator A C.right = 1 := by
+    unfold literalFalseIndicator
+    split <;> simp_all
+  rcases hu with hu | hu <;>
+    rcases hv with hv | hv <;>
+    rcases hw with hw | hw <;>
+    simp [deriveClauseResponseTensor, hu, hv, hw] <;> norm_num
+
 /-- The formula tensor retains one derived tensor for every clause occurrence. -/
 def deriveFormulaResponseTensor (A : Assignment n)
     (F : ThreeCNF n) : List ClauseResponseTensor :=
