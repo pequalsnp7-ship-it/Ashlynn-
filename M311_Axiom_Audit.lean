@@ -192,4 +192,5 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Unified.scalableStep_decode_exact
 #print axioms M311.Unified.scalableStep_all_frames_klein
 #print axioms M311.Unified.scalableStep_cycle_progress
+#print axioms M311.Unified.scalableStep_verifier_signature_exact
 #print axioms M311.Unified.scalableFrameSlotCount_linear
