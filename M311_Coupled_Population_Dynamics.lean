@@ -176,9 +176,17 @@ M311_Population_Spectral_SEB. The consensus and transverse components are
 recomputed from the current Boolean population for every ranking pass.
 -/
 
-/-- Exact spectral participation used to rank a proposed population flip. -/
+/-- Member-resolved transverse resonance score for a proposed flip.
+
+The previous score used only the coordinate-wide aggregate
+`spectralParticipation X i`, so every population member at coordinate i
+received exactly the same rank. That erased the member component of the
+SEB transverse mode. The corrected score uses the exact centered spin
+component of member r at coordinate i. It is computed over integers, with
+no eigensolver or rounding. This repairs the ranking signal; it does not
+by itself establish universal escape from every positive-energy fixed point. -/
 def exactSpectralScore (X : Population n K) (q : Fin K × Fin n) : ℕ :=
-  PopulationSpectrum.spectralParticipation X q.2
+  Int.natAbs (PopulationSpectrum.centeredCoordinate X q.2 q.1)
 
 /-- Candidate population flips ranked by the current state's exact
 consensus/transverse spectral participation. -/
