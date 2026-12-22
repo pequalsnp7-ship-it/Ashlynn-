@@ -43,8 +43,7 @@ theorem encodeBit_klein (b : Bool) :
 
 theorem encodeBit_p13 (b : Bool) :
     (encodeBit b).p13 = bitInt b := by
-  cases b <;> norm_num [encodeBit, assignmentRow1, assignmentRow2,
-    bitInt, pluckerEncode]
+  cases b <;> decide
 
 /-- Exact six-slot integer frame emitted by the C++ reference codec. -/
 theorem encodeBit_coordinates (b : Bool) :
