@@ -13,7 +13,7 @@ Status: active proof orchestration ledger. The 100 lanes and 77,000,000,000,000 
 | Artifact | Commit | Result | Status |
 |---|---|---|---|
 | `M311_CNF_Population_Response_Aggregation.lean` | `37cabda44ed0067978fa4e548c7882a2d00cabc9` | Exact CNF sum and population sum response identities are stated and proved in Lean source | PROVED-IN-SOURCE; kernel pending |
-| `M311_SEB_Response_Coupling_Audit.lean` | `e817fad2c283b32e8d7a03a74cda3b568d56f425` | Corrected three-variable counterexample: same population/SEB spectrum and same initial violation count (=1), but the same coordinated toggle has response -1 for one formula and +1 for the other | PROVED-IN-SOURCE; kernel pending |\n| `M311_Formula_Response_Tensor.lean` | `ae726b55911fe8f771be65385932099cb1dced3f0` | Derives all seven exact clause-response coefficients from current assignment and signed clause; formula tensor evaluation theorem recovers aggregate CNF response, including repeated variables | PROVED-IN-SOURCE; kernel pending |
+| `M311_SEB_Response_Coupling_Audit.lean` | `e817fad2c283b32e8d7a03a74cda3b568d56f425` | Corrected three-variable counterexample: same population/SEB spectrum and same initial violation count (=1), but the same coordinated toggle has response -1 for one formula and +1 for the other | PROVED-IN-SOURCE; kernel pending |\n| `M311_Formula_Response_Tensor.lean` | `e8a92a7531766171af7a43cff3377320d157d533` | Derives all seven exact clause-response coefficients from current assignment and signed clause; exact tensor evaluation theorem plus per-clause coefficient magnitude bounds | PROVED-IN-SOURCE; kernel pending |
 
 ## Mathematical finding
 
@@ -36,7 +36,7 @@ Each lane retains 770,000,000,000 logical slots (total 77,000,000,000,000). The 
 | Lanes | Current assignment | Status |
 |---|---|---|
 | 00–09 | Reproduce and extend polarity/local-trap counterexamples; check repeated literals and variable reuse | ATTEMPTED; one exact polarity counterexample committed |
-| 10–19 | Complete CNF/population response tensor, coefficient extraction, repeated-variable quotienting, bit bounds | PARTIAL; formula-derived seven-coefficient tensor and exact evaluation identity committed; bit bounds remain |
+| 10–19 | Complete CNF/population response tensor, coefficient extraction, repeated-variable quotienting, bit bounds | PARTIAL; formula-derived seven-coefficient tensor, exact evaluation identity, and per-clause coefficient magnitude bounds committed; aggregate bit-width/operation bounds remain |
 | 20–29 | Map SEB consensus/transverse state to formula-indexed response coefficients; prove tensor transport under M-311 transition | BLOCKED; Boolean-layer tensor now explicit, geometric/state transport remains |
 | 30–39 | Prove general-n PHG/Grassmannian/Plücker encoding and update compatibility | PARTIAL; current bridge is fixed eight-variable |
 | 40–49 | Prove exact IHO/Newton Rotor/Channel 37 state transport into the same response tensor | QUEUED |
@@ -60,7 +60,7 @@ Required theorem:
 4. The transition/certificate generator has a deterministic polynomial bit-operation bound.
 5. All claims are Lean-kernel checked in the integrated dependency graph.
 
-The new `M311_Formula_Response_Tensor.lean` derives the formula-indexed seven-coefficient tensor directly from the current assignment and each signed clause, then states an exact evaluation theorem recovering the CNF response. This is the Boolean-layer coupling artifact; it does not yet establish a PHG/IHO/SEB state transport invariant.\n\nThe corrected equal-energy counterexample must remain as an adversarial regression test. The earlier one-variable version was invalid because its initial energies differed; it has been replaced, not retained. Any proposed `Phi` that depends only on population spectral participation is rejected by it.
+The new `M311_Formula_Response_Tensor.lean` derives the formula-indexed seven-coefficient tensor directly from the current assignment and each signed clause, states an exact evaluation theorem recovering the CNF response, and bounds the magnitude of every individual clause coefficient by one. This is the Boolean-layer coupling artifact; it does not yet establish a PHG/IHO/SEB state transport invariant.\n\nThe corrected equal-energy counterexample must remain as an adversarial regression test. The earlier one-variable version was invalid because its initial energies differed; it has been replaced, not retained. Any proposed `Phi` that depends only on population spectral participation is rejected by it.
 
 ## Status vocabulary
 - QUEUED: no derivation or artifact yet.
