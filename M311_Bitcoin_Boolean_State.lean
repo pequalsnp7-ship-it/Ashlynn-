@@ -49,8 +49,9 @@ def hashMeetsTarget (sha256d : SHA256dBits)
   decide (digestValue (sha256d header) ≤ target)
 
 /-- Controller admissibility is converted to a Boolean decision. -/
-def controllerAdmissible (s : Entry11.FrequencyState) : Bool :=
-  decide (Entry11.EntryAdmissible s)
+noncomputable def controllerAdmissible (s : Entry11.FrequencyState) : Bool := by
+  classical
+  exact decide (Entry11.EntryAdmissible s)
 
 /-- Full Boolean acceptance state: controller constraints AND independent hash target check. -/
 def evalCandidate (sha256d : SHA256dBits) (target : Nat)
