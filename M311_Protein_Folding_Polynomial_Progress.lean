@@ -148,18 +148,11 @@ def decideWith (M : HarmonicModel) {n : ℕ} (f : CNF n) : Bool :=
 /-- Every YES result carries an independently verified satisfying assignment. -/
 theorem decision_sound (M : HarmonicModel)
     {n : ℕ} (f : CNF n) (h : decideWith M f = true) : IsSAT f := by
+  unfold decideWith at h
   cases hd : M.decode (M.tune (M.encode f)) with
   | none =>
-      have hdec : decideWith M f = false := by
-        unfold decideWith
-        rw [hd]
-      rw [hdec] at h
-      cases h
+      simp [hd] at h
   | some a =>
-      have hdec : decideWith M f = checkWitness f a := by
-        unfold decideWith
-        rw [hd]
-      rw [hdec] at h
       exact ⟨a, h⟩
 
 /-- Completeness: a model satisfying its SAT alignment contract returns YES. -/
