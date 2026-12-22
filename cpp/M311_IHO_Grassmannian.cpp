@@ -123,6 +123,13 @@ void self_test(){
  check(scalable_invariant(advanced),"scalable coupled state invariant");
  check(advanced.controller.cycle==71,"scalable coupled cycle progress");
  check(advanced.frames.size()==scalable.size(),"one frame per Boolean coordinate");
+ const auto badSignature=make_scalable_state(
+  scalable,State{cross,false,72,44000,0});
+ check(!scalable_invariant(badSignature),"reject invalid verifier signature");
+ bool invalidStateRejected=false;
+ try{(void)apply_resonance_direction(badSignature,alignedDirection);}
+ catch(const std::invalid_argument&){invalidStateRejected=true;}
+ check(invalidStateRejected,"do not advance invalid scalable state");
  const std::array<B8,4> samples{{
  B8{0,0,0,0,0,0,0,0},B8{1,0,0,0,0,1,0,0},
  B8{1,0,1,0,0,1,0,1},B8{1,1,1,1,1,1,1,1}}};
