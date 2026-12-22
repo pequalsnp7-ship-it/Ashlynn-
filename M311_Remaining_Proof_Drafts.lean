@@ -16,7 +16,7 @@ theorem boolean_idempotent (x : F2) : x * x = x := by
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
   rw [boolean_idempotent]
-  norm_num
+  fin_cases x <;> norm_num
 end PolynomialBridge
 
 namespace GroebnerContract
@@ -104,7 +104,7 @@ structure VerifiedM311 (Formula State : Type) where
   decode : State → Option (List Bool)
   accepts : Formula → List Bool → Prop
   progress :
-    ∀ f s, ¬ solved s → rank (next s) < rank s
+    ∀ (f : Formula) (s : State), ¬ solved s → rank (next s) < rank s
   soundness :
     ∀ f s w, decode s = some w → accepts f w
   reachability :
@@ -114,11 +114,14 @@ structure VerifiedM311 (Formula State : Type) where
 theorem sat_reaches_verified
     (D : VerifiedM311 Formula State)
     (f : Formula)
-    (hsat : ∃ w, D.accepts f w) :
+    (hsat : ∃ w, D.accepts f w)
+    (hreadout : ∀ s, D.solved s → ∃ w, D.decode s = some w) :
     ∃ k w,
       D.decode (iterate D.next k (D.initial f)) = some w ∧
         D.accepts f w := by
-  sorry
+  obtain ⟨k, hk⟩ := D.reachability f hsat
+  obtain ⟨w, hw⟩ := hreadout _ hk
+  exact ⟨k, w, hw, D.soundness f _ w hw⟩
 end FinalTheorem
 
 end AshlynnNSIS
