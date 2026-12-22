@@ -6,7 +6,7 @@
 #include <string>
 #include <boost/multiprecision/cpp_int.hpp>
 
-// Exact IHO/Grassmannian reference component. This is a bounded geometric
+// Exact IHO/Grassmannian reference component; Boost multiprecision is a build dependency. This is a bounded geometric
 // state-transition module, not a general SAT solver or a universal proof.
 using boost::multiprecision::cpp_int;
 namespace m311 {
