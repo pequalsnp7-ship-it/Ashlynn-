@@ -12,7 +12,7 @@ abbrev F2 := ZMod 2
 abbrev BoolAssignment (n : Nat) := Fin n → F2
 
 theorem boolean_idempotent (x : F2) : x * x = x := by
-  fin_cases x <;> norm_num
+  fin_cases x <;> norm_num [F2, ZMod]
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
   rw [boolean_idempotent]
@@ -65,7 +65,33 @@ theorem finite_pair_processing
     (hstep : ∀ k, (run k).pendingPairs > 0 →
       Step (run k) (run (k+1))) :
     ∃ k ≤ initial.pendingPairs, Complete (run k) := by
-  sorry
+  have aux : ∀ m k, (run k).pendingPairs = m →
+      ∃ j ≤ m, Complete (run (k + j)) := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+        intro k hcount
+        by_cases hzero : m = 0
+        · subst m
+          refine ⟨0, Nat.le_refl _, ?_⟩
+          simpa [Complete] using hcount
+        · have hpos : (run k).pendingPairs > 0 := by omega
+          have hs := hstep k hpos
+          have hnext : (run (k + 1)).pendingPairs = m - 1 := by
+            omega
+          have hlt : m - 1 < m := by omega
+          obtain ⟨j, hj, hdone⟩ := ih (m - 1) hlt (k + 1) hnext
+          refine ⟨j + 1, ?_, ?_⟩
+          · omega
+          · have hindex : k + (j + 1) = (k + 1) + j := by omega
+            rw [hindex]
+            exact hdone
+  have hcount : (run 0).pendingPairs = initial.pendingPairs := by
+    rw [hstart]
+  obtain ⟨k, hk, hdone⟩ := aux initial.pendingPairs 0 hcount
+  refine ⟨k, ?_, ?_⟩
+  · simpa using hk
+  · simpa using hdone
 end Buchberger
 
 namespace PopulationProgress
@@ -86,7 +112,33 @@ theorem no_infinite_strict_progress
     (hstep : ∀ k, ¬ D.solved (orbit k) →
       orbit (k+1) = D.next (orbit k)) :
     ∃ k ≤ D.rank initial, D.solved (orbit k) := by
-  sorry
+  classical
+  have aux : ∀ m k, D.rank (orbit k) = m →
+      ∃ j ≤ m, D.solved (orbit (k + j)) := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+        intro k hcount
+        by_cases hsolved : D.solved (orbit k)
+        · exact ⟨0, Nat.le_refl _, by simpa using hsolved⟩
+        · have hdrop := hprogress (orbit k) hsolved
+          have hnextEq := hstep k hsolved
+          have hnext : D.rank (orbit (k + 1)) = m - 1 := by
+            rw [hnextEq]
+            omega
+          have hlt : m - 1 < m := by omega
+          obtain ⟨j, hj, hdone⟩ := ih (m - 1) hlt (k + 1) hnext
+          refine ⟨j + 1, ?_, ?_⟩
+          · omega
+          · have hindex : k + (j + 1) = (k + 1) + j := by omega
+            rw [hindex]
+            exact hdone
+  have hcount : D.rank (orbit 0) = D.rank initial := by
+    rw [hstart]
+  obtain ⟨k, hk, hdone⟩ := aux (D.rank initial) 0 hcount
+  refine ⟨k, ?_, ?_⟩
+  · simpa using hk
+  · simpa using hdone
 end PopulationProgress
 
 namespace FinalTheorem
