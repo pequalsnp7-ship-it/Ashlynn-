@@ -12,11 +12,10 @@ abbrev F2 := ZMod 2
 abbrev BoolAssignment (n : Nat) := Fin n → F2
 
 theorem boolean_idempotent (x : F2) : x * x = x := by
-  fin_cases x <;> norm_num [F2, ZMod]
+  fin_cases x <;> decide
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
-  rw [boolean_idempotent]
-  fin_cases x <;> norm_num
+  fin_cases x <;> decide
 end PolynomialBridge
 
 namespace GroebnerContract
