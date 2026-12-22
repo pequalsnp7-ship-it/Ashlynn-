@@ -28,7 +28,7 @@ def integerModeUpdate (mode : FrequencyMode) (frequencyTick : ℤ) :
     FrequencyMode :=
   match mode with
   | .low => if 5888000 ≤ frequencyTick then .high else .low
-  | .high => if frequencyTick < 5887500 then .low else .high
+  | .high => if frequencyTick ≤ 5887500 then .low else .high
 
 /-- A deterministic SEB controller tick: preserve measurements, update mode,
 and advance the cycle exactly once. -/
@@ -72,6 +72,22 @@ theorem release_iff_integer_tick (t : ℤ) :
     norm_num [releaseThreshold, channelCrossing, hysteresis] at hdiv ⊢
     exact hdiv
 
+/-- The inclusive release boundary is exactly 5,887,500 integer ticks. -/
+theorem release_le_iff_integer_tick (t : ℤ) :
+    (t : ℚ) / 10000 ≤ releaseThreshold ↔ t ≤ 5887500 := by
+  constructor
+  · intro h
+    have hmul := mul_le_mul_of_nonneg_right h
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [releaseThreshold, channelCrossing, hysteresis] at hmul
+    exact_mod_cast hmul
+  · intro h
+    have hq : (t : ℚ) ≤ (5887500 : ℚ) := by exact_mod_cast h
+    have hdiv := div_le_div_of_nonneg_right hq
+      (by norm_num : (0 : ℚ) ≤ 10000)
+    norm_num [releaseThreshold, channelCrossing, hysteresis] at hdiv ⊢
+    exact hdiv
+
 /-- Integer mode selection agrees exactly with the rational hysteresis rule. -/
 theorem integerModeUpdate_matches_rational
     (mode : FrequencyMode) (t : ℤ) :
@@ -79,7 +95,7 @@ theorem integerModeUpdate_matches_rational
       nextMode mode ((t : ℚ) / 10000) := by
   cases mode
   · simp [integerModeUpdate, nextMode, crossing_iff_integer_tick]
-  · simp [integerModeUpdate, nextMode, release_iff_integer_tick]
+  · simp [integerModeUpdate, nextMode, release_le_iff_integer_tick]
 
 /-- One integer tick decodes to a valid SEB transition whenever the input
 integer state satisfies the calibrated integer bounds. -/
