@@ -1,0 +1,30 @@
+name: M-311 C++ IHO and Grassmannian checks
+
+on:
+  push:
+    branches: [m311-iho-grassmannian-cpp-20261221]
+    paths:
+      - 'cpp/**'
+      - 'M311_IHO_Grassmannian_CPP_Integration.md'
+      - '.github/workflows/m311-cpp-integration.yml'
+  pull_request:
+    paths:
+      - 'cpp/**'
+      - 'M311_IHO_Grassmannian_CPP_Integration.md'
+      - '.github/workflows/m311-cpp-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++ reference
+        run: cmake -S cpp -B build
+      - name: Compile with warnings as errors
+        run: cmake --build build --parallel
+      - name: Run exact arithmetic and controller tests
+        run: ctest --test-dir build --output-on-failure
