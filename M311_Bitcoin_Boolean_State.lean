@@ -71,7 +71,7 @@ theorem evalCandidate_correct
     evalCandidate sha256d target candidate = true ↔
       CandidateValid sha256d target candidate := by
   simp [evalCandidate, controllerAdmissible, hashMeetsTarget,
-    CandidateValid, and_eq_true]
+    CandidateValid]
 
 /-- Soundness: every accepted Boolean state satisfies both independent conditions. -/
 theorem boolean_candidate_sound
