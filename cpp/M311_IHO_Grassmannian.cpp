@@ -30,7 +30,8 @@ bool decode_bit(const BitFrame& f){
 }
 std::vector<BitFrame> encode_assignment(const Assignment& a){
  std::vector<BitFrame> out;out.reserve(a.size());
- for(bool b:a)out.push_back(encode_bit(b));return out;
+ for(bool b:a){out.push_back(encode_bit(b));}
+ return out;
 }
 Assignment decode_assignment(const std::vector<BitFrame>& frames){
  Assignment out;out.reserve(frames.size());
