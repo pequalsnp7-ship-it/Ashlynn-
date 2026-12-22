@@ -201,3 +201,20 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
   - Proves any reported orbit hit carries the exact compact-target and SHA-256d consensus proposition.
   - Does not claim that an orbit must reach a hit, and does not claim the external input schedule is a derived closed-loop M-311 policy.
 - Verification for these new modules and the corrected SHA-256 genesis computations is pending on a workflow for the final source commit. Python reference checks remain supporting evidence only.
+
+
+### Priority-1 closed-loop proof audit and Lean build repair — 2026-12-22
+
+- User designated the unconditional closed-loop M-311 population theorem as priority number one.
+- Re-ran the direct verification evidence for run `50931590029` (run #830 predecessor): registered library build passed, but aggregate `lake build M311` failed. This is a real source failure, not a CI setup failure.
+- Exact aggregate diagnostics from job `157225041237`:
+  1. `M311_Bitcoin_Boolean_State.lean:53`: no synthesized `Decidable (Entry11.EntryAdmissible s)`.
+  2. `M311_Bitcoin_Boolean_State.lean:74`: unknown identifier `and_eq_true`, leaving the Boolean correctness theorem unsolved; Lean's error recovery displayed a synthetic `sorry ()` in the goal. The source itself did not contain a literal `sorry` token.
+  3. `M311_Bitcoin_SHA256.lean:214,222`: stacked `set_option ... in` syntax was rejected before the genesis computation theorems.
+- Corrections committed on the working branch:
+  - `714770c6c4bf3ba6ce0c21dd5ac83e3cceeac9c4`: removed the invalid `and_eq_true` simp argument.
+  - `bb33f36beffdd15c8ca2973c6d4b92fda03d7abe`: changed the SHA theorem option declarations to command-scoped `set_option` syntax.
+  - `1b0c5179ee766110f02daabd590c077214e85743`: made the rational controller decision explicitly classical/noncomputable to resolve the missing Decidable instance. This repairs the proposition-level Boolean specification if Lean accepts the proof, but it is not an executable mining controller; a computable rational comparison implementation remains necessary for executable use.
+- New direct Lean workflow automatically triggered for commit `1b0c5179ee766110f02daabd590c077214e85743`: run ID `50932377959` (run #830), job `157227732587). At the time of this entry it was queued; no kernel result is claimed.
+- Mathematical boundary confirmed from the source: `advancePopulation` still takes externally supplied per-agent masks, next frequency, and next IHO coordinates. The current SEB relation permits a stationary self-loop, and the generic progress-rank module does not instantiate strict decrease for the population transition. Therefore no unconditional closed-loop reachability or termination theorem can be honestly claimed from the current declarations.
+- Next proof actions: obtain the run #830 diagnostics; repair all actual compile errors; replace any noncomputable controller predicate if an executable checker is required; recover or specify the authoritative state-derived M-311 control law without target leakage; then prove its invariants, strict progress, and exact independent SHA256d/compact-target soundness. Do not claim universal PoW reachability or polynomial complexity absent those theorems.
