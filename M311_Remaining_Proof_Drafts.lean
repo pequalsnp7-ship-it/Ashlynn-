@@ -71,11 +71,12 @@ theorem finite_pair_processing
     | h m ih =>
         intro k hcount
         by_cases hzero : m = 0
-        · subst m
-          refine ⟨0, Nat.le_refl _, ?_⟩
-          simpa [Complete] using hcount
+        · have hcount0 : (run k).pendingPairs = 0 := by omega
+          refine ⟨0, by omega, ?_⟩
+          simpa [Complete] using hcount0
         · have hpos : (run k).pendingPairs > 0 := by omega
           have hs := hstep k hpos
+          rcases hs with ⟨hdec, _⟩
           have hnext : (run (k + 1)).pendingPairs = m - 1 := by
             omega
           have hlt : m - 1 < m := by omega
@@ -119,14 +120,14 @@ theorem no_infinite_strict_progress
     | h m ih =>
         intro k hcount
         by_cases hsolved : D.solved (orbit k)
-        · exact ⟨0, Nat.le_refl _, by simpa using hsolved⟩
+        · exact ⟨0, by omega, by simpa using hsolved⟩
         · have hdrop := hprogress (orbit k) hsolved
           have hnextEq := hstep k hsolved
-          have hnext : D.rank (orbit (k + 1)) = m - 1 := by
+          have hnext : D.rank (orbit (k + 1)) < m := by
             rw [hnextEq]
-            omega
-          have hlt : m - 1 < m := by omega
-          obtain ⟨j, hj, hdone⟩ := ih (m - 1) hlt (k + 1) hnext
+            simpa [hcount] using hdrop
+          obtain ⟨j, hj, hdone⟩ :=
+            ih (D.rank (orbit (k + 1))) hnext (k + 1) rfl
           refine ⟨j + 1, ?_, ?_⟩
           · omega
           · have hindex : k + (j + 1) = (k + 1) + j := by omega
