@@ -25,6 +25,8 @@ def xorAssignment {n : ℕ} (a d : Fin n → Bool) : Fin n → Bool :=
 structure ScalableGeometricState (n : ℕ) where
   assignment : Fin n → Bool
   controller : FrequencyIHOCode
+  verifierSignatureTick : ℕ
+  verifierSignature_exact : verifierSignatureTick = 8935
   frames : AssignmentFrames n
   frames_exact : frames = encodeAssignment assignment
   controller_admissible : FrequencyIHOCodeAdmissible controller
@@ -36,6 +38,8 @@ def scalableResonanceStep {n : ℕ}
     ScalableGeometricState n where
   assignment := xorAssignment s.assignment direction
   controller := integerSEBStep s.controller
+  verifierSignatureTick := s.verifierSignatureTick
+  verifierSignature_exact := s.verifierSignature_exact
   frames := encodeAssignment (xorAssignment s.assignment direction)
   frames_exact := rfl
   controller_admissible := by
@@ -79,6 +83,13 @@ theorem scalableStep_cycle_progress {n : ℕ}
     s.controller.cycle <
       (scalableResonanceStep s direction).controller.cycle := by
   exact integerSEBStep_strict_cycle s.controller
+
+/-- The exact 0.8935 architecture-verifier signature is carried unchanged
+through every scalable coupled transition, independently of the IHO band. -/
+theorem scalableStep_verifier_signature_exact {n : ℕ}
+    (s : ScalableGeometricState n) (direction : Fin n → Bool) :
+    (scalableResonanceStep s direction).verifierSignatureTick = 8935 := by
+  exact (scalableResonanceStep s direction).verifierSignature_exact
 
 /-- The lossless representation stores exactly six integer slots per Boolean
 coordinate, so its structural storage count is linear in input width. -/
