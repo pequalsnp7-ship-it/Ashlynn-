@@ -178,3 +178,26 @@ Run the 100-lane campaign on the hardened compact-target source and corrected ag
 - The complete tracked Lean source tree on this branch contains no source module named `M311_Coupled_Population_Dynamics.lean`, `M311_Coordinated_Resonance_Escape.lean`, or `M311_Unified_State_Commuting_Bridge.lean`. These paths returned 404 on the exact branch; no replacement transition equation was inferred.
 - Therefore no artificial Bitcoin population step was added. The next valid integration action is to recover the actual owner-designated M-311 population-update definition and its already-proved transition facts, then connect its state decoding to the exact 80-byte header and independent SHA256d predicate. This Bitcoin branch's missing bridge does not downgrade the owner's separately designated completed M-311 workstreams.
 - The genesis header literal was independently counted from the exact branch source after commit `0c454c4`: 80 bytes total; version 4, previous hash 32, merkle root 32, timestamp 4, nBits 4, nonce 4. This is a structural source check, not a SHA256d kernel result.
+
+
+### Population transition / independent SHA-256d integration — 2026-12-22
+
+- Recovered the source-backed Bitcoin Boolean and population modules from branch `m311-sha256d-kernel-integration-20261220` rather than inventing a new update:
+  - `M311_Bitcoin_Boolean_State.lean`, source blob `dcf3b36`, restored on this branch in commit `c6298bf`.
+  - `M311_Bitcoin_Scalable_Population.lean`, source blob `55fd46f`, restored on this branch in commit `a6706fa`.
+- The recovered transition is exactly:
+  `advancePopulation p masks nextFrequency nextIho`.
+  For each logical agent it applies the source-defined `applyMask` header update and `advanceController` SEB update. It also preserves the 77-trillion logical address space and the 1–1000 physical-agent bound.
+- The source itself explicitly states that per-agent masks, next frequency, and next IHO coordinates are supplied inputs. The closed-loop derivation of those inputs from population/SEB/IHO state remains open. This work does not invent that missing recurrence.
+- Added `M311_Bitcoin_Population_SHA256_Bridge.lean` in commit `3064b89`.
+  - Converts the 640 Boolean header coordinates into the six exact fixed-width fields in Bitcoin wire order: version, previous hash, merkle root, time, nBits, nonce.
+  - Proves the resulting serialization is exactly 80 bytes and records byte-slice correspondence for all six fields.
+  - Defines an independent mainnet verifier using the local SHA-256d implementation, Bitcoin little-endian digest integer, and compact-target validity/expansion.
+  - Proves that the verifier checks the header produced by the actual population transition, not the pre-transition header, and that a positive result entails the exact mainnet target predicate.
+- Registered the restored modules and bridge in `lakefile.lean` (commit `9ac1708`) and aggregate `M311.lean` (commit `2bc44f9`).
+- Extended `M311_Bitcoin_Engine_Reachability.lean` in commit `5059a7d`, then removed a vacuous placeholder declaration in cleanup commit `c1271d2`.
+  - Adds an explicit `TransitionInputs` structure and deterministic `step` using the recovered `advancePopulation`.
+  - Defines an orbit over an explicit input schedule, proves epoch advancement and per-agent mask/header update, and defines independent post-transition mainnet verification.
+  - Proves any reported orbit hit carries the exact compact-target and SHA-256d consensus proposition.
+  - Does not claim that an orbit must reach a hit, and does not claim the external input schedule is a derived closed-loop M-311 policy.
+- Verification for these new modules and the corrected SHA-256 genesis computations is pending on a workflow for the final source commit. Python reference checks remain supporting evidence only.
