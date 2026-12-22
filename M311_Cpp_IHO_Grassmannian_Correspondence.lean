@@ -66,7 +66,7 @@ theorem cpp_lossless_frame_coordinates (b : Bool) :
     (M311.Geometry.AssignmentCodec.encodeBit b).p13 =
       M311.Geometry.AssignmentCodec.bitInt b ∧
     (M311.Geometry.AssignmentCodec.encodeBit b).p14 = 0 ∧
-    (M311.Geometry.AssignmentCodec.encodeBit b).p23 = -1 ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p23 = 0 ∧
     (M311.Geometry.AssignmentCodec.encodeBit b).p24 =
       -M311.Geometry.AssignmentCodec.bitInt b ∧
     (M311.Geometry.AssignmentCodec.encodeBit b).p34 =
