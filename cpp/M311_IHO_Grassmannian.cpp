@@ -60,19 +60,22 @@ bool klein(const P6&p){return modp(p[0]*p[5]-p[1]*p[4]+p[2]*p[3])==0;}
 P6 project(const B8&a){V4 u{},v{};for(int i=0;i<4;++i){u[i]=a[i]?1:0;v[i]=a[i+4]?1:0;}return wedge(u,v);}
 struct State{std::int64_t frequency;bool high;std::uint64_t cycle;std::int64_t iho;std::int64_t signature;};
 State step(const State& s); // defined below after calibration guards
+bool signature_ok(const State& s);
 struct ScalableState { Assignment assignment; std::vector<BitFrame> frames; State controller; };
+bool scalable_invariant(const ScalableState& s);
 bool calibrated(const State&s){return s.frequency>=144000&&s.iho>=ihoLo&&s.iho<=ihoHi;}
 ScalableState make_scalable_state(const Assignment& a,const State& controller){
  return ScalableState{a,encode_assignment(a),controller};
 }
 ScalableState apply_resonance_direction(const ScalableState& s,const Assignment& direction){
+ if(!scalable_invariant(s))throw std::invalid_argument("invalid M-311 scalable state");
  if(direction.size()!=s.assignment.size())throw std::invalid_argument("direction dimension mismatch");
  Assignment next=s.assignment;
  for(std::size_t i=0;i<next.size();++i){if(direction[i])next[i]=!next[i];}
  return ScalableState{next,encode_assignment(next),step(s.controller)};
 }
 bool scalable_invariant(const ScalableState& s){
- if(s.frames.size()!=s.assignment.size()||!calibrated(s.controller))return false;
+ if(s.frames.size()!=s.assignment.size()||!calibrated(s.controller)||!signature_ok(s.controller))return false;
  try{return decode_assignment(s.frames)==s.assignment;}catch(const std::exception&){return false;}
 }
 bool signature_ok(const State&s){return s.signature==sig&&sig*2000==1787*scale;}
