@@ -53,8 +53,7 @@ theorem encodeBit_coordinates (b : Bool) :
     (encodeBit b).p23 = 0 ∧
     (encodeBit b).p24 = -bitInt b ∧
     (encodeBit b).p34 = -bitInt b := by
-  cases b <;> norm_num [encodeBit, assignmentRow1, assignmentRow2,
-    bitInt, pluckerEncode]
+  cases b <;> decide
 
 theorem decodeBit_encodeBit (b : Bool) :
     decodeBit (encodeBit b) = b := by
