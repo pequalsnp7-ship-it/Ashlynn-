@@ -88,8 +88,19 @@ theorem exact_controller_total_steps_to_fixed_point_input_polynomial_bound
       X f
   refine ⟨t, Nat.le_trans ht ?_, ?_⟩
   · exact informationLagrangian_input_polynomial_bound n m X f hClauseCount
-  · simpa [M311.CoupledPopulation.exactCoupledOrbit,
-      M311.Complexity.SAT.PotentialBound.orbit] using hfixed
+  ·
+    have horbit : ∀ k,
+        M311.CoupledPopulation.exactCoupledOrbit X f k =
+          M311.Complexity.SAT.PotentialBound.orbit
+            (fun Y => M311.CoupledPopulation.exactCoupledStep Y f) X k := by
+      intro k
+      induction k with
+      | zero => rfl
+      | succ k ih =>
+          simp [M311.CoupledPopulation.exactCoupledOrbit,
+            M311.Complexity.SAT.PotentialBound.orbit, ih]
+    rw [← horbit t] at hfixed
+    exact hfixed
 
 def candidateDomainSize (n m : ℕ) : ℕ :=
   inputPopulationSize n m * n
@@ -120,7 +131,8 @@ theorem literal_occurrences_le_three_mul_clause_count
       have htail : ∀ d, d ∈ cs → d.length ≤ 3 := by
         intro d hd
         exact hWidth d (by simp [hd])
-      have hsum := ih htail
+      have hsum : (List.map List.length cs).sum ≤ 3 * cs.length := by
+        simpa [literalOccurrenceCount] using ih htail
       simp [literalOccurrenceCount, List.map_cons, List.sum_cons]
       omega
 
