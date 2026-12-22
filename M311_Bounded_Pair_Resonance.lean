@@ -36,19 +36,15 @@ def candidatePairMoves : List (Fin K × Fin n × Fin n) :=
 /-- The raw pair-slot domain has exactly K*n*n entries. -/
 theorem allPairSlots_length :
     (allPairSlots (n := n) (K := K)).length = K * n * n := by
-  simp [allPairSlots]
+  simp [allPairSlots, Nat.mul_assoc]
 
 /-- Filtering to canonical unordered pairs cannot increase the candidate
 count. Thus pair candidate generation has an explicit O(K*n^2) domain. -/
 theorem candidatePairMoves_length_le :
     (candidatePairMoves (n := n) (K := K)).length ≤ K * n * n := by
   unfold candidatePairMoves
-  calc
-    (allPairSlots (n := n) (K := K)).filter
-        (fun q => decide (q.2.1.val < q.2.2.val)) |>.length
-        ≤ (allPairSlots (n := n) (K := K)).length :=
-          List.length_filter_le _ _
-    _ = K * n * n := allPairSlots_length
+  exact Nat.le_trans (List.length_filter_le _ _)
+    (allPairSlots_length (n := n) (K := K))
 
 /-- Flip two distinct coordinates of one population member simultaneously. -/
 def flipPairMember (X : Population n K) (r : Fin K)
@@ -151,14 +147,16 @@ theorem pairCoupledStep_reaches_fixed_point_bounded
     ∃ t, t ≤ informationLagrangian X f ∧
       pairCoupledStep (pairCoupledOrbit X f t) f =
         pairCoupledOrbit X f t := by
-  simpa [pairCoupledOrbit] using
-    (M311.Complexity.SAT.PotentialBound.reaches_fixed_point_bounded
+  obtain ⟨t, ht, hfixed⟩ :=
+    M311.Complexity.SAT.PotentialBound.reaches_fixed_point_bounded
       (step := fun Y => pairCoupledStep Y f)
       (potential := fun Y => informationLagrangian Y f)
       X
       (by
         intro Y hne
-        exact pairCoupledStep_drop_of_ne Y f hne))
+        exact pairCoupledStep_drop_of_ne Y f hne)
+  refine ⟨t, ht, ?_⟩
+  simpa [pairCoupledOrbit] using hfixed
 
 
 
@@ -196,7 +194,7 @@ theorem pairCoupledStep_eq_self_iff_pairStationary
         have hpoint := congrFun (congrFun hflip r) i
         have hbit : !(X r i) = X r i := by
           simpa [flipPairMember] using hpoint
-        cases X r i <;> contradiction
+        cases hval : X r i <;> simp [hval] at hbit
   · intro hstationary
     simp [pairStationary, pairCoupledStep, hstationary]
 
@@ -240,10 +238,12 @@ theorem pair_flip_matches_certified_escape :
         (⟨2, by decide⟩ : Fin 3) =
       M311.Complexity.SAT.CoordinatedResonance.escapeState := by
   funext s k
-  simp [M311.CoupledPopulation.flipPairMember,
-    M311.Complexity.SAT.CoordinatedResonance.escapeState,
-    GlobalReachabilityAudit.flipPairMember,
-    stationaryPopulation, stationaryAssignment]
+  fin_cases s
+  fin_cases k <;>
+    simp [M311.CoupledPopulation.flipPairMember,
+      M311.Complexity.SAT.CoordinatedResonance.escapeState,
+      GlobalReachabilityAudit.flipPairMember,
+      stationaryPopulation, stationaryAssignment]
 
 /-- The bounded pair family admits the concrete escape transition and
 strictly lowers the implemented Information-Lagrangian on this SAT trap. -/
@@ -276,7 +276,7 @@ theorem certified_escape_is_admissible :
     exact ⟨certified_escape_is_pair_candidate, hdec⟩
   exact Nat.lt_of_lt_of_le
     (by decide : 0 < 1)
-    (List.one_le_length.mpr ⟨_, hmem⟩)
+    (List.length_pos.mpr ⟨_, hmem⟩)
 
 end Complexity.SAT.PairResonanceRegression
 end M311
