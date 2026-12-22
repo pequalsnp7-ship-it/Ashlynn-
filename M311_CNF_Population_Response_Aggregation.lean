@@ -16,6 +16,8 @@ namespace GlobalResponse
 open M311.Complexity.SAT
 open M311.CoupledPopulation
 
+variable {n K : ℕ}
+
 /-- A three-literal clause, retaining repeated variables and polarities. -/
 structure ThreeClause (n : ℕ) where
   left : Literal n
