@@ -63,8 +63,11 @@ bool alignment_verifier(const State&s,const P6&p){
 State step(const State&s){
  if(!calibrated(s))throw std::invalid_argument("outside calibrated IHO region");
  if(s.cycle==std::numeric_limits<std::uint64_t>::max())throw std::overflow_error("cycle overflow");
- State t=s;if(!t.high&&t.frequency>=cross)t.high=true;
- else if(t.high&&t.frequency<=release)t.high=false;++t.cycle;return t;
+ State t=s;
+ if(!t.high&&t.frequency>=cross){t.high=true;}
+ else if(t.high&&t.frequency<=release){t.high=false;}
+ ++t.cycle;
+ return t;
 }
 void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 void self_test(){
