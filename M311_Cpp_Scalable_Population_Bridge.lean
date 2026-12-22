@@ -14,6 +14,7 @@ namespace M311
 namespace Unified
 
 open M311.Encoding
+open M311.Geometry
 open M311.Geometry.AssignmentCodec
 
 /-- Coordinatewise XOR of a Boolean state with a direction vector. -/
