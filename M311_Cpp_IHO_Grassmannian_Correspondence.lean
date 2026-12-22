@@ -1,4 +1,5 @@
 import M311_Resonant_Plucker_IHO_Population
+import M311_Lossless_Assignment_Grassmannian
 
 /-!
 # C++ / Lean correspondence boundary for the M-311 IHO–Grassmannian component
@@ -43,6 +44,34 @@ theorem cpp_cycle_increment_exact (s : FrequencyIHOCode) :
 theorem cpp_boolean_projection_klein (a : Assignment 8) :
     PluckerCodeKlein (assignmentPlucker a) :=
   boolean_projection_satisfies_klein a
+
+/-- The C++ scalable codec's per-coordinate frame matches the Lean encoder
+and decodes every finite Boolean assignment without loss. -/
+theorem cpp_lossless_assignment_roundtrip {n : ℕ}
+    (a : Fin n → Bool) :
+    M311.Geometry.AssignmentCodec.decodeAssignment
+      (M311.Geometry.AssignmentCodec.encodeAssignment a) = a :=
+  M311.Geometry.AssignmentCodec.decodeAssignment_encodeAssignment a
+
+/-- Every per-coordinate integer frame emitted by the scalable C++ codec
+satisfies the exact Klein relation. -/
+theorem cpp_lossless_frame_klein (b : Bool) :
+    M311.Geometry.AssignmentCodec.KleinEquation
+      (M311.Geometry.AssignmentCodec.encodeBit b) :=
+  M311.Geometry.AssignmentCodec.encodeBit_klein b
+
+/-- The six signed integer coordinates are exactly the C++ frame layout. -/
+theorem cpp_lossless_frame_coordinates (b : Bool) :
+    (M311.Geometry.AssignmentCodec.encodeBit b).p12 = 1 ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p13 =
+      M311.Geometry.AssignmentCodec.bitInt b ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p14 = 0 ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p23 = -1 ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p24 =
+      -M311.Geometry.AssignmentCodec.bitInt b ∧
+    (M311.Geometry.AssignmentCodec.encodeBit b).p34 =
+      -M311.Geometry.AssignmentCodec.bitInt b :=
+  M311.Geometry.AssignmentCodec.encodeBit_coordinates b
 
 end Encoding
 end M311
