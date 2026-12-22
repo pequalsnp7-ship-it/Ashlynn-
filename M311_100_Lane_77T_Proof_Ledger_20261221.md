@@ -13,11 +13,11 @@ Status: active proof orchestration ledger. The 100 lanes and 77,000,000,000,000 
 | Artifact | Commit | Result | Status |
 |---|---|---|---|
 | `M311_CNF_Population_Response_Aggregation.lean` | `37cabda44ed0067978fa4e548c7882a2d00cabc9` | Exact CNF sum and population sum response identities are stated and proved in Lean source | PROVED-IN-SOURCE; kernel pending |
-| `M311_SEB_Response_Coupling_Audit.lean` | `e29a4c97ff6d697794823d6c0eb47047627ade3d` | Minimal polarity counterexample: same population/SEB spectrum and same initial violation count, but the same Boolean direction has response -1 for one formula and +1 for its polarity reversal | PROVED-IN-SOURCE; kernel pending |
+| `M311_SEB_Response_Coupling_Audit.lean` | `e817fad2c283b32e8d7a03a74cda3b568d56f425` | Corrected three-variable counterexample: same population/SEB spectrum and same initial violation count (=1), but the same coordinated toggle has response -1 for one formula and +1 for the other | PROVED-IN-SOURCE; kernel pending |
 
 ## Mathematical finding
 
-The complete-graph SEB spectrum is a function of the population state. The aggregate Boolean response is a function of both the population state and the formula's signed clause-incidence data. The minimal one-variable audit instance shows:
+The complete-graph SEB spectrum is a function of the population state. The aggregate Boolean response is a function of both the population state and the formula's signed clause-incidence data. The corrected three-variable audit instance shows:
 
 - The Boolean population is identical in both instances.
 - The SEB consensus/transverse data and spectral participation are therefore identical.
@@ -60,7 +60,7 @@ Required theorem:
 4. The transition/certificate generator has a deterministic polynomial bit-operation bound.
 5. All claims are Lean-kernel checked in the integrated dependency graph.
 
-The existing polarity counterexample must remain as an adversarial regression test. Any proposed `Phi` that depends only on population spectral participation is rejected by it.
+The corrected equal-energy counterexample must remain as an adversarial regression test. The earlier one-variable version was invalid because its initial energies differed; it has been replaced, not retained. Any proposed `Phi` that depends only on population spectral participation is rejected by it.
 
 ## Status vocabulary
 - QUEUED: no derivation or artifact yet.
