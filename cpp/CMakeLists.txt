@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(M311_IHO_Grassmannian LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(m311_iho_grassmannian M311_IHO_Grassmannian.cpp)
+target_compile_options(m311_iho_grassmannian PRIVATE -Wall -Wextra -Werror)
+enable_testing()
+add_test(NAME m311_iho_self_test COMMAND m311_iho_grassmannian --self-test)
