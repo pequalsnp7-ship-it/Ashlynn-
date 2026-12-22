@@ -15,7 +15,12 @@ theorem boolean_idempotent (x : F2) : x * x = x := by
   fin_cases x <;> simp [F2, ZMod.natCast_self]
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
-  fin_cases x <;> simp [F2, ZMod.natCast_self]
+  rw [boolean_idempotent x]
+  have htwo : (2 : F2) = 0 := by
+    simpa [F2] using (ZMod.natCast_self 2)
+  calc
+    x + x = (2 : F2) * x := (two_mul x).symm
+    _ = 0 := by simp [htwo]
 end PolynomialBridge
 
 namespace GroebnerContract
