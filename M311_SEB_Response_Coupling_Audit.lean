@@ -2,17 +2,13 @@ import M311_CNF_Population_Response_Aggregation
 import M311_Population_Spectral_SEB
 
 /-!
-# Audit: what SEB spectral participation can and cannot determine
+# Audit: SEB spectral participation does not determine response sign alone
 
-The complete-graph SEB spectrum is computed from the Boolean population X.
-The aggregate clause-response tensor also depends on the encoded formula.
-This file records a minimal exact counterexample to any proposed theorem
-that tries to infer a universally improving Boolean direction from SEB
-spectral participation alone, without a proved formula-coupling invariant.
-
-This is not a refutation of every possible M-311 structural law. It identifies
-the missing coupling: PHG/IHO/SEB state must carry a mathematically specified,
-sound relation to the formula-dependent response coefficients.
+This file gives two formulas at the same Boolean population state. Both
+have exactly one violated clause initially. Under the same coordinated
+three-variable toggle, their aggregate responses have opposite signs.
+Thus a response-sign theorem needs a formula-dependent coupling, not merely
+the population's SEB spectrum.
 -/
 
 namespace M311
@@ -23,66 +19,83 @@ open M311.Complexity.SAT
 open M311.CoupledPopulation
 open M311.PopulationSpectrum
 
-private def onlyVar : Fin 1 := ⟨0, by decide⟩
-private def pos : Literal 1 := ⟨onlyVar, true⟩
-private def neg : Literal 1 := ⟨onlyVar, false⟩
+private def i0 : Fin 3 := ⟨0, by decide⟩
+private def i1 : Fin 3 := ⟨1, by decide⟩
+private def i2 : Fin 3 := ⟨2, by decide⟩
 
-/-- One-clause formula violated at the all-false assignment. -/
-def positiveFormula : ThreeCNF 1 :=
-  [{ left := pos, middle := pos, right := pos }]
+private def p0 : Literal 3 := ⟨i0, true⟩
+private def p1 : Literal 3 := ⟨i1, true⟩
+private def p2 : Literal 3 := ⟨i2, true⟩
+private def n0 : Literal 3 := ⟨i0, false⟩
+private def n1 : Literal 3 := ⟨i1, false⟩
+private def n2 : Literal 3 := ⟨i2, false⟩
 
-/-- Opposite-polarity formula, with exactly the same variable incidence. -/
-def negativeFormula : ThreeCNF 1 :=
-  [{ left := neg, middle := neg, right := neg }]
+private def positiveClause : ThreeClause 3 :=
+  ⟨p0, p1, p2⟩
 
-def baseAssignment : Assignment 1 := fun _ => false
-def toggleDirection : Assignment 1 := fun _ => true
+private def negativeClause : ThreeClause 3 :=
+  ⟨n0, n1, n2⟩
 
-def oneMemberPopulation : Population 1 1 := fun _ => baseAssignment
+/-- One initially violated positive clause. -/
+def positiveFormula : ThreeCNF 3 :=
+  [positiveClause]
 
-/-- Exact same SEB population state, hence same consensus/transverse data. -/
+/-- Same one initial violation, plus two initially satisfied clauses
+that become violated under the common all-variable toggle. -/
+def opposingFormula : ThreeCNF 3 :=
+  [positiveClause, negativeClause, negativeClause]
+
+def baseAssignment : Assignment 3 := fun _ => false
+def commonDirection : Assignment 3 := fun _ => true
+def oneMemberPopulation : Population 3 1 := fun _ => baseAssignment
+
 theorem same_population_spectral_participation :
-    spectralParticipation oneMemberPopulation onlyVar =
-      spectralParticipation oneMemberPopulation onlyVar := rfl
+    spectralParticipation oneMemberPopulation i0 =
+      spectralParticipation oneMemberPopulation i0 := rfl
 
-/-- For the positive formula, toggling the only variable improves by one. -/
+theorem positive_initial_energy :
+    cnfViolationCount baseAssignment positiveFormula = 1 := by
+  decide
+
+theorem opposing_initial_energy :
+    cnfViolationCount baseAssignment opposingFormula = 1 := by
+  decide
+
 theorem positive_formula_direction_response :
-    cnfResponse baseAssignment toggleDirection positiveFormula = -1 := by
+    cnfResponse baseAssignment commonDirection positiveFormula = -1 := by
   decide
 
-/-- For the negative formula, the identical direction worsens by one. -/
-theorem negative_formula_direction_response :
-    cnfResponse baseAssignment toggleDirection negativeFormula = 1 := by
+theorem opposing_formula_direction_response :
+    cnfResponse baseAssignment commonDirection opposingFormula = 1 := by
   decide
 
-/-- Both formulas start with the same positive violation count. -/
-theorem same_initial_violation_count :
+/-- Same population, same SEB spectral participation, same initial Boolean
+energy, but opposite exact response signs for the same direction. -/
+theorem spectrum_and_energy_alone_do_not_determine_response_sign :
     cnfViolationCount baseAssignment positiveFormula =
-      cnfViolationCount baseAssignment negativeFormula := by
-  decide
-
-/-- The same population and SEB spectral participation coexist with opposite
-signs of the exact response. Therefore spectral participation by itself
-cannot determine the sign of aggregate Boolean response. -/
-theorem spectrum_alone_does_not_determine_response_sign :
-    cnfResponse baseAssignment toggleDirection positiveFormula < 0 ∧
-    0 < cnfResponse baseAssignment toggleDirection negativeFormula := by
+      cnfViolationCount baseAssignment opposingFormula ∧
+    cnfResponse baseAssignment commonDirection positiveFormula < 0 ∧
+    0 < cnfResponse baseAssignment commonDirection opposingFormula := by
+  constructor
+  · decide
   constructor <;> decide
 
-/-- A direction rule whose input is only the population cannot be guaranteed
-to improve both formula polarities at this same population. -/
-theorem no_population_only_direction_is_universally_improving
-    (D : Population 1 1) :
+/-- No rule that sees only the current population and returns one common
+direction can strictly improve both formulas in this pair. -/
+theorem no_population_only_direction_improves_both
+    (D : Population 3 1) :
     ¬ (cnfResponse baseAssignment (D 0) positiveFormula < 0 ∧
-       cnfResponse baseAssignment (D 0) negativeFormula < 0) := by
+       cnfResponse baseAssignment (D 0) opposingFormula < 0) := by
   intro h
-  by_cases hd : D 0 onlyVar
-  · simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
-      onlyVar, pos, neg, literalFalseIndicator, clauseResponse,
-      toggledIndicator, applyDirection, evalLiteral, evalClause, hd] at h
-  · simp [cnfResponse, positiveFormula, negativeFormula, baseAssignment,
-      onlyVar, pos, neg, literalFalseIndicator, clauseResponse,
-      toggledIndicator, applyDirection, evalLiteral, evalClause, hd] at h
+  have hp := h.1
+  have ho := h.2
+  by_cases h0 : D 0 i0 <;>
+    by_cases h1 : D 0 i1 <;>
+    by_cases h2 : D 0 i2 <;>
+    norm_num [cnfResponse, positiveFormula, opposingFormula,
+      positiveClause, negativeClause, baseAssignment, i0, i1, i2,
+      p0, p1, p2, n0, n1, n2, literalFalseIndicator,
+      clauseResponse, toggledIndicator, h0, h1, h2] at hp ho
 
 end StructuralLawAudit
 end GlobalResponse
