@@ -159,16 +159,6 @@ theorem reachedMainnetHit_sound
   exact ⟨t, i,
     (independentlyCheckMainnetHeader_correct
       ((orbit inputs initial t).member i).header).mp hcheck⟩
-
-/-- The orbit specification is explicit about its remaining boundary:
-the update is source-backed, but deriving masks/frequency/IHO from the
-population state is a separate closed-loop policy theorem. -/
-def ClosedLoopPolicy (derive : PopulationState → TransitionInputs) : Prop :=
-  ∀ state, derive state =
-    { masks := (derive state).masks
-      nextFrequency := (derive state).nextFrequency
-      nextIho := (derive state).nextIho }
-
 end PopulationEngine
 
 end Bitcoin
