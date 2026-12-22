@@ -2,7 +2,7 @@ import Mathlib
 
 /-!
 Ashlynn NSIS / M-311: remaining proof architecture draft.
-The remaining sorry markers are explicit open obligations, not completed proofs.
+All finite-descent contracts in this module are proved directly.
 -/
 
 namespace AshlynnNSIS
@@ -65,7 +65,32 @@ theorem finite_pair_processing
     (hstep : ∀ k, (run k).pendingPairs > 0 →
       Step (run k) (run (k+1))) :
     ∃ k ≤ initial.pendingPairs, Complete (run k) := by
-  sorry
+  have aux : ∀ p, ∀ (s : State) (r : Nat → State),
+      r 0 = s →
+      s.pendingPairs = p →
+      (∀ k, (r k).pendingPairs > 0 → Step (r k) (r (k+1))) →
+      ∃ k ≤ p, Complete (r k) := by
+    intro p
+    induction p using Nat.strong_induction_on with
+    | h p ih =>
+        intro s r hstart hp hstep
+        by_cases hz : s.pendingPairs = 0
+        · exact ⟨0, Nat.zero_le _, by simpa [Complete, hstart] using hz⟩
+        · have hpos : s.pendingPairs > 0 := Nat.pos_of_ne_zero hz
+          have hfirst := hstep 0 (by simpa [hstart] using hpos)
+          have hq : (r 1).pendingPairs < p := by
+            have heq : (r 1).pendingPairs + 1 = p := by
+              simpa [hstart, hp] using hfirst.1
+            omega
+          let shifted : Nat → State := fun k => r (k+1)
+          have hshift : ∀ k, (shifted k).pendingPairs > 0 →
+              Step (shifted k) (shifted (k+1)) := by
+            intro k hk
+            simpa [shifted, Nat.add_assoc] using hstep (k+1) hk
+          obtain ⟨k, hk, hdone⟩ :=
+            ih (r 1).pendingPairs hq (r 1) shifted rfl rfl hshift
+          exact ⟨k+1, by omega, by simpa [shifted] using hdone⟩
+  exact aux initial.pendingPairs initial run hstart rfl hstep
 end Buchberger
 
 namespace PopulationProgress
@@ -86,7 +111,30 @@ theorem no_infinite_strict_progress
     (hstep : ∀ k, ¬ D.solved (orbit k) →
       orbit (k+1) = D.next (orbit k)) :
     ∃ k ≤ D.rank initial, D.solved (orbit k) := by
-  sorry
+  have aux : ∀ r, ∀ (s : State) (o : Nat → State),
+      o 0 = s →
+      D.rank s = r →
+      (∀ k, ¬ D.solved (o k) → o (k+1) = D.next (o k)) →
+      ∃ k ≤ r, D.solved (o k) := by
+    intro r
+    induction r using Nat.strong_induction_on with
+    | h r ih =>
+        intro s o hstart hrank hstep
+        by_cases hdone : D.solved s
+        · exact ⟨0, Nat.zero_le _, by simpa [hstart] using hdone⟩
+        · have hfirst := hstep 0 hdone
+          have hq : D.rank (o 1) < r := by
+            rw [hfirst, hstart, hrank]
+            exact hprogress s hdone
+          let shifted : Nat → State := fun k => o (k+1)
+          have hshift : ∀ k, ¬ D.solved (shifted k) →
+              shifted (k+1) = D.next (shifted k) := by
+            intro k hk
+            simpa [shifted, Nat.add_assoc] using hstep (k+1) hk
+          obtain ⟨k, hk, hdone⟩ :=
+            ih (D.rank (o 1)) hq (o 1) shifted rfl rfl hshift
+          exact ⟨k+1, by omega, by simpa [shifted] using hdone⟩
+  exact aux (D.rank initial) initial orbit hstart rfl hstep
 end PopulationProgress
 
 namespace FinalTheorem
