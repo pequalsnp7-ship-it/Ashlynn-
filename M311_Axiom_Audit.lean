@@ -20,6 +20,8 @@ import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Input_Polynomial_Complexity_Audit
+import M311_Cpp_IHO_Grassmannian_Correspondence
+import M311_Cpp_Scalable_Population_Bridge
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -175,3 +177,19 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_strictly_lowers_lagrangian
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_candidate
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_admissible
+
+-- C++/Lean IHO–Grassmannian correspondence and scalable state invariants.
+#print axioms M311.Encoding.cpp_verifier_signature_exact
+#print axioms M311.Encoding.cpp_release_boundary_exact
+#print axioms M311.Encoding.cpp_integer_mode_matches_SEB
+#print axioms M311.Encoding.cpp_cycle_increment_exact
+#print axioms M311.Encoding.cpp_boolean_projection_klein
+#print axioms M311.Encoding.cpp_lossless_assignment_roundtrip
+#print axioms M311.Encoding.cpp_lossless_frame_klein
+#print axioms M311.Encoding.cpp_lossless_frame_coordinates
+#print axioms M311.Unified.scalableState_decode_exact
+#print axioms M311.Unified.scalableState_all_frames_klein
+#print axioms M311.Unified.scalableStep_decode_exact
+#print axioms M311.Unified.scalableStep_all_frames_klein
+#print axioms M311.Unified.scalableStep_cycle_progress
+#print axioms M311.Unified.scalableFrameSlotCount_linear
