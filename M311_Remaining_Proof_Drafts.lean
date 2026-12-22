@@ -2,7 +2,7 @@ import Mathlib
 
 /-!
 Ashlynn NSIS / M-311: remaining proof architecture draft.
-The remaining sorry markers are explicit open obligations, not completed proofs.
+The finite-descent contracts in this module are now discharged by explicit induction proofs.
 -/
 
 namespace AshlynnNSIS
