@@ -30,7 +30,7 @@ State step(const State&s){
  if(!calibrated(s))throw std::invalid_argument("outside calibrated IHO region");
  if(s.cycle==std::numeric_limits<std::uint64_t>::max())throw std::overflow_error("cycle overflow");
  State t=s;if(!t.high&&t.frequency>=cross)t.high=true;
- else if(t.high&&t.frequency<release)t.high=false;++t.cycle;return t;
+ else if(t.high&&t.frequency<=release)t.high=false;++t.cycle;return t;
 }
 void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 void self_test(){
@@ -40,7 +40,7 @@ void self_test(){
  for(const auto&a:samples)check(klein(project(a)),"Klein relation");
  State s{cross,false,59,44000,sig};auto t=step(s);
  check(t.high&&t.cycle==60&&signature_ok(t),"crossing/signature/cycle");
- check(step(State{release,true,60,ihoLo,sig}).high,"inclusive hysteresis hold");
+ check(!step(State{release,true,60,ihoLo,sig}).high,"inclusive release boundary");
  check(!step(State{release-1,true,61,ihoHi,sig}).high,"hysteresis release");
  bool rejected=false;try{(void)step(State{144000,false,0,ihoLo-1,sig});}
  catch(const std::invalid_argument&){rejected=true;}check(rejected,"IHO band guard");
