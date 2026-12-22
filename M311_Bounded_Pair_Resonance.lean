@@ -44,7 +44,7 @@ theorem candidatePairMoves_length_le :
     (candidatePairMoves (n := n) (K := K)).length ≤ K * n * n := by
   unfold candidatePairMoves
   exact Nat.le_trans (List.length_filter_le _ _)
-    (allPairSlots_length (n := n) (K := K))
+    (Nat.le_of_eq (allPairSlots_length (n := n) (K := K)))
 
 /-- Flip two distinct coordinates of one population member simultaneously. -/
 def flipPairMember (X : Population n K) (r : Fin K)
@@ -155,8 +155,18 @@ theorem pairCoupledStep_reaches_fixed_point_bounded
       (by
         intro Y hne
         exact pairCoupledStep_drop_of_ne Y f hne)
-  refine ⟨t, ht, ?_⟩
-  simpa [pairCoupledOrbit] using hfixed
+  have horbit : ∀ k,
+      pairCoupledOrbit X f k =
+        M311.Complexity.SAT.PotentialBound.orbit
+          (fun Y => pairCoupledStep Y f) X k := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+        simp [pairCoupledOrbit,
+          M311.Complexity.SAT.PotentialBound.orbit, ih]
+  rw [← horbit t] at hfixed
+  exact ⟨t, ht, hfixed⟩
 
 
 
@@ -196,7 +206,8 @@ theorem pairCoupledStep_eq_self_iff_pairStationary
           simpa [flipPairMember] using hpoint
         cases hval : X r i <;> simp [hval] at hbit
   · intro hstationary
-    simp [pairStationary, pairCoupledStep, hstationary]
+    change admissiblePairMoves X f = [] at hstationary
+    simp [pairCoupledStep, hstationary]
 
 /-- The bounded orbit theorem lands at a state with no admissible pair
 resonance transition, not merely at an informal equilibrium. -/
@@ -237,13 +248,7 @@ theorem pair_flip_matches_certified_escape :
         (⟨0, by decide⟩ : Fin 3)
         (⟨2, by decide⟩ : Fin 3) =
       M311.Complexity.SAT.CoordinatedResonance.escapeState := by
-  funext s k
-  fin_cases s
-  fin_cases k <;>
-    simp [M311.CoupledPopulation.flipPairMember,
-      M311.Complexity.SAT.CoordinatedResonance.escapeState,
-      GlobalReachabilityAudit.flipPairMember,
-      stationaryPopulation, stationaryAssignment]
+  rfl
 
 /-- The bounded pair family admits the concrete escape transition and
 strictly lowers the implemented Information-Lagrangian on this SAT trap. -/
@@ -274,9 +279,11 @@ theorem certified_escape_is_admissible :
           admissiblePairMoves stationaryPopulation witnessFormula := by
     apply List.mem_filter.mpr
     exact ⟨certified_escape_is_pair_candidate, hdec⟩
-  exact Nat.lt_of_lt_of_le
-    (by decide : 0 < 1)
-    (List.length_pos.mpr ⟨_, hmem⟩)
+  have hne : admissiblePairMoves stationaryPopulation witnessFormula ≠ [] := by
+    intro hnil
+    rw [hnil] at hmem
+    simp at hmem
+  exact List.length_pos_iff.mpr hne
 
 end Complexity.SAT.PairResonanceRegression
 end M311
