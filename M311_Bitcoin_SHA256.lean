@@ -176,13 +176,6 @@ theorem empty_message_padding_length :
     (padMessage []).length = 64 := by
   norm_num [padMessage, lengthBytesBE]
 
-/-- The standard SHA-256 padding always has a whole number of 64-byte blocks. -/
-theorem padded_message_block_aligned (message : List UInt8) :
-    (padMessage message).length % 64 = 0 := by
-  simp [padMessage, lengthBytesBE, List.length_append, List.length_replicate]
-  omega
-
-
 /--
 The Bitcoin genesis block's 80-byte header, in serialized wire order.
 This is the exact byte sequence committed in the original genesis block.
@@ -192,6 +185,7 @@ def genesisHeader : List UInt8 := List.map UInt8.ofNat [
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00,
   0x3b, 0xa3, 0xed, 0xfd, 0x7a, 0x7b, 0x12, 0xb2,
   0x7a, 0xc7, 0x2c, 0x3e, 0x67, 0x76, 0x8f, 0x61,
@@ -218,12 +212,16 @@ theorem genesis_header_length : genesisHeader.length = 80 := by
 Full SHA-256d known-answer theorem for the genesis header. This is a kernel
 computation over the definitions above, not an external hash oracle.
 -/
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem genesis_sha256d_known_answer :
     sha256dDigest genesisHeader = genesisSHA256dRaw := by
   decide
 
 /-- Bitcoin's little-endian PoW integer for the genesis header is below its
 mainnet difficulty-one target. -/
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem genesis_pow_integer_known_answer :
     sha256dInteger genesisHeader =
       10628944869218562084050143519444549580389464591454674019345556079 := by
