@@ -44,6 +44,7 @@ lean_lib M311_Bitcoin_Nonce_Coverage
 lean_lib M311_Protein_Folding_Polynomial_Progress
 lean_lib M311_Coordinated_Resonance_Escape
 lean_lib M311_Bounded_Pair_Resonance
+lean_lib M311_Bounded_Triple_Resonance
 lean_lib M311_Axiom_Audit
 lean_lib M311
 
