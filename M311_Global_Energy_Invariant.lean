@@ -44,7 +44,7 @@ theorem secondary_bound_lt_scale :
   have hK : K ≤ K * K := by
     nlinarith
   have hterm : K * n * n ≤ K * K * n * n := by
-    exact Nat.mul_le_mul_right (n * n) hK
+    simpa [Nat.mul_assoc] using Nat.mul_le_mul_right (n * n) hK
   unfold lagrangianScale
   omega
 
@@ -82,7 +82,7 @@ theorem booleanEnergy_monotone_of_informationLagrangian_monotone
   have hYlower :
       booleanEnergy Y f * S ≤ informationLagrangian Y f := by
     unfold informationLagrangian
-    exact Nat.le_add_right _ _
+    omega
   have hXupper :
       informationLagrangian X f ≤ booleanEnergy X f * S + B := by
     rw [informationLagrangian_eq_primary_add_secondary]
