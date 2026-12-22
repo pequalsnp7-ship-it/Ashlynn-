@@ -26,6 +26,11 @@ P6 project(const B8&a){V4 u{},v{};for(int i=0;i<4;++i){u[i]=a[i]?1:0;v[i]=a[i+4]
 struct State{std::int64_t frequency;bool high;std::uint64_t cycle;std::int64_t iho;std::int64_t signature;};
 bool calibrated(const State&s){return s.frequency>=144000&&s.iho>=ihoLo&&s.iho<=ihoHi;}
 bool signature_ok(const State&s){return s.signature==sig&&sig*2000==1787*scale;}
+// Compact architecture verifier: calibrated IHO state, exact 1787/2000
+// signature, and a decomposable Grassmannian bivector on the Klein quadric.
+bool alignment_verifier(const State&s,const P6&p){
+ return calibrated(s)&&signature_ok(s)&&klein(p);
+}
 State step(const State&s){
  if(!calibrated(s))throw std::invalid_argument("outside calibrated IHO region");
  if(s.cycle==std::numeric_limits<std::uint64_t>::max())throw std::overflow_error("cycle overflow");
@@ -40,6 +45,7 @@ void self_test(){
  for(const auto&a:samples)check(klein(project(a)),"Klein relation");
  State s{cross,false,59,44000,sig};auto t=step(s);
  check(t.high&&t.cycle==60&&signature_ok(t),"crossing/signature/cycle");
+ check(alignment_verifier(t,project(B8{1,0,1,0,0,1,0,1})),"combined alignment verifier");
  check(!step(State{release,true,60,ihoLo,sig}).high,"inclusive release boundary");
  check(!step(State{release-1,true,61,ihoHi,sig}).high,"hysteresis release");
  bool rejected=false;try{(void)step(State{144000,false,0,ihoLo-1,sig});}
@@ -55,5 +61,6 @@ int main(int argc,char**argv){try{
  std::cout<<"P_star_bits="<<boost::multiprecision::msb(m311::Pstar)+1<<"\n"
  <<"klein_exact="<<(m311::klein(p)?"true":"false")<<"\n"
  <<"verifier_signature="<<(m311::signature_ok(s)?"true":"false")<<"\n"
+ <<"alignment_verifier="<<(m311::alignment_verifier(s,p)?"true":"false")<<"\n"
  <<"channel37_high="<<(t.high?"true":"false")<<"\ncycle="<<t.cycle<<"\n";return 0;
  }catch(const std::exception&e){std::cerr<<e.what()<<"\n";return 1;}}
