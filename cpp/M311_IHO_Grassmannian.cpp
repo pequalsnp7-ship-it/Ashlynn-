@@ -47,7 +47,7 @@ void self_test(){
  check(t.high&&t.cycle==60&&signature_ok(t),"crossing/signature/cycle");
  check(alignment_verifier(t,project(B8{1,0,1,0,0,1,0,1})),"combined alignment verifier");
  check(!step(State{release,true,60,ihoLo,sig}).high,"inclusive release boundary");
- check(!step(State{release-1,true,61,ihoHi,sig}).high,"hysteresis release");
+ check(step(State{release+1,true,61,ihoHi,sig}).high,"hysteresis hold above release");
  bool rejected=false;try{(void)step(State{144000,false,0,ihoLo-1,sig});}
  catch(const std::invalid_argument&){rejected=true;}check(rejected,"IHO band guard");
  rejected=false;try{(void)step(State{144000,false,std::numeric_limits<std::uint64_t>::max(),44000,sig});}
