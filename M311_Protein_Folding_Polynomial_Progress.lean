@@ -151,12 +151,14 @@ theorem decision_sound (M : HarmonicModel)
   cases hd : M.decode (M.tune (M.encode f)) with
   | none =>
       have hdec : decideWith M f = false := by
-        simp [decideWith, hd]
+        unfold decideWith
+        rw [hd]
       rw [hdec] at h
       cases h
   | some a =>
       have hdec : decideWith M f = checkWitness f a := by
-        simp [decideWith, hd]
+        unfold decideWith
+        rw [hd]
       rw [hdec] at h
       exact ⟨a, h⟩
 
