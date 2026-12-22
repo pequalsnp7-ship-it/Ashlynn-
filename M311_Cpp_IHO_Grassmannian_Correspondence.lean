@@ -56,7 +56,7 @@ theorem cpp_lossless_assignment_roundtrip {n : ℕ}
 /-- Every per-coordinate integer frame emitted by the scalable C++ codec
 satisfies the exact Klein relation. -/
 theorem cpp_lossless_frame_klein (b : Bool) :
-    M311.Geometry.AssignmentCodec.KleinEquation
+    M311.Geometry.KleinEquation
       (M311.Geometry.AssignmentCodec.encodeBit b) :=
   M311.Geometry.AssignmentCodec.encodeBit_klein b
 
