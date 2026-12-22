@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: lean4-kernel-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   verify:
     name: Lean 4 elaboration, kernel checking, and theorem-root axiom audit
