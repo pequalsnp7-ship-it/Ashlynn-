@@ -28,7 +28,8 @@ abbrev Digest := Array UInt8
 def word (n : Nat) : Word := UInt32.ofNat n
 
 def rotr (x : Word) (n : Nat) : Word :=
-  (x >>> n) ||| (x <<< (32 - n))
+  UInt32.ofNat
+    ((x.toNat / 2^n + (x.toNat % 2^n) * 2^(32-n)) % 2^32)
 
 def bigSigma0 (x : Word) : Word :=
   rotr x 2 ^^^ rotr x 13 ^^^ rotr x 22
