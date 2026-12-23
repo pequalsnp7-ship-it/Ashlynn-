@@ -33,17 +33,16 @@ def evalCNF {n : ℕ} (a : Assignment n) (f : CanonicalCNF n) : Bool :=
 theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
     evalClause a (normalizeClause c) =
       M311.Complexity.SAT.evalClause a c := by
-  cases h : M311.Complexity.SAT.evalClause a c <;>
-    simp [evalClause, normalizeClause, M311.Complexity.SAT.evalClause_correct, h]
+  simp [evalClause, normalizeClause, M311.Complexity.SAT.evalClause,
+    M311.Complexity.SAT.evalLiteral]
 
 /-- Finite-set normalization preserves the truth value of the complete CNF. -/
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     evalCNF a (normalizeCNF f) =
       M311.Complexity.SAT.evalCNF a f := by
-  cases h : M311.Complexity.SAT.evalCNF a f <;>
-    simp [evalCNF, normalizeCNF, evalClause_normalize,
-      M311.Complexity.SAT.evalCNF_correct, M311.Complexity.SAT.CNFSatisfied,
-      M311.Complexity.SAT.ClauseSatisfied, normalizeClause] at *
+  simp [evalCNF, normalizeCNF, evalClause_normalize,
+    M311.Complexity.SAT.evalCNF, M311.Complexity.SAT.evalClause,
+    M311.Complexity.SAT.evalLiteral]
 
 /-- Exact model count in the canonical finite-set representation. -/
 def modelCount {n : ℕ} (f : CanonicalCNF n) : ℕ :=
