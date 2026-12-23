@@ -67,7 +67,7 @@ theorem timestamp_byte_region (h : HeaderFields) (i : Fin 80)
     serialize h i =
       littleEndianByte h.timestamp.toNat ⟨i.val - 68, by omega⟩ := by
   simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 36 ≤ i.val), hhi]
+    Nat.not_lt.mpr (by omega : 36 ≤ i.val), Nat.not_lt.mpr hlo, hhi]
 
 /-- Header byte positions 72 through 75 encode nBits little-endian. -/
 theorem nBits_byte_region (h : HeaderFields) (i : Fin 80)
@@ -76,7 +76,7 @@ theorem nBits_byte_region (h : HeaderFields) (i : Fin 80)
       littleEndianByte h.nBits.toNat ⟨i.val - 72, by omega⟩ := by
   simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
     Nat.not_lt.mpr (by omega : 36 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 68 ≤ i.val), hhi]
+    Nat.not_lt.mpr (by omega : 68 ≤ i.val), Nat.not_lt.mpr hlo, hhi]
 
 /-- Header byte positions 76 through 79 encode the nonce little-endian. -/
 theorem nonce_byte_region (h : HeaderFields) (i : Fin 80)
@@ -87,14 +87,13 @@ theorem nonce_byte_region (h : HeaderFields) (i : Fin 80)
   simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
     Nat.not_lt.mpr (by omega : 36 ≤ i.val),
     Nat.not_lt.mpr (by omega : 68 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 72 ≤ i.val), h80]
+    Nat.not_lt.mpr (by omega : 72 ≤ i.val), Nat.not_lt.mpr hlo, h80]
 
 /-- Nonce rolling changes only the four nonce-byte positions in serialization. -/
 theorem nonce_roll_preserves_prefix (h : HeaderFields) (n : Nonce)
     (i : Fin 80) (hi : i.val < 76) :
     serialize (withNonce h n) i = serialize h i := by
-  simp [serialize, withNonce]
-  split <;> split <;> split <;> split <;> omega
+  simp [serialize, withNonce, hi]
 
 end HeaderSerialization
 end Bitcoin

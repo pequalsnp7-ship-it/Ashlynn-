@@ -15,8 +15,7 @@ theorem boolean_idempotent (x : F2) : x * x = x := by
   fin_cases x <;> norm_num
 
 theorem field_equation_vanishes (x : F2) : x * x + x = 0 := by
-  rw [boolean_idempotent]
-  norm_num
+  fin_cases x <;> norm_num
 end PolynomialBridge
 
 namespace GroebnerContract
@@ -65,7 +64,25 @@ theorem finite_pair_processing
     (hstep : ∀ k, (run k).pendingPairs > 0 →
       Step (run k) (run (k+1))) :
     ∃ k ≤ initial.pendingPairs, Complete (run k) := by
-  sorry
+  have hidentity : ∀ t, t ≤ initial.pendingPairs →
+      (run t).pendingPairs + t = initial.pendingPairs := by
+    intro t
+    induction t with
+    | zero =>
+        intro _
+        simp [hstart]
+    | succ t ih =>
+        intro ht
+        have ht' : t ≤ initial.pendingPairs := by omega
+        have hprev := ih ht'
+        have hpos : (run t).pendingPairs > 0 := by omega
+        obtain ⟨hdec, _⟩ := hstep t hpos
+        have hnext : (run (t + 1)).pendingPairs + (t + 1) =
+            initial.pendingPairs := by omega
+        simpa [Nat.succ_eq_add_one] using hnext
+  refine ⟨initial.pendingPairs, le_rfl, ?_⟩
+  have hzero := hidentity initial.pendingPairs le_rfl
+  exact Nat.eq_zero_of_add_eq_left hzero
 end Buchberger
 
 namespace PopulationProgress
@@ -86,7 +103,26 @@ theorem no_infinite_strict_progress
     (hstep : ∀ k, ¬ D.solved (orbit k) →
       orbit (k+1) = D.next (orbit k)) :
     ∃ k ≤ D.rank initial, D.solved (orbit k) := by
-  sorry
+  classical
+  induction hRank : D.rank initial using Nat.strong_induction_on generalizing initial with
+  | h r ih =>
+      by_cases hs : D.solved initial
+      · exact ⟨0, Nat.zero_le _, by simpa [hstart] using hs⟩
+      · have hnextRank : D.rank (D.next initial) < r := by
+          simpa [hRank] using hprogress initial hs
+        let shifted : Nat → State := fun k => orbit (k + 1)
+        have hshiftStart : shifted 0 = D.next initial := by
+          simp [shifted, hstart, hstep 0 hs]
+        have hshiftStep : ∀ k, ¬ D.solved (shifted k) →
+            shifted (k + 1) = D.next (shifted k) := by
+          intro k hk
+          simpa [shifted, Nat.add_assoc] using hstep (k + 1) hk
+        obtain ⟨k, hk, hsolved⟩ :=
+          ih (D.rank (D.next initial)) hnextRank (D.next initial)
+            shifted hshiftStart hshiftStep
+        refine ⟨k + 1, ?_, ?_⟩
+        · omega
+        · simpa [shifted, Nat.add_assoc] using hsolved
 end PopulationProgress
 
 namespace FinalTheorem
@@ -104,12 +140,13 @@ structure VerifiedM311 (Formula State : Type) where
   decode : State → Option (List Bool)
   accepts : Formula → List Bool → Prop
   progress :
-    ∀ f s, ¬ solved s → rank (next s) < rank s
+    ∀ (f : Formula) (s : State), ¬ solved s → rank (next s) < rank s
   soundness :
     ∀ f s w, decode s = some w → accepts f w
   reachability :
-    ∀ f, (∃ w, accepts f w) →
-      ∃ k, solved (iterate next k (initial f))
+    ∀ (f : Formula), (∃ w, accepts f w) →
+      ∃ k w, solved (iterate next k (initial f)) ∧
+        decode (iterate next k (initial f)) = some w ∧ accepts f w
 
 theorem sat_reaches_verified
     (D : VerifiedM311 Formula State)
@@ -118,7 +155,9 @@ theorem sat_reaches_verified
     ∃ k w,
       D.decode (iterate D.next k (D.initial f)) = some w ∧
         D.accepts f w := by
-  sorry
+  obtain ⟨k, w, _hsolved, hdecode, haccept⟩ :=
+    D.reachability f hsat
+  exact ⟨k, w, hdecode, haccept⟩
 end FinalTheorem
 
 end AshlynnNSIS

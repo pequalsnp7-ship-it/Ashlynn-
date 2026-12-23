@@ -77,9 +77,23 @@ theorem integerModeUpdate_matches_rational
     (mode : FrequencyMode) (t : ℤ) :
     integerModeUpdate mode t =
       nextMode mode ((t : ℚ) / 10000) := by
-  cases mode
-  · simp [integerModeUpdate, nextMode, crossing_iff_integer_tick]
-  · simp [integerModeUpdate, nextMode, release_iff_integer_tick]
+  cases mode with
+  | low =>
+      by_cases ht : 5888000 ≤ t
+      · have hq : channelCrossing ≤ (t : ℚ) / 10000 :=
+          (crossing_iff_integer_tick t).2 ht
+        simp [integerModeUpdate, nextMode, ht, hq]
+      · have hq : ¬ channelCrossing ≤ (t : ℚ) / 10000 := fun hq =>
+          ht (crossing_iff_integer_tick t).1 hq
+        simp [integerModeUpdate, nextMode, ht, hq]
+  | high =>
+      by_cases ht : t < 5887500
+      · have hq : (t : ℚ) / 10000 < releaseThreshold :=
+          (release_iff_integer_tick t).2 ht
+        simp [integerModeUpdate, nextMode, ht, hq]
+      · have hq : ¬ (t : ℚ) / 10000 < releaseThreshold := fun hq =>
+          ht (release_iff_integer_tick t).1 hq
+        simp [integerModeUpdate, nextMode, ht, hq]
 
 /-- One integer tick decodes to a valid SEB transition whenever the input
 integer state satisfies the calibrated integer bounds. -/

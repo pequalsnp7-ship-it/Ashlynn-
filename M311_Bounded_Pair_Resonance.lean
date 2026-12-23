@@ -36,7 +36,7 @@ def candidatePairMoves : List (Fin K × Fin n × Fin n) :=
 /-- The raw pair-slot domain has exactly K*n*n entries. -/
 theorem allPairSlots_length :
     (allPairSlots (n := n) (K := K)).length = K * n * n := by
-  simp [allPairSlots]
+  simp [allPairSlots, Nat.mul_assoc]
 
 /-- Filtering to canonical unordered pairs cannot increase the candidate
 count. Thus pair candidate generation has an explicit O(K*n^2) domain. -/
@@ -196,7 +196,7 @@ theorem pairCoupledStep_eq_self_iff_pairStationary
         have hpoint := congrFun (congrFun hflip r) i
         have hbit : !(X r i) = X r i := by
           simpa [flipPairMember] using hpoint
-        cases X r i <;> contradiction
+        cases hval : X r i <;> simp [hval] at hbit
   · intro hstationary
     simp [pairStationary, pairCoupledStep, hstationary]
 
@@ -276,7 +276,7 @@ theorem certified_escape_is_admissible :
     exact ⟨certified_escape_is_pair_candidate, hdec⟩
   exact Nat.lt_of_lt_of_le
     (by decide : 0 < 1)
-    (List.one_le_length.mpr ⟨_, hmem⟩)
+    (List.length_pos_iff.mpr ⟨_, hmem⟩)
 
 end Complexity.SAT.PairResonanceRegression
 end M311
