@@ -1,6 +1,7 @@
 import M311_SAT_Witness_Verifier
 import M311_Plucker_Klein
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
+import M311_Bitcoin_Permutation_NoAdvantage
 import M311_SAT_Population_Bridge
 import M311_SEB_NonProgress_Witness
 import M311_NSIS_Composed_Progress_Kernel
@@ -95,6 +96,11 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Unified.step_preserves_unified_invariant
 #print axioms M311.Unified.acceptance_requires_boolean_verification
 #print axioms M311.Unified.boolean_plucker_projection_not_injective
+
+-- Level 3 cryptanalysis boundary: a permutation-only nonce reorder preserves hit count.
+#print axioms M311.Bitcoin.CryptanalysisBaseline.permutation_preserves_valid_nonce_count
+#print axioms M311.Bitcoin.CryptanalysisBaseline.permutation_preserves_no_hit
+#print axioms M311.Bitcoin.CryptanalysisBaseline.permutation_preserves_existing_hit
 
 -- Bitcoin nonce scheduling coverage: no skipped nonce in the lane/position model.
 #print axioms Ashlynn.M311.BitcoinCoverage.lane_is_valid
