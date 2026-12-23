@@ -5,6 +5,8 @@ on:
     branches: [m311-four-block-governor-20261223]
     paths:
       - ".github/workflows/m311-bitcoin-mainnet-connectivity.yml"
+      - "SPIDER_FOUNDRY_GBT_CPU.py"
+      - "M311_Bitcoin_Runtime_Integration.py"
   workflow_dispatch:
 
 permissions:
@@ -42,8 +44,11 @@ jobs:
                     "bits:", template.get("bits"),
                     "transactions:", len(template.get("transactions", [])),
                     "coinbasevalue:", template.get("coinbasevalue"))
-              print("Read-only probe passed. No nonce scan or block submission performed.")
+              print("Read-only probe passed.")
           except Exception as exc:
               print("MAINNET_RPC_UNAVAILABLE:", type(exc).__name__, str(exc))
               raise SystemExit(2)
           PY
+      - name: Run bounded live Mainnet template scan with submission disabled
+        run: |
+          python SPIDER_FOUNDRY_GBT_CPU.py --rpcurl https://bitcoin-rpc.publicnode.com/ --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef --lanes 1000 --workers 4 --refresh 5 --max-templates 1 --dry-run
