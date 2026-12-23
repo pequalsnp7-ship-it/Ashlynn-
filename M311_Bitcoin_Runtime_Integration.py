@@ -18,6 +18,8 @@ import time
 LOGICAL_AGENT_COUNT = 77_000_000_000_000
 MAX_LANES = 1000
 NONCE_SPACE = 1 << 32
+P_STAR = (1 << 311) - 45
+IHO_REFERENCE_RATIO = Fraction(1787, 2000)
 CHANNEL_START = Fraction(72, 5)
 CHANNEL_CROSSING = Fraction(2944, 5)
 SEB_RELEASE_THRESHOLD = Fraction(11775, 20)
@@ -82,6 +84,15 @@ def boolean_bits_to_bytes(bits):
         out.append(value)
     return bytes(out)
 
+def encode_m311_header(header):
+    if len(header) != 80:
+        raise ValueError("Bitcoin header must be exactly 80 bytes")
+    bits = bytes_to_boolean_bits(header)
+    if boolean_bits_to_bytes(bits) != header:
+        raise AssertionError("Boolean header encoding is not lossless")
+    residue = int.from_bytes(header, "little") % P_STAR
+    return bits, residue
+
 def nonce_multivector(nonce):
     if not 0 <= nonce < NONCE_SPACE:
         raise ValueError("nonce must fit in 32 bits")
@@ -115,11 +126,13 @@ def _scan_lane_group(args):
         while offset < count:
             nonce = base_nonce + offset
             header = prefix + struct.pack("<I", nonce)
-            header_bits = bytes_to_boolean_bits(header)
-            if len(header_bits) != 640 or boolean_bits_to_bytes(header_bits) != header:
-                raise AssertionError("640-bit Boolean header round-trip failed")
+            header_bits, p_star_residue = encode_m311_header(header)
+            if len(header_bits) != 640:
+                raise AssertionError("640-bit Boolean header width failed")
+            if not 0 <= p_star_residue < P_STAR:
+                raise AssertionError("P* residue projection is out of range")
             logical_agent = (logical_base + offset) % LOGICAL_AGENT_COUNT
-            owner = (logical_base + offset) % lane_count
+            owner = logical_agent_owner(logical_agent, lane_count)
             if owner != lane:
                 raise AssertionError("target-blind logical lane ownership mismatch")
             mv = nonce_multivector(nonce)
