@@ -5,6 +5,7 @@ from SPIDER_FOUNDRY_GBT_CPU import (
     FourBlockGovernor, M311ControllerState, m311_seb_transition,
     m311_candidate_state, encode_pow_problem_boolean, dsha,
     m311_candidate_accepts, compact_target, compact_from_target,
+    p2wpkh_address_from_script,
     coinbase_tx, validate_witness_commitment,
 )
 from M311_Bitcoin_Runtime_Integration import (
@@ -84,6 +85,13 @@ class FourBlockGovernorTests(unittest.TestCase):
         self.assertTrue(0 <= residue < P_STAR)
         self.assertEqual(IHO_REFERENCE_RATIO.numerator, 1787)
         self.assertEqual(IHO_REFERENCE_RATIO.denominator, 2000)
+
+    def test_default_payout_script_decodes_to_full_mainnet_address(self):
+        script = bytes.fromhex("00142f84ee516912445ceb1195a57ce07818698ce1ef")
+        self.assertEqual(
+            p2wpkh_address_from_script(script),
+            "bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp",
+        )
 
     def test_nonce_multivector_round_trip(self):
         for nonce in (0, 1, 0x12345678, 0xffffffff):
