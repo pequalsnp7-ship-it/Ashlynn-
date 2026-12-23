@@ -22,3 +22,4 @@ lean_lib M311_SAT_Symbolic_Population
 lean_lib KernelAuditCore
 lean_lib M311
 lean_lib M311_Axiom_Audit
+lean_lib M311_SAT_UNSAT_Certificate
