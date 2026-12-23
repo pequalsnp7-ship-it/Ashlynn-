@@ -6,6 +6,7 @@ Python 3.10+, standard library only.
 This is real SHA256d header mining, not a simulator. CPU Python is very slow;
 use it to validate the RPC/submission path, not as competitive mining software.
 Requires Bitcoin Core with mining RPC enabled and a payout script hex.
+The process enforces a hard cap of four node-accepted block submissions.
 """
 import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
 
