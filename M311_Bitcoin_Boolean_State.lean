@@ -54,7 +54,7 @@ noncomputable def controllerAdmissible (s : Entry11.FrequencyState) : Bool := by
   exact decide (Entry11.EntryAdmissible s)
 
 /-- Full Boolean acceptance state: controller constraints AND independent hash target check. -/
-def evalCandidate (sha256d : SHA256dBits) (target : Nat)
+noncomputable def evalCandidate (sha256d : SHA256dBits) (target : Nat)
     (candidate : CandidateState) : Bool :=
   controllerAdmissible candidate.controller &&
     hashMeetsTarget sha256d target candidate.header
