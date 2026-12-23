@@ -231,16 +231,16 @@ def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags
     return full, dsha(stripped)
 def main():
     ap=argparse.ArgumentParser(description="Solo CPU miner against Bitcoin Core GBT")
-    ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL","https://bitcoin-rpc.publicnode.com/"), help="Bitcoin Core-compatible HTTPS endpoint; defaults to PublicNode Mainnet")
+    ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL"), help="Bitcoin Core-compatible Mainnet template RPC endpoint (required)")
     ap.add_argument("--rpcuser",default=os.environ.get("BITCOIN_RPC_USER")); ap.add_argument("--rpcpassword",default=os.environ.get("BITCOIN_RPC_PASSWORD"))
     ap.add_argument("--cookie",default=os.environ.get("BITCOIN_RPC_COOKIE"),help="Bitcoin Core .cookie file (for self-hosted node)")
     ap.add_argument("--submit-rpcurl",default=os.environ.get("BITCOIN_SUBMIT_RPC_URL"),help="Optional separate node endpoint for submitblock; must be on the same Mainnet tip")
     ap.add_argument("--submit-rpcuser",default=os.environ.get("BITCOIN_SUBMIT_RPC_USER")); ap.add_argument("--submit-rpcpassword",default=os.environ.get("BITCOIN_SUBMIT_RPC_PASSWORD"))
     ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
+    ap.add_argument("--same-rpc-submit",action="store_true",help="Explicitly authorize using the template RPC endpoint for submitblock too")
     ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--max-templates",type=int,default=None,help="stop after this many templates; default is unlimited")
-    ap.add_argument("--dry-run",action="store_true",help="scan but never call submitblock")
     ap.add_argument("--report",type=int,default=10)
     ap.add_argument("--lanes",type=int,default=1000,help="1..1000 target-blind logical nonce lanes")
     ap.add_argument("--workers",type=int,default=min(os.cpu_count() or 1,4),help="parallel CPU worker processes")
@@ -249,6 +249,8 @@ def main():
     ap.add_argument("--m311-iho",type=float,default=4.35,
                     help="M-311 next IHO coordinate; must be in [4.2, 4.5]")
     args=ap.parse_args()
+    if not args.rpcurl: ap.error("--rpcurl or BITCOIN_RPC_URL is required; no Ethereum/Pimlico endpoint is accepted")
+    if not args.submit_rpcurl and not args.same_rpc_submit: ap.error("--submit-rpcurl or BITCOIN_SUBMIT_RPC_URL is required; use --same-rpc-submit only for a Bitcoin Core node that supports submitblock")
     if not 1 <= args.lanes <= MAX_LANES: ap.error("--lanes must be in 1..1000")
     if not 1 <= args.workers <= args.lanes: ap.error("--workers must be in 1..lanes")
     payout=bytes.fromhex(args.payout_script)
@@ -262,7 +264,7 @@ def main():
     print("Bitcoin Mainnet RPC connected at height "+str(chain.get("blocks"))+".",flush=True)
     print("Checking getblocktemplate permission before scanning...",flush=True)
     probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
-    submit_url=args.submit_rpcurl or args.rpcurl
+    submit_url=args.submit_rpcurl or (args.rpcurl if args.same_rpc_submit else None)
     if args.submit_rpcurl or args.submit_cookie or args.submit_rpcuser or args.submit_rpcpassword:
         submit_auth=get_auth(argparse.Namespace(rpcuser=args.submit_rpcuser,rpcpassword=args.submit_rpcpassword,cookie=args.submit_cookie))
     else:
@@ -281,7 +283,7 @@ def main():
     total=0; last_report=time.monotonic(); templates=0
     governor=FourBlockGovernor()
     print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
-    print("Submission policy:", "DISABLED (dry-run)" if args.dry_run else "ENABLED after independent SHA256d recheck", flush=True)
+    print("Submission policy: ENABLED only after Boolean-first encoding and independent SHA256d recheck.",flush=True)
     while not governor.limit_reached and (args.max_templates is None or templates < args.max_templates):
         templates += 1
         tmpl=probe
@@ -299,12 +301,8 @@ def main():
         declared_target=int(tmpl["target"],16)
         if target != declared_target:
             raise RuntimeError("GBT target field disagrees with canonical compact nBits")
-        # Apply the Entry11 SEB transition before constructing nonce candidates.
-        # The header is then encoded into the same 640-bit state consumed by
-        # the formal Lean bridge; the SHA-256d target check remains independent.
-        m311_initial = M311ControllerState()
-        m311_controller = m311_seb_transition(
-            m311_initial, args.m311_frequency, args.m311_iho)
+        # Boolean-first entry: encode the complete 80-byte header and 256-bit
+        # target before invoking any Ashlynn NSIS / M-311 transition.
         version=int(tmpl["version"])
         prev=bytes.fromhex(tmpl["previousblockhash"])[::-1]
         start_nonce=0; started=time.monotonic()
@@ -315,6 +313,15 @@ def main():
             raise RuntimeError("GBT curtime is earlier than mintime; refusing invalid header time")
         header_prefix=(struct.pack("<I",version)+prev+txid_root+
                        struct.pack("<I",block_time)+bytes.fromhex(tmpl["bits"])[::-1])
+        initial_header=header_prefix+struct.pack("<I",0)
+        initial_header_bits, initial_target_bits = encode_pow_problem_boolean(initial_header,target)
+        m311_initial = M311ControllerState()
+        initial_boolean_state = m311_candidate_state(initial_header,m311_initial)
+        if initial_boolean_state["header_bits"] != initial_header_bits or len(initial_target_bits) != 256:
+            raise RuntimeError("Boolean-first M-311 problem encoding failed")
+        # Only after the complete Boolean PoW instance exists do we apply M-311.
+        m311_controller = m311_seb_transition(
+            m311_initial, args.m311_frequency, args.m311_iho)
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}",flush=True)
         print(f"M-311 runtime: exact SEB, Boolean 640+256 state, nonce multivector, {args.lanes} lanes, {args.workers} workers, initial batch={batch_size}",flush=True)
         while start_nonce < (1 << 32):
@@ -336,9 +343,6 @@ def main():
                 if state["header_bits"] != header_bits or not m311_candidate_accepts(digest,target_bits,state):
                     raise RuntimeError("independent SHA256d/Boolean candidate recheck failed")
                 block=hdr+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
-                if args.dry_run:
-                    print("DRY RUN: candidate independently verified; submitblock intentionally not called.",flush=True)
-                    break
                 result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
                 print("BLOCK CANDIDATE SUBMISSION:",repr(result),
@@ -364,6 +368,6 @@ def main():
         # Obtain the next template only after the current template scan ends.
         if not governor.limit_reached and (args.max_templates is None or templates < args.max_templates):
             probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
-    print(f"Governor stopped: templates={templates}, hashes={total}, accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}, dry_run={args.dry_run}.",flush=True)
+    print(f"Governor stopped: templates={templates}, hashes={total}, accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}.",flush=True)
 if __name__=="__main__":
     main()
