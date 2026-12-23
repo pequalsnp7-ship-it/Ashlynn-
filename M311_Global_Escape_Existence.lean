@@ -74,5 +74,28 @@ theorem global_escape_response_exact
   rw [cnf_response_toward_target, htarget]
   omega
 
+/--
+Exact characterization of global descent: a coordinated direction has
+negative aggregate response iff the assignment reached by that direction
+has strictly lower CNF violation count. This is a mathematical equivalence,
+not an efficient direction-selection procedure.
+-/
+theorem negative_response_iff_lower_energy_target
+    (current : Assignment n) (f : ThreeCNF n) :
+    (∃ direction, cnfResponse current direction f < 0) ↔
+      (∃ target, cnfViolationCount target f <
+        cnfViolationCount current f) := by
+  constructor
+  · rintro ⟨direction, hdirection⟩
+    refine ⟨applyDirection current direction, ?_⟩
+    have hdelta :=
+      cnf_response_eq_total_violation_delta current direction f
+    rw [hdelta] at hdirection
+    exact hdirection
+  · rintro ⟨target, htarget⟩
+    refine ⟨directionToward current target, ?_⟩
+    rw [cnf_response_toward_target]
+    exact htarget
+
 end GlobalResponse
 end M311
