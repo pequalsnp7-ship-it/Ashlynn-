@@ -1,6 +1,7 @@
 import M311
 import KernelAuditCore
 import M311_SAT_UNSAT_Certificate
+import M311_LRAT_Soundness
 
 /-!
 # M-311 theorem-root axiom audit
@@ -19,6 +20,10 @@ into algorithmic proofs and does not claim polynomial-time SAT.
 #print axioms M311.Complexity.SAT.unsat_certificate_sound
 #print axioms M311.Complexity.SAT.unsat_certificate_complete
 #print axioms M311.Complexity.SAT.unsat_iff_has_checked_certificate
+#print axioms M311.Complexity.SAT.encodeLRATLiteral_eval
+#print axioms M311.Complexity.SAT.encodeLRATClause_eval
+#print axioms M311.Complexity.SAT.encodeLRATCNF_eval
+#print axioms M311.Complexity.SAT.lrat_check_sound_for_m311
 #print axioms M311.Complexity.Progress.rank_relation_wellFounded
 #print axioms M311.Complexity.Progress.strict_progress_excludes_self_loop
 #print axioms M311.Geometry.decomposable_coordinates_obey_klein
