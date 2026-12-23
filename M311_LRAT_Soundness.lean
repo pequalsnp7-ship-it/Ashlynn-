@@ -41,29 +41,23 @@ theorem encodeLRATLiteral_eval {n : ℕ} (a : Assignment n)
     (l : Literal n) :
     ((encodeLRATAssignment a) (encodeLRATLiteral l).1 ==
       (encodeLRATLiteral l).2) = evalLiteral a l := by
-  simp [encodeLRATAssignment, encodeLRATLiteral, evalLiteral, l.varIndex.isLt]
+  cases l.polarity <;> simp [encodeLRATAssignment, encodeLRATLiteral, evalLiteral, l.varIndex.isLt]
 
 /-- Clause evaluation is preserved by the translation. -/
 theorem encodeLRATClause_eval {n : ℕ} (a : Assignment n)
     (c : Clause n) :
     Std.Sat.CNF.Clause.eval (encodeLRATAssignment a)
       (encodeLRATClause c) = evalClause a c := by
-  induction c with
-  | nil => rfl
-  | cons l c ih =>
-      simp [encodeLRATClause, Std.Sat.CNF.Clause.eval, evalClause,
-        encodeLRATLiteral_eval, ih]
+  simp [encodeLRATClause, Std.Sat.CNF.Clause.eval, evalClause,
+    Function.comp_def, encodeLRATLiteral_eval]
 
 /-- Whole-formula evaluation is preserved by the translation. -/
 theorem encodeLRATCNF_eval {n : ℕ} (a : Assignment n)
     (f : CNF n) :
     Std.Sat.CNF.eval (encodeLRATAssignment a) (encodeLRATCNF f) =
       evalCNF a f := by
-  induction f with
-  | nil => rfl
-  | cons c f ih =>
-      simp [encodeLRATCNF, Std.Sat.CNF.eval, evalCNF,
-        encodeLRATClause_eval, ih]
+  simp [encodeLRATCNF, Std.Sat.CNF.eval, evalCNF,
+    encodeLRATClause_eval]
 
 /-- An accepted standard LRAT certificate proves that the original M-311
     Boolean CNF is UNSAT. The producer is an untrusted input. -/
@@ -82,6 +76,7 @@ theorem lrat_check_sound_for_m311 {n : ℕ} (f : CNF n)
   rw [encodeLRATCNF_eval] at hfalse
   change checkWitness f a = false at hfalse
   rw [ha] at hfalse
+  cases hfalse
 
 #print axioms encodeLRATCNF_eval
 #print axioms lrat_check_sound_for_m311
