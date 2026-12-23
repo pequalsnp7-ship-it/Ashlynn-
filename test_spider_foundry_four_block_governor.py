@@ -1,6 +1,6 @@
 import unittest
 
-from SPIDER_FOUNDRY_GBT_CPU import FourBlockGovernor
+from SPIDER_FOUNDRY_GBT_CPU import (\n    FourBlockGovernor, M311ControllerState, m311_seb_transition,\n    m311_candidate_state, encode_pow_problem_boolean, dsha,\n    m311_candidate_accepts,\n)
 
 
 class FourBlockGovernorTests(unittest.TestCase):
