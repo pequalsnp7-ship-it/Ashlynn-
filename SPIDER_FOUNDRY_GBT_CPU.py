@@ -9,7 +9,11 @@ Requires Bitcoin Core with mining RPC enabled and a payout script hex.
 The process enforces a hard cap of four node-accepted block submissions.
 """
 import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
-from M311_Bitcoin_Runtime_Integration import (\n    M311ControllerState, m311_seb_transition, bytes_to_boolean_bits,\n    boolean_bits_to_bytes, nonce_multivector, decode_nonce_multivector,\n    logical_agent_owner, feedback_batch_size, scan_nonce_batch,\n    LOGICAL_AGENT_COUNT, MAX_LANES,\n)\n
+from M311_Bitcoin_Runtime_Integration import (
+    M311ControllerState, m311_seb_transition, feedback_batch_size,
+    scan_nonce_batch, LOGICAL_AGENT_COUNT, MAX_LANES,
+)
+
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
 
 def bytes_to_boolean_bits(data):
