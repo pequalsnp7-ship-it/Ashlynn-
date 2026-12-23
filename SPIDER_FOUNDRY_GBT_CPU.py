@@ -107,6 +107,9 @@ def main():
     ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL","https://bitcoin-rpc.publicnode.com/"), help="Bitcoin Core-compatible HTTPS endpoint; defaults to PublicNode Mainnet")
     ap.add_argument("--rpcuser",default=os.environ.get("BITCOIN_RPC_USER")); ap.add_argument("--rpcpassword",default=os.environ.get("BITCOIN_RPC_PASSWORD"))
     ap.add_argument("--cookie",default=os.environ.get("BITCOIN_RPC_COOKIE"),help="Bitcoin Core .cookie file (for self-hosted node)")
+    ap.add_argument("--submit-rpcurl",default=os.environ.get("BITCOIN_SUBMIT_RPC_URL"),help="Optional separate node endpoint for submitblock; must be on the same Mainnet tip")
+    ap.add_argument("--submit-rpcuser",default=os.environ.get("BITCOIN_SUBMIT_RPC_USER")); ap.add_argument("--submit-rpcpassword",default=os.environ.get("BITCOIN_SUBMIT_RPC_PASSWORD"))
+    ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
     ap.add_argument("--payout-script",required=True,help="hex scriptPubKey (get via getaddressinfo)")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--report",type=int,default=10)
@@ -122,7 +125,18 @@ def main():
     print("Bitcoin Mainnet RPC connected at height "+str(chain.get("blocks"))+".",flush=True)
     print("Checking getblocktemplate permission before scanning...",flush=True)
     probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
+    submit_url=args.submit_rpcurl or args.rpcurl
+    if args.submit_rpcurl or args.submit_cookie or args.submit_rpcuser or args.submit_rpcpassword:
+        submit_auth=get_auth(argparse.Namespace(rpcuser=args.submit_rpcuser,rpcpassword=args.submit_rpcpassword,cookie=args.submit_cookie))
+    else:
+        submit_auth=(user,password)
+    submit_chain=rpc(submit_url,submit_auth[0],submit_auth[1],"getblockchaininfo",[])
+    if submit_chain.get("chain") != "main" or submit_chain.get("initialblockdownload"):
+        raise SystemExit("Refusing submission endpoint: it must be synchronized Bitcoin Mainnet")
+    if submit_chain.get("bestblockhash") != chain.get("bestblockhash"):
+        raise SystemExit("Refusing mismatched RPC endpoints: template and submission nodes are on different tips")
     print("Template RPC is available; template height="+str(probe.get("height"))+".",flush=True)
+    print("Submission RPC is Mainnet and matches the template node tip.",flush=True)
     print("Starting real SHA256d header scan; CPU Python is not competitive.",flush=True)
     total=0; last_report=time.monotonic()
     governor=FourBlockGovernor()
@@ -152,7 +166,7 @@ def main():
             digest=dsha(header); total+=1
             if int.from_bytes(digest,"little") <= target:
                 block=header+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
-                result=rpc(args.rpcurl,user,password,"submitblock",[block.hex()])
+                result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
                 print("BLOCK CANDIDATE SUBMISSION:",repr(result),
                       f"accepted={accepted} accepted_count={governor.accepted_blocks}/"
