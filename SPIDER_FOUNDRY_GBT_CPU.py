@@ -15,6 +15,7 @@ from M311_Bitcoin_Runtime_Integration import (
 )
 from M311_Bitcoin_Consensus_Guards import (
     parse_transaction, validate_gbt_transactions, merkle_root_checked,
+    block_resource_usage,
 )
 
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
@@ -232,6 +233,42 @@ def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags
     else:
         full = stripped
     return full, dsha(stripped)
+def _bech32_polymod(values):
+    generators = (0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
+    check = 1
+    for value in values:
+        top = check >> 25
+        check = ((check & 0x1ffffff) << 5) ^ value
+        for index, generator in enumerate(generators):
+            if (top >> index) & 1:
+                check ^= generator
+    return check
+
+
+def p2wpkh_address_from_script(script):
+    """Return canonical Mainnet Bech32 address for a v0 20-byte witness program."""
+    if len(script) != 22 or script[:2] != b"\x00\x14":
+        return None
+    charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    acc = 0
+    bits = 0
+    converted = []
+    for value in script[2:]:
+        acc = (acc << 8) | value
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            converted.append((acc >> bits) & 31)
+    if bits:
+        converted.append((acc << (5 - bits)) & 31)
+    data = [0] + converted
+    hrp = "bc"
+    expanded = [ord(ch) >> 5 for ch in hrp] + [0] + [ord(ch) & 31 for ch in hrp]
+    polymod = _bech32_polymod(expanded + data + [0] * 6) ^ 1
+    checksum = [(polymod >> (5 * (5 - i))) & 31 for i in range(6)]
+    return "bc1" + "".join(charset[value] for value in data + checksum)
+
+
 def main():
     ap=argparse.ArgumentParser(description="Solo CPU miner against Bitcoin Core GBT")
     ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL"), help="Bitcoin Core-compatible Mainnet template RPC endpoint (required)")
@@ -241,7 +278,7 @@ def main():
     ap.add_argument("--submit-rpcuser",default=os.environ.get("BITCOIN_SUBMIT_RPC_USER")); ap.add_argument("--submit-rpcpassword",default=os.environ.get("BITCOIN_SUBMIT_RPC_PASSWORD"))
     ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
     ap.add_argument("--same-rpc-submit",action="store_true",help="Explicitly authorize using the template RPC endpoint for submitblock too")
-    ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
+    ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; default decodes to bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--max-templates",type=int,default=None,help="stop after this many templates; default is unlimited")
     ap.add_argument("--report",type=int,default=10)
@@ -258,6 +295,10 @@ def main():
     if not 1 <= args.workers <= args.lanes: ap.error("--workers must be in 1..lanes")
     payout=bytes.fromhex(args.payout_script)
     if not payout: raise SystemExit("payout script cannot be empty")
+    payout_address = p2wpkh_address_from_script(payout)
+    print("Payout scriptPubKey:", payout.hex(), flush=True)
+    if payout_address:
+        print("Payout address:", payout_address, flush=True)
     user,password=get_auth(args)
     chain=rpc(args.rpcurl,user,password,"getblockchaininfo",[])
     if chain.get("chain") != "main":
@@ -306,6 +347,14 @@ def main():
         parsed_coinbase = parse_transaction(cb_full)
         if parsed_coinbase["is_coinbase"] is not True or parsed_coinbase["txid"] != cb_txid[::-1].hex():
             raise RuntimeError("independent coinbase serialization/txid check failed")
+        resource_usage = block_resource_usage([parsed_coinbase] + validated_transactions)
+        weight_limit = int(tmpl.get("weightlimit", 4_000_000))
+        size_limit = int(tmpl.get("sizelimit", 4_000_000))
+        if resource_usage["weight"] > min(weight_limit, 4_000_000):
+            raise RuntimeError("assembled block would exceed the consensus/template weight limit")
+        if resource_usage["total_size"] > min(size_limit, 4_000_000):
+            raise RuntimeError("assembled block would exceed the consensus/template serialized-size limit")
+        print(f"Template resource check: size={resource_usage['total_size']} weight={resource_usage['weight']}", flush=True)
         txid_root, merkle_mutated = merkle_root_checked([cb_txid] + txid_leaves)
         if merkle_mutated:
             raise RuntimeError("transaction Merkle tree is mutated; refusing to mine this template")

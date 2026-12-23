@@ -91,12 +91,17 @@ def parse_transaction(raw_or_hex):
         pos = _take(raw, pos, script_len, "output script")
     base_end = pos
 
+    witness_nonempty = False
     if has_witness:
         for _ in range(vin_count):
             item_count, pos = _compact_size(raw, pos)
+            if item_count:
+                witness_nonempty = True
             for _ in range(item_count):
                 item_len, pos = _compact_size(raw, pos)
                 pos = _take(raw, pos, item_len, "witness item")
+        if not witness_nonempty:
+            raise ValueError("superfluous witness serialization with no witness stack")
 
     locktime_start = pos
     pos = _take(raw, pos, 4, "locktime")
@@ -174,3 +179,32 @@ def merkle_root_checked(leaves):
             layer.append(layer[-1])
         layer = [dsha(layer[i] + layer[i + 1]) for i in range(0, len(layer), 2)]
     return layer[0], mutated
+
+
+def block_resource_usage(transaction_infos, header_size=80):
+    """Compute exact serialized size and BIP141 block weight from parsed tx sizes."""
+    if header_size != 80:
+        raise ValueError("Bitcoin block header must be exactly 80 bytes")
+    count = len(transaction_infos)
+    if count < 1:
+        raise ValueError("block must contain a coinbase transaction")
+    if count < 0xfd:
+        count_size = 1
+    elif count <= 0xffff:
+        count_size = 3
+    elif count <= 0xffffffff:
+        count_size = 5
+    else:
+        count_size = 9
+    stripped = header_size + count_size
+    total = header_size + count_size
+    for info in transaction_infos:
+        raw_size = info.get("raw_size")
+        stripped_size = info.get("stripped_size")
+        if type(raw_size) is not int or type(stripped_size) is not int:
+            raise ValueError("parsed transaction sizes must be integers")
+        if raw_size < stripped_size or stripped_size < 10:
+            raise ValueError("invalid parsed transaction sizes")
+        total += raw_size
+        stripped += stripped_size
+    return {"stripped_size": stripped, "total_size": total, "weight": 3 * stripped + total}

@@ -74,6 +74,21 @@ class ConsensusGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dependency"):
             validate_gbt_transactions([entry])
 
+
+    def test_block_weight_includes_header_count_and_witness_discount(self):
+        from M311_Bitcoin_Consensus_Guards import block_resource_usage
+        legacy = parse_transaction(sample_tx())
+        witness = parse_transaction(sample_tx(True))
+        usage = block_resource_usage([legacy, witness])
+        self.assertEqual(usage["total_size"], 80 + 1 + legacy["raw_size"] + witness["raw_size"])
+        self.assertEqual(usage["stripped_size"], 80 + 1 + legacy["stripped_size"] + witness["stripped_size"])
+        self.assertEqual(usage["weight"], 3 * usage["stripped_size"] + usage["total_size"])
+
+    def test_superfluous_witness_record_is_rejected(self):
+        raw = (2).to_bytes(4, "little") + b"\x00\x01" + sample_tx()[4:-4] + b"\x00" + b"\x00" * 4
+        with self.assertRaisesRegex(ValueError, "superfluous witness"):
+            parse_transaction(raw)
+
     def test_merkle_mutation_is_detected(self):
         leaf = dsha(b"one")
         _, mutated = merkle_root_checked([leaf, leaf])
