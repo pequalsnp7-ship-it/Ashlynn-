@@ -150,9 +150,9 @@ theorem decision_sound (M : HarmonicModel)
     {n : ℕ} (f : CNF n) (h : decideWith M f = true) : IsSAT f := by
   cases hd : M.decode (M.tune (M.encode f)) with
   | none =>
-      have hfalse : false = true := by
-        simpa [decideWith, hd] using h
-      cases hfalse
+      unfold decideWith at h
+      rw [hd] at h
+      cases h
   | some a =>
       have hcheck : checkWitness f a = true := by
         simpa [decideWith, hd] using h
