@@ -1,0 +1,23 @@
+name: M-311 Bitcoin Level 3 SHA-256d benchmark
+
+on:
+  push:
+    branches: [m311-level3-cryptanalysis-20261223]
+    paths:
+      - "tools/m311_sha256d_benchmark.py"
+      - ".github/workflows/m311-bitcoin-level3-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sha256d-benchmark-self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Bitcoin genesis SHA-256d and nonce-lane bijection
+        run: python tools/m311_sha256d_benchmark.py --self-test
