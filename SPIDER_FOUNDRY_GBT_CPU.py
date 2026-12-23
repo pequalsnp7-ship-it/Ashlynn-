@@ -9,7 +9,7 @@ Requires Bitcoin Core with mining RPC enabled and a payout script hex.
 The process enforces a hard cap of four node-accepted block submissions.
 """
 import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
-
+from M311_Bitcoin_Runtime_Integration import (\n    M311ControllerState, m311_seb_transition, bytes_to_boolean_bits,\n    boolean_bits_to_bytes, nonce_multivector, decode_nonce_multivector,\n    logical_agent_owner, feedback_batch_size, scan_nonce_batch,\n    LOGICAL_AGENT_COUNT, MAX_LANES,\n)\n
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
 
 def bytes_to_boolean_bits(data):
@@ -66,72 +66,20 @@ def digest_meets_target_boolean(digest, target_bits):
     return digest_value <= target
 
 
-# Runtime mirror of the Lean Entry11 SEB state contract. The Lean module is
-# the formal specification; this adapter makes the same state transition
-# explicit in the Python miner and checks its invariants before hashing.
-CHANNEL_CROSSING = 588.8
-SEB_RELEASE_THRESHOLD = 588.75
-IHO_LOWER = 4.2
-IHO_UPPER = 4.5
-LOW_MULTIPLIER = 32.0
-HIGH_MULTIPLIER = 33.5
-
-
-class M311ControllerState:
-    def __init__(self, frequency=14.4, mode="low", multiplier=32.0,
-                 cycle=0, iho_index=4.35):
-        self.frequency = float(frequency)
-        self.mode = mode
-        self.multiplier = float(multiplier)
-        self.cycle = int(cycle)
-        self.iho_index = float(iho_index)
-        self.validate()
-
-    def validate(self):
-        if self.frequency < 14.4:
-            raise ValueError("M-311 controller frequency is below Channel 37 start")
-        if self.mode not in ("low", "high"):
-            raise ValueError("M-311 mode must be low or high")
-        expected = LOW_MULTIPLIER if self.mode == "low" else HIGH_MULTIPLIER
-        if self.multiplier != expected:
-            raise ValueError("M-311 multiplier does not match the SEB mode")
-        if not IHO_LOWER <= self.iho_index <= IHO_UPPER:
-            raise ValueError("M-311 IHO coordinate is outside the exact [4.2, 4.5] band")
-        if self.cycle < 0:
-            raise ValueError("M-311 cycle must be nonnegative")
-
-
-def m311_seb_transition(state, next_frequency=None, next_iho=None):
-    """Apply the Entry11 SEB hysteresis transition and preserve header semantics."""
-    frequency = state.frequency if next_frequency is None else float(next_frequency)
-    iho_index = state.iho_index if next_iho is None else float(next_iho)
-    if frequency < 14.4:
-        raise ValueError("next M-311 frequency is below Channel 37 start")
-    if not IHO_LOWER <= iho_index <= IHO_UPPER:
-        raise ValueError("next M-311 IHO coordinate is outside [4.2, 4.5]")
-    if state.mode == "low":
-        mode = "high" if frequency >= CHANNEL_CROSSING else "low"
-    else:
-        mode = "low" if frequency <= SEB_RELEASE_THRESHOLD else "high"
-    multiplier = HIGH_MULTIPLIER if mode == "high" else LOW_MULTIPLIER
-    return M311ControllerState(frequency, mode, multiplier,
-                               state.cycle + 1, iho_index)
-
-
+# The exact-rational Entry-11 transition and lane/multivector machinery
+# live in M311_Bitcoin_Runtime_Integration.py and mirror the Lean contracts.
 def m311_candidate_state(header, controller):
-    """Join the exact 640-bit header encoding to the transitioned NSIS state."""
-    bits = bytes_to_boolean_bits(header)
-    if len(bits) != 640:
-        raise AssertionError("M-311 Bitcoin state must contain 640 header bits")
+    if len(header) != 80:
+        raise ValueError("M-311 Bitcoin state must contain an 80-byte header")
     controller.validate()
+    bits = bytes_to_boolean_bits(header)
+    if len(bits) != 640 or boolean_bits_to_bytes(bits) != header:
+        raise AssertionError("M-311 Boolean header bridge mismatch")
     return {"header_bits": bits, "controller": controller}
 
-
 def m311_candidate_accepts(digest, target_bits, candidate):
-    """Apply controller admissibility AND the independent Boolean PoW predicate."""
     candidate["controller"].validate()
     return digest_meets_target_boolean(digest, target_bits)
-
 
 
 class FourBlockGovernor:
@@ -234,11 +182,15 @@ def main():
     ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--report",type=int,default=10)
+    ap.add_argument("--lanes",type=int,default=1000,help="1..1000 target-blind logical nonce lanes")
+    ap.add_argument("--workers",type=int,default=min(os.cpu_count() or 1,4),help="parallel CPU worker processes")
     ap.add_argument("--m311-frequency",type=float,default=14.4,
                     help="M-311 next Channel 37 controller frequency")
     ap.add_argument("--m311-iho",type=float,default=4.35,
                     help="M-311 next IHO coordinate; must be in [4.2, 4.5]")
     args=ap.parse_args()
+    if not 1 <= args.lanes <= MAX_LANES: ap.error("--lanes must be in 1..1000")
+    if not 1 <= args.workers <= args.lanes: ap.error("--workers must be in 1..lanes")
     payout=bytes.fromhex(args.payout_script)
     if not payout: raise SystemExit("payout script cannot be empty")
     user,password=get_auth(args)
@@ -262,7 +214,9 @@ def main():
         raise SystemExit("Refusing mismatched RPC endpoints: template and submission nodes are on different tips")
     print("Template RPC is available; template height="+str(probe.get("height"))+".",flush=True)
     print("Submission RPC is Mainnet and matches the template node tip.",flush=True)
-    print("Starting real SHA256d header scan; CPU Python is not competitive.",flush=True)
+    print("Starting SHA256d scan with",args.lanes,"target-blind lanes across",args.workers,"CPU workers.",flush=True)
+    print("Indexed logical capacity:",LOGICAL_AGENT_COUNT,"(not instantiated processes); each template still has a 2^32 nonce domain.",flush=True)
+    print("Nonce multivector and 640-bit Boolean encoding are checked before independent SHA256d acceptance.",flush=True)
     total=0; last_report=time.monotonic()
     governor=FourBlockGovernor()
     print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
@@ -287,24 +241,28 @@ def main():
         prev=bytes.fromhex(tmpl["previousblockhash"])[::-1]
         start_nonce=0; started=time.monotonic()
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}",flush=True)
-        while start_nonce <= 0xffffffff:
-            now=int(time.time())
-            # Keep time within template's permitted range; refresh if template expires.
-            block_time=max(int(tmpl["mintime"]),min(now,int(tmpl.get("curtime",now))+7200))
-            header=(struct.pack("<I",version)+prev+txid_root+
-                    struct.pack("<I",block_time)+bytes.fromhex(tmpl["bits"])[::-1]+
-                    struct.pack("<I",start_nonce))
-            # Stage 1: encode the complete 80-byte header and target as Boolean state.
-            header_bits, target_bits = encode_pow_problem_boolean(header, target)
-            # Join the Boolean header and transitioned Ashlynn NSIS state.
-            # The runtime adapter mirrors the Lean Entry11 SEB transition.
-            m311_state = m311_candidate_state(header, m311_controller)
-            if m311_state["header_bits"] != header_bits:
-                raise AssertionError("M-311/Boolean header bridge mismatch")
-            # Stage 2: evaluate SHA-256d independently on the exact reconstructed header.
-            digest=dsha(boolean_bits_to_bytes(m311_state["header_bits"])); total+=1
-            if m311_candidate_accepts(digest, target_bits, m311_state):
-                block=header+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
+        while start_nonce < (1 << 32):
+            count=min(args.lanes*128,32768,(1 << 32)-start_nonce)
+            hits,checked,elapsed=scan_nonce_batch(
+                struct.pack("<I",version)+prev+txid_root+
+                struct.pack("<I",int(tmpl.get("curtime",int(time.time()))))+
+                bytes.fromhex(tmpl["bits"])[::-1],
+                target,start_nonce,count,args.lanes,args.workers,
+                m311_controller,templates-1)
+            total += checked
+            if hits:
+                nonce,hashhex,logical_agent,lane=hits[0]
+                print(f"M-311 candidate logical_agent={logical_agent} lane={lane} nonce={nonce} hash={hashhex}",flush=True)
+                hdr=(struct.pack("<I",version)+prev+txid_root+
+                     struct.pack("<I",int(tmpl.get("curtime",int(time.time()))))+
+                     bytes.fromhex(tmpl["bits"])[::-1]+struct.pack("<I",nonce))
+                # Reconstruct and independently verify the exact 80-byte header.
+                header_bits,target_bits=encode_pow_problem_boolean(hdr,target)
+                state=m311_candidate_state(hdr,m311_controller)
+                digest=dsha(boolean_bits_to_bytes(state["header_bits"]))
+                if state["header_bits"] != header_bits or not m311_candidate_accepts(digest,target_bits,state):
+                    raise RuntimeError("independent SHA256d/Boolean candidate recheck failed")
+                block=hdr+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
                 print("BLOCK CANDIDATE SUBMISSION:",repr(result),
@@ -313,17 +271,15 @@ def main():
                       flush=True)
                 if accepted:
                     print("Node returned null: block accepted by this node; independent propagation/chain inclusion is not yet established.",flush=True)
-                if governor.limit_reached:
-                    print("FOUR-BLOCK GOVERNOR: accepted-block cap reached; mining stopped.",flush=True)
                 break
-            start_nonce+=1
+            start_nonce += checked
             if total % max(1,args.report*1000)==0:
-                elapsed=time.monotonic()-started
-                print(f"hashes={total} rate={total/max(elapsed,1):.2f} H/s nonce={start_nonce}",flush=True)
+                elapsed_total=time.monotonic()-started
+                print(f"hashes={total} rate={total/max(elapsed_total,1):.2f} H/s next_nonce={start_nonce}",flush=True)
             if time.monotonic()-started >= args.refresh:
                 break
-        else:
-            print("Nonce space exhausted; refreshing template.",flush=True)
+        if start_nonce >= (1 << 32):
+            print("Nonce domain exhausted; refreshing template.",flush=True)
         # Obtain the next template only after the current template scan ends.
         if not governor.limit_reached:
             probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
