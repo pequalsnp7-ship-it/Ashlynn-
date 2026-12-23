@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,itertools,random,hashlib
 from lean_worker_pool import pool as lean_pool
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
-S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
+S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0,"population_seconds":0.0,"population_evaluations":0,"fallback_used":False}
 def log(k,m):
  with sqlite3.connect(DB) as c:c.execute("create table if not exists events(ts real,kind text,msg text)");c.execute("insert into events values(?,?,?)",(time.time(),k,str(m)))
 def sat(C,a):return all(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C)
@@ -18,6 +18,7 @@ def run(f,popn=128,seed=311,allow_exhaustive=True):
  with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),population_seconds=0.0,population_evaluations=0,fallback_used=False)
  log("start",f"{n} variables, {len(C)} clauses")
  g=0
+ phase_started=time.perf_counter()
  while not stop.is_set() and g < 100:
   R=sorted(((sum(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C),a) for a in P),key=lambda z:z[0],reverse=True);best,a=R[0]
   with lock:S.update(generation=g,evaluations=S["evaluations"]+len(P),best_score=best)
@@ -34,7 +35,13 @@ def run(f,popn=128,seed=311,allow_exhaustive=True):
    N.append(child)
   P=N;g+=1
   if g%25==0:log("generation",f"{g} best={best}/{len(C)}")
+ with lock:S.update(population_seconds=time.perf_counter()-phase_started,population_evaluations=S["evaluations"])
+ if not stop.is_set() and not allow_exhaustive:
+  with lock:S.update(status="incomplete",result="UNKNOWN",proof=None,fallback_used=False,finished=time.time())
+  log("benchmark","population phase ended; exhaustive fallback disabled; result UNKNOWN")
+  return
  if not stop.is_set():
+  with lock:S.update(fallback_used=True)
   log("fallback","exact enumeration; worst-case 2^n")
   for a in itertools.product((False,True),repeat=n):
    if stop.is_set():break
