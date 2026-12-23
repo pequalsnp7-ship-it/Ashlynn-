@@ -7,7 +7,8 @@ from SPIDER_FOUNDRY_GBT_CPU import (
 )
 from M311_Bitcoin_Runtime_Integration import (
     LOGICAL_AGENT_COUNT, logical_agent_owner, nonce_multivector,
-    decode_nonce_multivector, feedback_batch_size, scan_nonce_batch,\n    P_STAR, IHO_REFERENCE_RATIO, encode_m311_header,
+    decode_nonce_multivector, feedback_batch_size, scan_nonce_batch,
+    P_STAR, IHO_REFERENCE_RATIO, encode_m311_header,
 )
 
 
