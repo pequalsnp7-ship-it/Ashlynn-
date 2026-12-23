@@ -201,8 +201,8 @@ theorem advancePopulation_agent_SEB
     This theorem states the scheduler's range guarantee. -/
 theorem scheduler_range
     (n : Nat) (hn : ValidPhysicalCount n) (i : LogicalAgent) :
-    (physicalOwner n h.1 i).val < n :=
-  (physicalOwner n h.1 i).isLt
+    (physicalOwner n hn.1 i).val < n :=
+  (physicalOwner n hn.1 i).isLt
 
 /-- The physical deployment limit is a fixed finite bound. -/
 theorem physical_agent_limit :
