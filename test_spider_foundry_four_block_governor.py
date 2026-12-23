@@ -3,7 +3,8 @@ import unittest
 from SPIDER_FOUNDRY_GBT_CPU import (
     FourBlockGovernor, M311ControllerState, m311_seb_transition,
     m311_candidate_state, encode_pow_problem_boolean, dsha,
-    m311_candidate_accepts,
+    m311_candidate_accepts, compact_target, compact_from_target,
+    coinbase_tx, validate_witness_commitment,
 )
 from M311_Bitcoin_Runtime_Integration import (
     LOGICAL_AGENT_COUNT, logical_agent_owner, nonce_multivector,
@@ -103,6 +104,47 @@ class FourBlockGovernorTests(unittest.TestCase):
         nonces = sorted(hit[0] for hit in hits)
         self.assertEqual(nonces, list(range(1000, 1053)))
         self.assertEqual(len(nonces), len(set(nonces)))
+
+    def test_compact_target_round_trip_and_invalid_encodings(self):
+        target = compact_target("1d00ffff")
+        self.assertEqual(compact_from_target(target), 0x1d00ffff)
+        self.assertEqual(target, 0xffff << (8 * (0x1d - 3)))
+        for invalid in ("1d80ffff", "00000000", "23010000"):
+            with self.assertRaises(ValueError):
+                compact_target(invalid)
+
+    def test_logical_lane_ownership_survives_population_wrap(self):
+        capacity = LOGICAL_AGENT_COUNT
+        epoch = capacity // (1 << 32)
+        remainder = capacity % (1 << 32)
+        self.assertGreaterEqual(remainder, 2)
+        base_nonce = remainder - 2
+        prefix = bytes(range(76))
+        hits, checked, _ = scan_nonce_batch(
+            prefix, (1 << 256) - 1, base_nonce, 5,
+            lane_count=7, worker_count=3,
+            controller=m311_seb_transition(M311ControllerState()),
+            epoch=epoch,
+        )
+        self.assertEqual(checked, 5)
+        self.assertEqual(sorted(hit[0] for hit in hits),
+                         list(range(base_nonce, base_nonce + 5)))
+        for nonce, _, agent, lane in hits:
+            self.assertEqual(lane, agent % 7)
+
+    def test_witness_commitment_matches_zero_coinbase_wtxid(self):
+        commitment = dsha(bytes(64))
+        script = bytes.fromhex("6a24aa21a9ed") + commitment
+        validate_witness_commitment([], script)
+        with self.assertRaises(ValueError):
+            validate_witness_commitment([], bytes.fromhex("6a24aa21a9ed") + bytes(32))
+
+    def test_coinbaseaux_flags_are_included_and_legacy_when_no_commitment(self):
+        flags = bytes.fromhex("deadbeef")
+        tx, txid = coinbase_tx(1, 50 * 100_000_000, b"\\x51", b"", flags)
+        self.assertEqual(len(txid), 32)
+        self.assertIn(flags, tx)
+        self.assertNotEqual(tx[4:6], b"\\x00\\x01")
 
 
 if __name__ == "__main__":
