@@ -1,0 +1,23 @@
+name: PublicNode Bitcoin RPC capability probe
+
+on:
+  push:
+    branches: [m311-four-block-governor-20261223]
+    paths:
+      - "tools/publicnode_rpc_probe.py"
+      - ".github/workflows/publicnode-rpc-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publicnode-rpc-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Mainnet, template RPC, and submitblock method dispatch
+        run: python tools/publicnode_rpc_probe.py
