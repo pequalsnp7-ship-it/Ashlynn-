@@ -25,3 +25,15 @@ The worker service uses the repository's Lean toolchain (see `lean-toolchain`) a
 ## Project authorship and credit
 
 **Ashlynn NSIS / M-311 — Dylan Lawrence and Ailene Holmes.** Please retain this attribution in references to the project and its proof workbench. See the repository's [AUTHORS.md](../AUTHORS.md) and [CITATION.cff](../CITATION.cff). Existing third-party software and dependencies retain their own notices and licenses.
+
+## Reproducible SAT benchmark (population phase only)
+
+From `proof-agent/` run:
+
+```bash
+python3 benchmark_sat.py --sizes 20,40,80,120 --trials 3 --population 128
+```
+
+The benchmark generates planted satisfiable 3-CNF instances, measures the existing population phase, and independently rechecks every returned witness against the original clauses. It disables exhaustive fallback. A run without a verified witness is reported as UNKNOWN, never UNSAT. Output is written to `m311_sat_benchmark.json`.
+
+This is an empirical witness-discovery benchmark, not a polynomial-time decision proof. It reports input dimensions, evaluations, generations, wall time, population-phase time, verified SAT count, and UNKNOWN count. It does not turn an UNKNOWN result into an UNSAT claim.
