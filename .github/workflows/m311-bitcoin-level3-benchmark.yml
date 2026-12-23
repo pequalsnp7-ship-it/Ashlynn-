@@ -6,7 +6,7 @@ on:
     paths:
       - "tools/m311_sha256d_benchmark.py"
       - "SPIDER_FOUNDRY_GBT_CPU.py"
-      - "test_spider_foundry_four_block_governor.py"
+      - "test_spider_foundry_four_block_governor.py"\n      - "M311_Bitcoin_NSIS_Transition_Bridge.lean"
       - ".github/workflows/m311-bitcoin-level3-benchmark.yml"
   workflow_dispatch:
 
