@@ -66,6 +66,73 @@ def digest_meets_target_boolean(digest, target_bits):
     return digest_value <= target
 
 
+# Runtime mirror of the Lean Entry11 SEB state contract. The Lean module is
+# the formal specification; this adapter makes the same state transition
+# explicit in the Python miner and checks its invariants before hashing.
+CHANNEL_CROSSING = 588.8
+SEB_RELEASE_THRESHOLD = 588.75
+IHO_LOWER = 4.2
+IHO_UPPER = 4.5
+LOW_MULTIPLIER = 32.0
+HIGH_MULTIPLIER = 33.5
+
+
+class M311ControllerState:
+    def __init__(self, frequency=14.4, mode="low", multiplier=32.0,
+                 cycle=0, iho_index=4.35):
+        self.frequency = float(frequency)
+        self.mode = mode
+        self.multiplier = float(multiplier)
+        self.cycle = int(cycle)
+        self.iho_index = float(iho_index)
+        self.validate()
+
+    def validate(self):
+        if self.frequency < 14.4:
+            raise ValueError("M-311 controller frequency is below Channel 37 start")
+        if self.mode not in ("low", "high"):
+            raise ValueError("M-311 mode must be low or high")
+        expected = LOW_MULTIPLIER if self.mode == "low" else HIGH_MULTIPLIER
+        if self.multiplier != expected:
+            raise ValueError("M-311 multiplier does not match the SEB mode")
+        if not IHO_LOWER <= self.iho_index <= IHO_UPPER:
+            raise ValueError("M-311 IHO coordinate is outside the exact [4.2, 4.5] band")
+        if self.cycle < 0:
+            raise ValueError("M-311 cycle must be nonnegative")
+
+
+def m311_seb_transition(state, next_frequency=None, next_iho=None):
+    """Apply the Entry11 SEB hysteresis transition and preserve header semantics."""
+    frequency = state.frequency if next_frequency is None else float(next_frequency)
+    iho_index = state.iho_index if next_iho is None else float(next_iho)
+    if frequency < 14.4:
+        raise ValueError("next M-311 frequency is below Channel 37 start")
+    if not IHO_LOWER <= iho_index <= IHO_UPPER:
+        raise ValueError("next M-311 IHO coordinate is outside [4.2, 4.5]")
+    if state.mode == "low":
+        mode = "high" if frequency >= CHANNEL_CROSSING else "low"
+    else:
+        mode = "low" if frequency <= SEB_RELEASE_THRESHOLD else "high"
+    multiplier = HIGH_MULTIPLIER if mode == "high" else LOW_MULTIPLIER
+    return M311ControllerState(frequency, mode, multiplier,
+                               state.cycle + 1, iho_index)
+
+
+def m311_candidate_state(header, controller):
+    """Join the exact 640-bit header encoding to the transitioned NSIS state."""
+    bits = bytes_to_boolean_bits(header)
+    if len(bits) != 640:
+        raise AssertionError("M-311 Bitcoin state must contain 640 header bits")
+    controller.validate()
+    return {"header_bits": bits, "controller": controller}
+
+
+def m311_candidate_accepts(digest, target_bits, candidate):
+    """Apply controller admissibility AND the independent Boolean PoW predicate."""
+    candidate["controller"].validate()
+    return digest_meets_target_boolean(digest, target_bits)
+
+
 
 class FourBlockGovernor:
     """Stop this miner process after four node-confirmed block acceptances."""
@@ -167,6 +234,10 @@ def main():
     ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--report",type=int,default=10)
+    ap.add_argument("--m311-frequency",type=float,default=14.4,
+                    help="M-311 next Channel 37 controller frequency")
+    ap.add_argument("--m311-iho",type=float,default=4.35,
+                    help="M-311 next IHO coordinate; must be in [4.2, 4.5]")
     args=ap.parse_args()
     payout=bytes.fromhex(args.payout_script)
     if not payout: raise SystemExit("payout script cannot be empty")
@@ -206,6 +277,12 @@ def main():
         cb_full, cb_txid=coinbase_tx(tmpl["height"],tmpl["coinbasevalue"],payout,witness_commitment_script)
         txid_root=merkle_root([cb_txid]+txid_leaves)
         target=compact_target(tmpl["bits"])
+        # Apply the Entry11 SEB transition before constructing nonce candidates.
+        # The header is then encoded into the same 640-bit state consumed by
+        # the formal Lean bridge; the SHA-256d target check remains independent.
+        m311_initial = M311ControllerState()
+        m311_controller = m311_seb_transition(
+            m311_initial, args.m311_frequency, args.m311_iho)
         version=int(tmpl["version"])
         prev=bytes.fromhex(tmpl["previousblockhash"])[::-1]
         start_nonce=0; started=time.monotonic()
@@ -219,9 +296,14 @@ def main():
                     struct.pack("<I",start_nonce))
             # Stage 1: encode the complete 80-byte header and target as Boolean state.
             header_bits, target_bits = encode_pow_problem_boolean(header, target)
-            # Stage 2: evaluate the exact SHA-256d digest and Boolean PoW predicate.
-            digest=dsha(boolean_bits_to_bytes(header_bits)); total+=1
-            if digest_meets_target_boolean(digest, target_bits):
+            # Join the Boolean header and transitioned Ashlynn NSIS state.
+            # The runtime adapter mirrors the Lean Entry11 SEB transition.
+            m311_state = m311_candidate_state(header, m311_controller)
+            if m311_state["header_bits"] != header_bits:
+                raise AssertionError("M-311/Boolean header bridge mismatch")
+            # Stage 2: evaluate SHA-256d independently on the exact reconstructed header.
+            digest=dsha(boolean_bits_to_bytes(m311_state["header_bits"])); total+=1
+            if m311_candidate_accepts(digest, target_bits, m311_state):
                 block=header+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
