@@ -119,6 +119,7 @@ jobs:
             M311_Statewide_Response_Algebra \
             M311_Boolean_Statewide_Response \
             M311_CNF_Population_Response_Aggregation \
+            M311_Global_Escape_Existence \\
             M311_Global_Energy_Invariant
           } 2>&1 | tee m311-lean-build.log
 
