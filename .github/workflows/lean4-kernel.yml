@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit, m311-polynomial-potential-bound-20261215, m311-bounded-pair-resonance-20261220, m311-global-resonance-invariant-20261221]
+    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit, m311-polynomial-potential-bound-20261215, m311-bounded-pair-resonance-20261220, m311-global-resonance-invariant-20261221, m311-pair-resonance-obstruction-20261223]
   pull_request:
   workflow_dispatch:
 
@@ -66,6 +66,7 @@ jobs:
             # direct --trust=0 audit invocation. The capacity module is also
             # an explicit target so its declarations are kernel-checked.
             lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity \
+              M311_Pair_Resonance_Obstruction \
               M311_Bitcoin_Structured_Header \
               M311_Bitcoin_Header_Serialization \
               M311_Bitcoin_Header_Boolean_Bridge \
