@@ -23,6 +23,10 @@ import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Input_Polynomial_Complexity_Audit
+import M311_Boolean_Statewide_Response
+import M311_CNF_Population_Response_Aggregation
+import M311_Global_Energy_Invariant
+import M311_Population_Spectral_SEB
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -196,3 +200,21 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_strictly_lowers_lagrangian
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_candidate
 #print axioms M311.Complexity.SAT.TripleResonanceRegression.triple_escape_is_admissible
+
+
+-- Ashlynn NSIS closure additions: exact Boolean response and global energy.
+#print axioms M311.GlobalResponse.literal_false_indicator_after_toggle
+#print axioms M311.GlobalResponse.clause_violation_indicator_eq
+#print axioms M311.GlobalResponse.three_literal_clause_response_is_boolean_delta
+#print axioms M311.GlobalResponse.cnf_response_eq_total_violation_delta
+#print axioms M311.GlobalResponse.population_response_eq_total_violation_delta
+#print axioms M311.CoupledPopulation.secondaryPotential_le
+#print axioms M311.CoupledPopulation.secondary_bound_lt_scale
+#print axioms M311.CoupledPopulation.booleanEnergy_monotone_of_informationLagrangian_monotone
+#print axioms M311.CoupledPopulation.exactCoupledStep_booleanEnergy_nonincreasing
+
+-- Exact spectral decomposition and population participation roots.
+#print axioms M311.PopulationSpectrum.consensus_eigen_equation
+#print axioms M311.PopulationSpectrum.transverse_eigen_equation
+#print axioms M311.PopulationSpectrum.coordinate_decomposition
+#print axioms M311.PopulationSpectrum.centered_sum_zero
