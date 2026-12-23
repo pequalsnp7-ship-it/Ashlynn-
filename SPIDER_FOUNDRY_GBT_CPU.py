@@ -12,6 +12,60 @@ import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
 
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
 
+def bytes_to_boolean_bits(data):
+    """Encode bytes as LSB-first Boolean bits, matching the Lean HeaderBits bridge."""
+    return tuple(bool(byte & (1 << bit)) for byte in data for bit in range(8))
+
+
+def boolean_bits_to_bytes(bits):
+    """Inverse of bytes_to_boolean_bits; rejects malformed Boolean vectors."""
+    bits = tuple(bits)
+    if len(bits) % 8:
+        raise ValueError("Boolean bit-vector length must be a multiple of eight")
+    if any(type(bit) is not bool for bit in bits):
+        raise TypeError("Boolean encoding accepts only bool values")
+    out = bytearray()
+    for offset in range(0, len(bits), 8):
+        value = 0
+        for bit in range(8):
+            if bits[offset + bit]:
+                value |= 1 << bit
+        out.append(value)
+    return bytes(out)
+
+
+def encode_pow_problem_boolean(header, target):
+    """
+    Encode the complete fixed-header proof-of-work predicate before hashing:
+      - 80-byte serialized header -> 640 LSB-first Boolean variables
+      - 256-bit target -> 256 LSB-first Boolean constants
+    Returns an explicit Boolean instance and checks lossless header round-trip.
+    This is the representation front-end only; it does not claim that the
+    M-311 transition has been implemented or that SHA-256d is accelerated.
+    """
+    if len(header) != 80:
+        raise ValueError("Bitcoin block header must be exactly 80 bytes")
+    if not 0 <= target < (1 << 256):
+        raise ValueError("target must fit in 256 bits")
+    header_bits = bytes_to_boolean_bits(header)
+    target_bytes = target.to_bytes(32, "little")
+    target_bits = bytes_to_boolean_bits(target_bytes)
+    if len(header_bits) != 640 or len(target_bits) != 256:
+        raise AssertionError("Boolean encoding has an invalid width")
+    if boolean_bits_to_bytes(header_bits) != header:
+        raise AssertionError("Boolean/header serialization round-trip failed")
+    return header_bits, target_bits
+
+
+def digest_meets_target_boolean(digest, target_bits):
+    """Evaluate Bitcoin's little-endian uint256 PoW comparison from Boolean bits."""
+    if len(digest) != 32 or len(target_bits) != 256:
+        raise ValueError("digest and target Boolean vectors must each be 256 bits")
+    target = int.from_bytes(boolean_bits_to_bytes(target_bits), "little")
+    digest_value = int.from_bytes(digest, "little")
+    return digest_value <= target
+
+
 
 class FourBlockGovernor:
     """Stop this miner process after four node-confirmed block acceptances."""
@@ -163,8 +217,11 @@ def main():
             header=(struct.pack("<I",version)+prev+txid_root+
                     struct.pack("<I",block_time)+bytes.fromhex(tmpl["bits"])[::-1]+
                     struct.pack("<I",start_nonce))
-            digest=dsha(header); total+=1
-            if int.from_bytes(digest,"little") <= target:
+            # Stage 1: encode the complete 80-byte header and target as Boolean state.
+            header_bits, target_bits = encode_pow_problem_boolean(header, target)
+            # Stage 2: evaluate the exact SHA-256d digest and Boolean PoW predicate.
+            digest=dsha(boolean_bits_to_bytes(header_bits)); total+=1
+            if digest_meets_target_boolean(digest, target_bits):
                 block=header+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
