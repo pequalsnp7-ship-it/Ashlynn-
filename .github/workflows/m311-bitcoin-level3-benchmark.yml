@@ -2,7 +2,7 @@ name: M-311 Bitcoin SHA-256d and submission governor checks
 
 on:
   push:
-    branches: [m311-level3-cryptanalysis-20261223]
+    branches: [m311-four-block-governor-20261223]
     paths:
       - "tools/m311_sha256d_benchmark.py"
       - "SPIDER_FOUNDRY_GBT_CPU.py"
