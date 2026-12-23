@@ -171,7 +171,7 @@ def sha256dBits : BooleanState.SHA256dBits :=
 
 /-- The existing Boolean candidate checker, now instantiated with executable
     double-SHA-256 rather than an abstract hash parameter. -/
-noncomputable noncomputable def evalBitcoinCandidate (target : Nat)
+noncomputable def evalBitcoinCandidate (target : Nat)
     (candidate : BooleanState.CandidateState) : Bool :=
   BooleanState.evalCandidate sha256dBits target candidate
 
