@@ -125,7 +125,7 @@ theorem pair_controller_not_globally_reachable :
         exact pair_controller_is_trapped.1
   intro t
   rw [horbit t]
-  exact pairTrap_positive_energy
+  omega
 
 end PairReachabilityAudit
 end SAT
