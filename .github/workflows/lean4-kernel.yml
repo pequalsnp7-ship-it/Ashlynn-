@@ -65,15 +65,57 @@ jobs:
             # it here ensures every imported module has an .olean before the
             # direct --trust=0 audit invocation. The capacity module is also
             # an explicit target so its declarations are kernel-checked.
-            lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity \
-              M311_Pair_Resonance_Obstruction \
-              M311_Bounded_Triple_Resonance \
-              M311_Coupled_Frequency_IHO_Plucker_Invariant \
-              M311_Bitcoin_Structured_Header \
-              M311_Bitcoin_Header_Serialization \
-              M311_Bitcoin_Header_Boolean_Bridge \
-              M311_Bitcoin_SHA256d \
-              M311_Bitcoin_SHA256d_KAT
+            lake build \
+            M311_Egan_Minkowski_Foundation \
+            M311_Bitcoin_Entry11_Frequency_IHO_SEB \
+            M311_Bitcoin_Entry11_NSIS_Bridge \
+            M311_Plucker_Klein \
+            M311_SAT_Witness_Verifier \
+            M311_SEB_NonProgress_Witness \
+            M311_Progress_Rank_Contract \
+            M311_SAT_Exhaustive_Decision \
+            M311_SAT_Population_Bridge \
+            M311_SAT_Symbolic_Population \
+            M311_NSIS_Composed_Progress_Kernel \
+            M311_Fixed_Register_Capacity \
+            M311_SAT_Scalable_Register \
+            M311_SAT_Register_Bridge \
+            M311_Frequency_Plucker_Encoding \
+            M311_Integer_SEB_Plucker_Population \
+            M311_Bitcoin_Boolean_State \
+            M311_Bitcoin_Scalable_Population \
+            M311_Bitcoin_TargetBlind_Scheduler \
+            M311_Bitcoin_Agent_Completeness \
+            M311_Bitcoin_Multivector_Bridge \
+            M311_Bitcoin_Feedback_Scheduler \
+            M311_Bitcoin_Structured_Header \
+            M311_Bitcoin_Header_Serialization \
+            M311_Bitcoin_Header_Boolean_Bridge \
+            M311_Bitcoin_SHA256d \
+            M311_Bitcoin_SHA256d_KAT \
+            M311_Lossless_Assignment_Grassmannian \
+            M311_Deterministic_Innovation \
+            M311_Unified_Boolean_Plucker_IHO_SEB \
+            M311_Boolean_Plucker_Noninjectivity \
+            M311_Bitcoin_Nonce_Coverage \
+            M311_Protein_Folding_Polynomial_Progress \
+            M311_Coordinated_Resonance_Escape \
+            M311_Bounded_Pair_Resonance \
+            M311_Bounded_Triple_Resonance \
+            M311_Pair_Resonance_Obstruction \
+            M311_Axiom_Audit \
+            M311 \
+            M311_Coupled_Population_Dynamics \
+            M311_Resonant_Plucker_IHO_Population \
+            M311_Population_Spectral_SEB \
+            M311_Global_Reachability_Obstruction \
+            M311_Merkle_Integrity_Proofs \
+            M311_Coupled_Frequency_IHO_Plucker_Invariant \
+            M311_Potential_Bounded_Progress \
+            M311_CookLevin_Boolean_Tableau_Codec \
+            M311_Polynomial_Potential_Bound \
+            M311_Input_Derived_Population_Capacity \
+            M311_Input_Polynomial_Complexity_Audit
           } 2>&1 | tee m311-lean-build.log
 
       - name: Run E1 theorem-root axiom audit and reject sorryAx
