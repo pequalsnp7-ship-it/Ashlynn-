@@ -28,14 +28,12 @@ def batchSize (sample : ThroughputSample) : Nat :=
 /-- The adaptive batch never falls below 64 candidate headers. -/
 theorem batchSize_lower_bound (sample : ThroughputSample) :
     64 ≤ batchSize sample := by
-  simp [batchSize]
-  omega
+  simp [batchSize] <;> omega
 
 /-- The adaptive batch never exceeds 65,536 candidate headers. -/
 theorem batchSize_upper_bound (sample : ThroughputSample) :
     batchSize sample ≤ 65536 := by
-  simp [batchSize]
-  omega
+  simp [batchSize] <;> omega
 
 /-- Repeated evaluation is deterministic for a fixed measurement window. -/
 theorem batchSize_deterministic (sample : ThroughputSample) :
