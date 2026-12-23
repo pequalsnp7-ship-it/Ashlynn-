@@ -9,6 +9,7 @@ on:
       - "M311_Bitcoin_Runtime_Integration.py"
       - "M311_Bitcoin_Consensus_Guards.py"
       - "test_spider_foundry_consensus_guards.py"
+      - "test_spider_foundry_rpc_backends.py"
       - "test_spider_foundry_four_block_governor.py"
       - "M311_Bitcoin_Entry11_Frequency_IHO_SEB.lean"
       - "M311_Bitcoin_NSIS_Transition_Bridge.lean"
@@ -29,6 +30,6 @@ jobs:
       - name: Verify Mainnet SHA-256d regression and nonce-lane bijection
         run: python tools/m311_sha256d_benchmark.py --self-test
       - name: Compile miner and M-311 bridge tests
-        run: python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py M311_Bitcoin_Consensus_Guards.py test_spider_foundry_four_block_governor.py test_spider_foundry_consensus_guards.py
+        run: python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py M311_Bitcoin_Consensus_Guards.py test_spider_foundry_four_block_governor.py test_spider_foundry_consensus_guards.py test_spider_foundry_rpc_backends.py
       - name: Verify M-311 SEB bridge and four-accepted-block governor
-        run: python -m unittest -v test_spider_foundry_four_block_governor.py test_spider_foundry_consensus_guards.py
+        run: python -m unittest -v test_spider_foundry_four_block_governor.py test_spider_foundry_consensus_guards.py test_spider_foundry_rpc_backends.py
