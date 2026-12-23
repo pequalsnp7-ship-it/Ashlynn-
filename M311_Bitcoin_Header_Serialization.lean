@@ -76,9 +76,11 @@ theorem nBits_byte_region (h : HeaderFields) (i : Fin 80)
     (hlo : 72 ≤ i.val) (hhi : i.val < 76) :
     serialize h i =
       littleEndianByte h.nBits.toNat ⟨i.val - 72, by omega⟩ := by
-  simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 36 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 68 ≤ i.val), hhi]
+  simp [serialize,
+    show ¬ i.val < 4 by omega,
+    show ¬ i.val < 36 by omega,
+    show ¬ i.val < 68 by omega,
+    show ¬ i.val < 72 by omega, hhi]
 
 /-- Header byte positions 76 through 79 encode the nonce little-endian. -/
 theorem nonce_byte_region (h : HeaderFields) (i : Fin 80)
