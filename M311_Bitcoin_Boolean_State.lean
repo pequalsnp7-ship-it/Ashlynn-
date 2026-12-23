@@ -49,14 +49,17 @@ def hashMeetsTarget (sha256d : SHA256dBits)
   decide (digestValue (sha256d header) ≤ target)
 
 /-- Controller admissibility is converted to a Boolean decision. -/
-def controllerAdmissible (s : Entry11.FrequencyState) : Bool :=
-  decide (Entry11.EntryAdmissible s)
+noncomputable def controllerAdmissible (s : Entry11.FrequencyState) : Bool := by
+  classical
+  exact decide (Entry11.EntryAdmissible s)
 
 /-- Full Boolean acceptance state: controller constraints AND independent hash target check. -/
-def evalCandidate (sha256d : SHA256dBits) (target : Nat)
-    (candidate : CandidateState) : Bool :=
-  controllerAdmissible candidate.controller &&
-    hashMeetsTarget sha256d target candidate.header
+noncomputable def evalCandidate (sha256d : SHA256dBits) (target : Nat)
+    (candidate : CandidateState) : Bool := by
+  classical
+  exact
+    controllerAdmissible candidate.controller &&
+      hashMeetsTarget sha256d target candidate.header
 
 /-- Propositional meaning of an accepted Boolean candidate. -/
 def CandidateValid (sha256d : SHA256dBits) (target : Nat)
@@ -70,8 +73,9 @@ theorem evalCandidate_correct
     (candidate : CandidateState) :
     evalCandidate sha256d target candidate = true ↔
       CandidateValid sha256d target candidate := by
+  classical
   simp [evalCandidate, controllerAdmissible, hashMeetsTarget,
-    CandidateValid, and_eq_true]
+    CandidateValid]
 
 /-- Soundness: every accepted Boolean state satisfies both independent conditions. -/
 theorem boolean_candidate_sound
