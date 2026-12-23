@@ -1,5 +1,6 @@
 import M311_SAT_Witness_Verifier
 import M311_SAT_Model_Count
+import M311_SAT_Canonical_Count_Bridge
 import M311_Plucker_Klein
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_SAT_Population_Bridge
@@ -247,3 +248,8 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.modelCount_le_assignment_count
 #print axioms M311.Complexity.SAT.modelCount_positive_yields_witness
 #print axioms M311.Complexity.SAT.modelCount_zero_proves_unsat
+
+-- Canonical finite-set normalization and exact count-preservation roots.
+#print axioms M311.Complexity.SAT.Canonical.evalClause_normalize
+#print axioms M311.Complexity.SAT.Canonical.evalCNF_normalize
+#print axioms M311.Complexity.SAT.Canonical.modelCount_normalize
