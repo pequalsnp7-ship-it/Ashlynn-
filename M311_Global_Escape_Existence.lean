@@ -91,11 +91,11 @@ theorem negative_response_iff_lower_energy_target
     have hdelta :=
       cnf_response_eq_total_violation_delta current direction f
     rw [hdelta] at hdirection
-    exact hdirection
+    omega
   · rintro ⟨target, htarget⟩
     refine ⟨directionToward current target, ?_⟩
     rw [cnf_response_toward_target]
-    exact htarget
+    omega
 
 end GlobalResponse
 end M311
