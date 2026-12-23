@@ -143,6 +143,18 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.GlobalReachabilityAudit.coordinated_resonance_escapes_trap
 #print axioms M311.Complexity.SAT.GlobalReachabilityAudit.current_controller_not_globally_reachable
 
+-- Boolean-linked exact response and global energy invariant roots.
+#print axioms M311.GlobalResponse.literal_false_indicator_after_toggle
+#print axioms M311.GlobalResponse.clause_violation_indicator_eq
+#print axioms M311.GlobalResponse.three_literal_clause_response_is_boolean_delta
+#print axioms M311.GlobalResponse.cnf_response_eq_total_violation_delta
+#print axioms M311.GlobalResponse.population_response_eq_total_violation_delta
+#print axioms M311.CoupledPopulation.secondaryPotential_le
+#print axioms M311.CoupledPopulation.secondary_bound_lt_scale
+#print axioms M311.CoupledPopulation.informationLagrangian_eq_primary_add_secondary
+#print axioms M311.CoupledPopulation.booleanEnergy_monotone_of_informationLagrangian_monotone
+#print axioms M311.CoupledPopulation.exactCoupledStep_booleanEnergy_nonincreasing
+
 -- Derived polynomial potential and accepted-transition theorem roots.
 #print axioms M311.CoupledPopulation.memberViolationEnergy_le
 #print axioms M311.CoupledPopulation.booleanEnergy_le
