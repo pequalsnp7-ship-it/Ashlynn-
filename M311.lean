@@ -28,4 +28,3 @@ import M311_Global_Reachability_Obstruction
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Input_Polynomial_Complexity_Audit
-import M311_Remaining_Proof_Drafts
