@@ -79,7 +79,6 @@ theorem three_literal_clause_response_is_boolean_delta
       rw [literal_false_indicator_after_toggle a d l₁,
         literal_false_indicator_after_toggle a d l₂,
         literal_false_indicator_after_toggle a d l₃]
-      rfl
     _ = (if evalClause (applyDirection a d) [l₁, l₂, l₃]
           then 0 else 1) -
         (if evalClause a [l₁, l₂, l₃] then 0 else 1) := by
