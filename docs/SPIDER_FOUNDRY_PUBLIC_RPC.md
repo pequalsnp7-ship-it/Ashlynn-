@@ -10,10 +10,10 @@ The miner can read a Mainnet template from a public Bitcoin Core-compatible endp
 
 ## Run with PublicNode
 
-Get a payout scriptPubKey (hex) from a Bitcoin wallet you control. Do not provide a seed phrase or private key.
+The default payout script is set to the user-provided Mainnet address `bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp` (P2WPKH). Its scriptPubKey is `00142f84ee516912445ceb1195a57ce07818698ce1ef`. Override it with `--payout-script <SCRIPT_PUBKEY_HEX>` if needed.
 
 ```sh
-python SPIDER_FOUNDRY_GBT_CPU.py --payout-script <SCRIPT_PUBKEY_HEX>
+python SPIDER_FOUNDRY_GBT_CPU.py
 ```
 
 The default read endpoint is PublicNode. It is unauthenticated and rate-limited. The miner checks that the endpoint reports Bitcoin Mainnet, is not in initial block download, and serves `getblocktemplate`.
