@@ -257,7 +257,7 @@ def main():
                 nonce,hashhex,logical_agent,lane=hits[0]
                 print(f"M-311 candidate logical_agent={logical_agent} lane={lane} nonce={nonce} hash={hashhex}",flush=True)
                 hdr=(struct.pack("<I",version)+prev+txid_root+
-                     struct.pack("<I",int(tmpl.get("curtime",int(time.time()))))+
+                     struct.pack("<I",block_time)+
                      bytes.fromhex(tmpl["bits"])[::-1]+struct.pack("<I",nonce))
                 # Reconstruct and independently verify the exact 80-byte header.
                 header_bits,target_bits=encode_pow_problem_boolean(hdr,target)
