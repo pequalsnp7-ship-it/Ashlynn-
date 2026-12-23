@@ -31,20 +31,14 @@ def candidateTripleMoves : List (Fin K × Fin n × Fin n × Fin n) :=
 /-- The raw triple-slot domain has exactly K*n^3 entries. -/
 theorem allTripleSlots_length :
     (allTripleSlots (n := n) (K := K)).length = K * n * n * n := by
-  simp [allTripleSlots]
+  simp [allTripleSlots, Nat.mul_assoc]
 
 /-- Canonical triple filtering cannot increase the K*n^3 candidate count. -/
 theorem candidateTripleMoves_length_le :
     (candidateTripleMoves (n := n) (K := K)).length ≤ K * n * n * n := by
   unfold candidateTripleMoves
-  calc
-    (allTripleSlots (n := n) (K := K)).filter
-        (fun q => decide
-          (q.2.1.val < q.2.2.1.val ∧
-            q.2.2.1.val < q.2.2.2.val)) |>.length
-        ≤ (allTripleSlots (n := n) (K := K)).length :=
-          List.length_filter_le _ _
-    _ = K * n * n * n := allTripleSlots_length
+  exact Nat.le_trans (List.length_filter_le _ _)
+    (by simp [allTripleSlots, Nat.mul_assoc])
 
 /-- Simultaneously flip three distinct coordinates of one population member. -/
 def flipTripleMember (X : Population n K) (r : Fin K)
@@ -164,9 +158,10 @@ theorem triple_escape_is_admissible :
           admissibleTripleMoves pairStationaryPopulation witnessFormula := by
     apply List.mem_filter.mpr
     exact ⟨triple_escape_is_candidate, hdec⟩
-  exact Nat.lt_of_lt_of_le
-    (by decide : 0 < 1)
-    (List.one_le_length.mpr ⟨_, hmem⟩)
+  have hne :
+      admissibleTripleMoves pairStationaryPopulation witnessFormula ≠ [] :=
+    List.ne_nil_of_mem hmem
+  exact List.length_pos.mpr hne
 
 end TripleResonanceRegression
 end M311
