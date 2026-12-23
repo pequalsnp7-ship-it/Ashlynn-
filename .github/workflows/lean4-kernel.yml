@@ -23,6 +23,13 @@ jobs:
       - name: Run exact multivector regression tests
         run: python3 -m unittest discover -s proof-agent -p 'test_research_components.py' -v
 
+      - name: Run proof-agent and benchmark regression tests
+        run: python3 -m unittest discover -s proof-agent -p 'test_*.py' -v
+
+      - name: Run no-exhaustive-fallback SAT benchmark smoke test
+        working-directory: proof-agent
+        run: python3 benchmark_sat.py --sizes 20,40 --trials 1 --population 32 --output /tmp/m311_sat_benchmark_ci.json
+
       - name: Run Bitcoin SHA256d and compact-target known-answer tests
         run: python3 -m unittest discover -s proof-agent -p 'test_bitcoin_pow.py' -v
 
