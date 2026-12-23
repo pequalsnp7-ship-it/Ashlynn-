@@ -59,3 +59,10 @@ Do not call an improvement a Level 3 breakthrough if it only:
 - reports a hit without independent consensus verification.
 
 A Level 3 claim requires a reproducible reduction in expected SHA-256d evaluations per valid target hit on fresh, blinded templates, together with a complete algorithm and independent replication.
+
+## Expanded execution configuration — 2026-12-23
+
+- **Execution lanes:** configured default increased from 100 to **1,000**. These are logical nonce-partition lanes in the benchmark; they do not imply 1,000 physical workers.
+- **Logical population:** **77,000,000,000,000** is recorded as symbolic population-capacity metadata. It does not instantiate 77 trillion processes, cores, agents, hashes, or additional computational throughput.
+- **Benchmark:** the real-Mainnet-header equal-budget negative control now defaults to 1,000 lanes. It still evaluates the same number of unique full-round SHA-256d candidates for each method. Lane reordering alone cannot change the number of valid nonces in the complete domain.
+- **Evidence status:** configuration committed; CI result for this configuration pending. No mining advantage or Mainnet block submission is claimed.
