@@ -3,9 +3,12 @@
 
 This is a scheduler-only negative control, not a cryptanalytic shortcut.
 The M-311 lane order partitions the 32-bit nonce domain by nonce % lanes
-and traverses those lanes in a seed-derived rotation. Every candidate is
-hashed by Python's hashlib (OpenSSL-backed SHA-256), twice, over the exact
-80-byte Bitcoin header.
+and traverses those lanes in a seed-derived rotation. The configuration
+supports 1,000 execution lanes and a symbolic 77-trillion-agent logical
+population descriptor; the latter is metadata, NOT 77 trillion running
+processes or additional hash capacity. Every candidate is hashed by
+Python's hashlib (OpenSSL-backed SHA-256), twice, over the exact 80-byte
+Bitcoin header.
 
 No RPC calls, credentials, block construction, or network submissions occur.
 """
@@ -17,6 +20,8 @@ import json
 from typing import Iterator
 
 NONCE_SPACE = 1 << 32
+DEFAULT_LANES = 1000
+DEFAULT_LOGICAL_AGENTS = 77_000_000_000_000
 GENESIS_HEADER = bytes.fromhex(
     "01000000" + "00" * 32 +
     "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a" +
@@ -72,11 +77,13 @@ def set_nonce(header: bytes, nonce: int) -> bytes:
     return header[:76] + nonce.to_bytes(4, "little")
 
 
-def benchmark(header: bytes, budget: int, lanes: int, seed: int) -> dict:
+def benchmark(header: bytes, budget: int, lanes: int, seed: int, logical_agents: int = DEFAULT_LOGICAL_AGENTS) -> dict:
     if len(header) != 80:
         raise ValueError("header must be exactly 80 bytes")
     if budget < 0:
         raise ValueError("budget must be nonnegative")
+    if logical_agents <= 0:
+        raise ValueError("logical_agents must be positive")
     target = compact_to_target(header[72:76])
     methods = {
         "baseline_sequential": iter(range(min(budget, NONCE_SPACE))),
@@ -100,6 +107,8 @@ def benchmark(header: bytes, budget: int, lanes: int, seed: int) -> dict:
         "target": hex(target),
         "budget": min(budget, NONCE_SPACE),
         "lanes": lanes,
+        "logical_agents": logical_agents,
+        "logical_agents_are_symbolic": True,
         "seed": seed,
         "results": results,
         "interpretation": (
@@ -159,7 +168,7 @@ def self_test() -> None:
 
     # Equal-budget full-round test on the real Mainnet 981306 header/target.
     # This measures ordering only; it deliberately does not claim acceleration.
-    trial = benchmark(REAL_MAINNET_981306_HEADER, budget=100_000, lanes=100, seed=37)
+    trial = benchmark(REAL_MAINNET_981306_HEADER, budget=100_000, lanes=DEFAULT_LANES, seed=37)
     baseline = trial["results"]["baseline_sequential"]
     m311 = trial["results"]["m311_modulo_lane_order"]
     assert baseline["evaluations"] == 100_000 and baseline["hit"] is None
@@ -174,6 +183,9 @@ def self_test() -> None:
         "second_mainnet_block_height": 981307,
         "second_mainnet_block_hash": display_hash(real_digest_307),
         "lane_order_bijection_tests": 4,
+        "configured_execution_lanes": DEFAULT_LANES,
+        "symbolic_logical_agents": DEFAULT_LOGICAL_AGENTS,
+        "logical_agents_are_running_processes": False,
         "real_mainnet_equal_budget_full_round_hashes": 200000,
         "real_mainnet_equal_budget_result": trial["results"],
     }, indent=2))
@@ -184,7 +196,9 @@ def main() -> None:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--header-hex", help="exact 80-byte header hex; nonce is replaced")
     parser.add_argument("--budget", type=int, default=100000)
-    parser.add_argument("--lanes", type=int, default=100)
+    parser.add_argument("--lanes", type=int, default=DEFAULT_LANES)
+    parser.add_argument("--logical-agents", type=int, default=DEFAULT_LOGICAL_AGENTS,
+                        help="symbolic population capacity metadata; does not spawn agents")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     if args.self_test:
@@ -194,7 +208,7 @@ def main() -> None:
         parser.error("provide --header-hex or use --self-test")
     try:
         header = bytes.fromhex(args.header_hex)
-        print(json.dumps(benchmark(header, args.budget, args.lanes, args.seed), indent=2))
+        print(json.dumps(benchmark(header, args.budget, args.lanes, args.seed, args.logical_agents), indent=2))
     except ValueError as exc:
         parser.error(str(exc))
 
