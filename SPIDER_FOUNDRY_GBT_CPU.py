@@ -186,6 +186,8 @@ def main():
     ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
     ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
+    ap.add_argument("--max-templates",type=int,default=None,help="stop after this many templates; default is unlimited")
+    ap.add_argument("--dry-run",action="store_true",help="scan but never call submitblock")
     ap.add_argument("--report",type=int,default=10)
     ap.add_argument("--lanes",type=int,default=1000,help="1..1000 target-blind logical nonce lanes")
     ap.add_argument("--workers",type=int,default=min(os.cpu_count() or 1,4),help="parallel CPU worker processes")
@@ -222,10 +224,12 @@ def main():
     print("Starting SHA256d scan with",args.lanes,"target-blind lanes across",args.workers,"CPU workers.",flush=True)
     print("Indexed logical capacity:",LOGICAL_AGENT_COUNT,"(not instantiated processes); each template still has a 2^32 nonce domain.",flush=True)
     print("Nonce multivector and 640-bit Boolean encoding are checked before independent SHA256d acceptance.",flush=True)
-    total=0; last_report=time.monotonic()
+    if args.max_templates is not None and args.max_templates < 1: ap.error("--max-templates must be positive")
+    total=0; last_report=time.monotonic(); templates=0
     governor=FourBlockGovernor()
     print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
-    while not governor.limit_reached:
+    while not governor.limit_reached and (args.max_templates is None or templates < args.max_templates):
+        templates += 1
         tmpl=probe
         probe=None
         txs=tmpl["transactions"]
@@ -271,6 +275,9 @@ def main():
                 if state["header_bits"] != header_bits or not m311_candidate_accepts(digest,target_bits,state):
                     raise RuntimeError("independent SHA256d/Boolean candidate recheck failed")
                 block=hdr+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
+                if args.dry_run:
+                    print("DRY RUN: candidate independently verified; submitblock intentionally not called.",flush=True)
+                    break
                 result=rpc(submit_url,submit_auth[0],submit_auth[1],"submitblock",[block.hex()])
                 accepted=governor.record_result(result)
                 print("BLOCK CANDIDATE SUBMISSION:",repr(result),
@@ -294,8 +301,8 @@ def main():
         if start_nonce >= (1 << 32):
             print("Nonce domain exhausted; refreshing template.",flush=True)
         # Obtain the next template only after the current template scan ends.
-        if not governor.limit_reached:
+        if not governor.limit_reached and (args.max_templates is None or templates < args.max_templates):
             probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
-    print(f"Governor stopped: accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}.",flush=True)
+    print(f"Governor stopped: templates={templates}, hashes={total}, accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}, dry_run={args.dry_run}.",flush=True)
 if __name__=="__main__":
     main()
