@@ -2,6 +2,15 @@ name: Ashlynn NSIS M-311 Bitcoin Mainnet live submission
 
 on:
   workflow_dispatch:
+    inputs:
+      backend:
+        description: Bitcoin node backend
+        required: true
+        type: choice
+        options:
+          - core
+          - btcd
+        default: core
 
 permissions:
   contents: read
@@ -11,7 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
+      BITCOIN_BACKEND: ${{ inputs.backend }}
       BITCOIN_RPC_URL: ${{ secrets.BITCOIN_RPC_URL }}
+      BITCOIN_RPC_TLS_CA_PEM: ${{ secrets.BITCOIN_RPC_TLS_CA_PEM }}
+      BITCOIN_SUBMIT_RPC_TLS_CA_PEM: ${{ secrets.BITCOIN_SUBMIT_RPC_TLS_CA_PEM }}
       BITCOIN_RPC_USER: ${{ secrets.BITCOIN_RPC_USER }}
       BITCOIN_RPC_PASSWORD: ${{ secrets.BITCOIN_RPC_PASSWORD }}
       BITCOIN_SUBMIT_RPC_URL: ${{ secrets.BITCOIN_SUBMIT_RPC_URL }}
@@ -28,6 +40,11 @@ jobs:
           set -euo pipefail
           test -n "$BITCOIN_RPC_URL" || { echo "Missing GitHub Actions secret BITCOIN_RPC_URL"; exit 2; }
           test -n "$BITCOIN_SUBMIT_RPC_URL" || { echo "Missing GitHub Actions secret BITCOIN_SUBMIT_RPC_URL"; exit 2; }
+          if [ "$BITCOIN_BACKEND" = "btcd" ]; then
+            test -n "$BITCOIN_RPC_USER" || { echo "btcd requires BITCOIN_RPC_USER"; exit 2; }
+            test -n "$BITCOIN_RPC_PASSWORD" || { echo "btcd requires BITCOIN_RPC_PASSWORD"; exit 2; }
+            test -n "$BITCOIN_RPC_TLS_CA_PEM" || { echo "btcd requires BITCOIN_RPC_TLS_CA_PEM (the public rpc.cert PEM)"; exit 2; }
+          fi
           case "$BITCOIN_RPC_URL" in
             https://*|http://127.0.0.1:*|http://localhost:*) ;;
             *) echo "BITCOIN_RPC_URL must use HTTPS unless it is a local node"; exit 2 ;;
@@ -36,8 +53,10 @@ jobs:
             https://*|http://127.0.0.1:*|http://localhost:*) ;;
             *) echo "BITCOIN_SUBMIT_RPC_URL must use HTTPS unless it is a local node"; exit 2 ;;
           esac
-      - name: Compile miner and runtime
-        run: python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py
+      - name: Compile and test RPC backend adapters
+        run: |
+          python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py M311_Bitcoin_Consensus_Guards.py
+          python -m unittest -v test_spider_foundry_rpc_backends.py test_spider_foundry_consensus_guards.py
       - name: Execute Boolean-first M-311 Mainnet mining and submit verified blocks
         run: |
           python SPIDER_FOUNDRY_GBT_CPU.py \
