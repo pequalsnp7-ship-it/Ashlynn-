@@ -59,7 +59,7 @@ theorem unsat_certificate_complete {n : ℕ} (f : CNF n)
       | true => exact False.elim (hnot hcheck)
   change decide (∀ a : Assignment n,
     a ∈ (Finset.univ : Finset (Assignment n)) ∧ checkWitness f a = false) = true
-  exact decide_eq_true_eq.mpr hprop
+  exact decide_eq_true hprop
 
 /-- Exact certificate theorem: an accepted certificate exists iff the input
     formula is UNSAT. -/
