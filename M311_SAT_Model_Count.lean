@@ -26,7 +26,9 @@ def modelCount {n : ℕ} (f : CNF n) : ℕ :=
 at least one assignment. -/
 theorem modelCount_pos_iff_IsSAT {n : ℕ} (f : CNF n) :
     0 < modelCount f ↔ IsSAT f := by
-  simp [modelCount, satisfyingAssignments, IsSAT]
+  rw [modelCount]
+  rw [Finset.card_pos]
+  simp [satisfyingAssignments, IsSAT, Finset.Nonempty]
 
 /-- Zero exact count is equivalent to the absence of any satisfying witness. -/
 theorem modelCount_eq_zero_iff_not_IsSAT {n : ℕ} (f : CNF n) :
