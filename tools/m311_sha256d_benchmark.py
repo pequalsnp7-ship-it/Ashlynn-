@@ -138,6 +138,15 @@ def self_test() -> None:
         assert len(order) == size
         assert len(set(order)) == size
         assert sorted(order) == list(range(size))
+
+    # Equal-budget full-round test on the real Mainnet 981306 header/target.
+    # This measures ordering only; it deliberately does not claim acceleration.
+    trial = benchmark(REAL_MAINNET_981306_HEADER, budget=100_000, lanes=100, seed=37)
+    baseline = trial["results"]["baseline_sequential"]
+    m311 = trial["results"]["m311_modulo_lane_order"]
+    assert baseline["evaluations"] == 100_000 and baseline["hit"] is None
+    assert m311["evaluations"] == 100_000 and m311["hit"] is None
+
     print(json.dumps({
         "self_test": "PASS",
         "genesis_hash": display_hash(genesis_digest),
@@ -145,6 +154,8 @@ def self_test() -> None:
         "mainnet_block_hash": display_hash(real_digest),
         "mainnet_block_header_meets_its_compact_target": True,
         "lane_order_bijection_tests": 4,
+        "real_mainnet_equal_budget_full_round_hashes": 200000,
+        "real_mainnet_equal_budget_result": trial["results"],
     }, indent=2))
 
 
