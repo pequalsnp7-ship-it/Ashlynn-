@@ -224,8 +224,8 @@ def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags
     stripped = struct.pack("<I", 2) + varint(1) + txin + output_ser + struct.pack("<I", 0)
     if witness_commitment:
         # SegWit serialization; reserved value matches commitment validation above.
-        full = (struct.pack("<I", 2) + b"\\x00\\x01" + varint(1) + txin + output_ser +
-                b"\\x01\\x20" + b"\x00" * 32 + struct.pack("<I", 0))
+        full = (struct.pack("<I", 2) + b"\x00\x01" + varint(1) + txin + output_ser +
+                b"\x01\x20" + b"\x00" * 32 + struct.pack("<I", 0))
     else:
         full = stripped
     return full, dsha(stripped)
