@@ -80,7 +80,8 @@ theorem lrat_check_sound_for_m311 {n : ℕ} (f : CNF n)
       (encodeLRATCNF f) hcheck
   have hfalse := hstdUnsat (encodeLRATAssignment a)
   rw [encodeLRATCNF_eval] at hfalse
-  simp [ha] at hfalse
+  change checkWitness f a = false at hfalse
+  rw [ha] at hfalse
 
 #print axioms encodeLRATCNF_eval
 #print axioms lrat_check_sound_for_m311
