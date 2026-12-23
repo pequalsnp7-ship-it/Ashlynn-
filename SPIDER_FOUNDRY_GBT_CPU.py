@@ -183,8 +183,8 @@ def validate_witness_commitment(transactions, commitment_script):
         return
     if len(commitment_script) < 38 or commitment_script[:6] != bytes.fromhex("6a24aa21a9ed"):
         raise ValueError("GBT default witness commitment has an invalid script prefix/length")
-    witness_root = merkle_root([b"\\x00" * 32] + wtxid_leaves)
-    expected = dsha(witness_root + b"\\x00" * 32)
+    witness_root = merkle_root([b"\x00" * 32] + wtxid_leaves)
+    expected = dsha(witness_root + b"\x00" * 32)
     if commitment_script[6:38] != expected:
         raise ValueError("GBT default witness commitment does not match transaction wtxids")
 def rpc(url, user, password, method, params):
@@ -215,7 +215,7 @@ def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags
     sigscript = height_push + push(extranonce) + coinbase_flags + push(b"SPIDER-M311")
     if not 2 <= len(sigscript) <= 100:
         raise ValueError("coinbase scriptSig length invalid after coinbaseaux flags")
-    txin = (b"\\x00" * 32 + struct.pack("<I", 0xffffffff) +
+    txin = (b"\x00" * 32 + struct.pack("<I", 0xffffffff) +
             varint(len(sigscript)) + sigscript + struct.pack("<I", 0xffffffff))
     outs = [struct.pack("<Q", value) + varint(len(payout_script)) + payout_script]
     if witness_commitment:
@@ -225,7 +225,7 @@ def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags
     if witness_commitment:
         # SegWit serialization; reserved value matches commitment validation above.
         full = (struct.pack("<I", 2) + b"\\x00\\x01" + varint(1) + txin + output_ser +
-                b"\\x01\\x20" + b"\\x00" * 32 + struct.pack("<I", 0))
+                b"\\x01\\x20" + b"\x00" * 32 + struct.pack("<I", 0))
     else:
         full = stripped
     return full, dsha(stripped)
