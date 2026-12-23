@@ -6,6 +6,7 @@ import M311_SEB_NonProgress_Witness
 import M311_NSIS_Composed_Progress_Kernel
 import M311_SAT_Register_Bridge
 import M311_Frequency_Plucker_Encoding
+import M311_Coupled_Frequency_IHO_Plucker_Invariant
 import M311_Integer_SEB_Plucker_Population
 import M311_Lossless_Assignment_Grassmannian
 import M311_Deterministic_Innovation
@@ -64,6 +65,15 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_klein
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_witness
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_cycle_progress
+
+-- Direct frequency/IHO/Plucker coupled-state kernel roots.
+#print axioms M311.Encoding.coupledTick_controller_admissible
+#print axioms M311.Encoding.coupledTick_preserves_invariant
+#print axioms M311.Encoding.coupledTick_decodes_admissible
+#print axioms M311.Encoding.pack_plucker_preserves_klein
+#print axioms M311.Encoding.unpack_pack_plucker
+#print axioms M311.Encoding.pack_unpack_plucker
+#print axioms M311.Encoding.boolean_projection_satisfies_klein
 
 -- Lossless Grassmannian assignment codec and deterministic innovation.
 #print axioms M311.Geometry.AssignmentCodec.decodeAssignment_encodeAssignment
