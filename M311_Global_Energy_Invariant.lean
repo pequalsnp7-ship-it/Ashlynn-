@@ -46,7 +46,11 @@ theorem secondary_bound_lt_scale :
   have hterm : K * n * n ≤ K * K * n * n := by
     simpa [Nat.mul_assoc] using Nat.mul_le_mul_right (n * n) hK
   unfold lagrangianScale
-  omega
+  calc
+    K * n * n + K * K * n ≤ K * K * n * n + K * K * n :=
+      Nat.add_le_add_right hterm _
+    _ < K * K * n * n + K * K * n + 1 :=
+      Nat.lt_succ_self _
 
 /-- Rewriting the concrete potential as primary Boolean energy plus its
 bounded secondary contribution. -/
@@ -55,7 +59,7 @@ theorem informationLagrangian_eq_primary_add_secondary
     informationLagrangian X f =
       booleanEnergy X f * lagrangianScale n K +
         secondaryPotential X := by
-  rfl
+  simp [informationLagrangian, secondaryPotential, Nat.add_assoc]
 
 /-- **Global M-311 energy invariant.** If an exact population transition
 does not increase the implemented Information-Lagrangian, it cannot
@@ -81,14 +85,13 @@ theorem booleanEnergy_monotone_of_informationLagrangian_monotone
     simpa [S, Nat.add_mul] using h
   have hYlower :
       booleanEnergy Y f * S ≤ informationLagrangian Y f := by
-    unfold informationLagrangian
-    omega
+    rw [informationLagrangian_eq_primary_add_secondary]
+    exact Nat.le_add_right _ _
   have hXupper :
       informationLagrangian X f ≤ booleanEnergy X f * S + B := by
     rw [informationLagrangian_eq_primary_add_secondary]
     exact Nat.add_le_add_left
-      (Nat.le_trans (secondaryPotential_le X) (by
-        simp [B])) _
+      (secondaryPotential_le X) _
   have hgap :
       booleanEnergy X f * S + B < booleanEnergy X f * S + S :=
     Nat.add_lt_add_left hscale _
