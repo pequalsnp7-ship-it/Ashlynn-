@@ -128,7 +128,8 @@ def _scan_lane_group(args):
             controller.validate()
             digest = hashlib.sha256(hashlib.sha256(boolean_bits_to_bytes(header_bits)).digest()).digest()
             checked += 1
-            if int.from_bytes(digest, "little") <= target:
+            target_value = int.from_bytes(boolean_bits_to_bytes(target_bits), "little")
+            if int.from_bytes(digest, "little") <= target_value:
                 hits.append((nonce, digest[::-1].hex(), logical_agent, owner))
             offset += lane_count
     return hits, checked
