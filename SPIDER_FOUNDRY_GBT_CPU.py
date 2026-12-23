@@ -66,8 +66,9 @@ def merkle_root(leaves):
 def rpc(url, user, password, method, params):
     payload=json.dumps({"jsonrpc":"2.0","id":"spider","method":method,"params":params}).encode()
     req=urllib.request.Request(url,payload,{"Content-Type":"application/json"})
-    import base64
-    req.add_header("Authorization","Basic "+base64.b64encode((user+":"+password).encode()).decode())
+    if user and password:
+        import base64
+        req.add_header("Authorization","Basic "+base64.b64encode((user+":"+password).encode()).decode())
     try:
         with urllib.request.urlopen(req,timeout=90) as r: obj=json.loads(r.read())
     except urllib.error.HTTPError as e:
@@ -81,7 +82,7 @@ def get_auth(args):
             line=f.read().strip()
         if ":" not in line: raise ValueError("Malformed RPC cookie")
         user,password=line.split(":",1)
-    if not user or not password: raise SystemExit("Set --cookie or both --rpcuser and --rpcpassword")
+    if bool(user) != bool(password): raise SystemExit("Provide both --rpcuser and --rpcpassword, or neither for a public endpoint")
     return user,password
 def coinbase_tx(height, value, payout_script, witness_commitment):
     # BIP34 height prefix, unique extranonce, plus recognizable tag.
@@ -103,9 +104,9 @@ def coinbase_tx(height, value, payout_script, witness_commitment):
     return full, dsha(stripped)
 def main():
     ap=argparse.ArgumentParser(description="Solo CPU miner against Bitcoin Core GBT")
-    ap.add_argument("--rpcurl",default="http://127.0.0.1:8332/")
-    ap.add_argument("--rpcuser"); ap.add_argument("--rpcpassword")
-    ap.add_argument("--cookie",help="Bitcoin Core .cookie file (recommended)")
+    ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL","https://bitcoin-rpc.publicnode.com/"), help="Bitcoin Core-compatible HTTPS endpoint; defaults to PublicNode Mainnet")
+    ap.add_argument("--rpcuser",default=os.environ.get("BITCOIN_RPC_USER")); ap.add_argument("--rpcpassword",default=os.environ.get("BITCOIN_RPC_PASSWORD"))
+    ap.add_argument("--cookie",default=os.environ.get("BITCOIN_RPC_COOKIE"),help="Bitcoin Core .cookie file (for self-hosted node)")
     ap.add_argument("--payout-script",required=True,help="hex scriptPubKey (get via getaddressinfo)")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--report",type=int,default=10)
@@ -113,13 +114,22 @@ def main():
     payout=bytes.fromhex(args.payout_script)
     if not payout: raise SystemExit("payout script cannot be empty")
     user,password=get_auth(args)
-    rpc(args.rpcurl,user,password,"getblockchaininfo",[])
-    print("RPC connected. Starting real SHA256d header scan; CPU Python is not competitive.",flush=True)
+    chain=rpc(args.rpcurl,user,password,"getblockchaininfo",[])
+    if chain.get("chain") != "main":
+        raise SystemExit("Refusing to mine: endpoint is not Bitcoin Mainnet (chain="+str(chain.get("chain"))+")")
+    if chain.get("initialblockdownload"):
+        raise SystemExit("Refusing to mine: RPC node is still in initial block download")
+    print("Bitcoin Mainnet RPC connected at height "+str(chain.get("blocks"))+".",flush=True)
+    print("Checking getblocktemplate permission before scanning...",flush=True)
+    probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
+    print("Template RPC is available; template height="+str(probe.get("height"))+".",flush=True)
+    print("Starting real SHA256d header scan; CPU Python is not competitive.",flush=True)
     total=0; last_report=time.monotonic()
     governor=FourBlockGovernor()
     print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
     while not governor.limit_reached:
-        tmpl=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
+        tmpl=probe
+        probe=None
         txs=tmpl["transactions"]
         txid_leaves=[bytes.fromhex(t["txid"])[::-1] for t in txs]
         wtxid_leaves=[bytes.fromhex(t.get("hash",t["txid"]))[::-1] for t in txs]
@@ -161,7 +171,9 @@ def main():
                 break
         else:
             print("Nonce space exhausted; refreshing template.",flush=True)
-        # Avoid stale-template loops; each iteration obtains a fresh GBT.
+        # Obtain the next template only after the current template scan ends.
+        if not governor.limit_reached:
+            probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
     print(f"Governor stopped: accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}.",flush=True)
 if __name__=="__main__":
     main()
