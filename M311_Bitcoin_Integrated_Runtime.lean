@@ -31,48 +31,50 @@ open FeedbackScheduler
 
 /-- One runtime record couples a formal Bitcoin candidate to an indexed
     logical agent and a 32-bit nonce representation. -/
-structure RuntimeState (workerCount : Nat) (hpos : 0 < workerCount) where
+structure RuntimeState (workerCount : Nat)
+    (hvalid : Population.ValidPhysicalCount workerCount) where
   candidate : NSISTransitionBridge.M311BitcoinState
   logicalAgent : Population.LogicalAgent
   nonce : TargetBlind.Nonce
 
 /-- Physical lane assigned by the indexed M-311 population contract. -/
 def physicalLane {workerCount : Nat} {hpos : 0 < workerCount}
-    (s : RuntimeState workerCount hpos) : Fin workerCount :=
-  Population.physicalOwner workerCount hpos s.logicalAgent
+    (s : RuntimeState workerCount hvalid) : Fin workerCount :=
+  Population.physicalOwner workerCount (by omega) s.logicalAgent
 
 /-- The 32-coefficient nonce multivector attached to this runtime state. -/
 def nonceMultivector {workerCount : Nat} {hpos : 0 < workerCount}
-    (s : RuntimeState workerCount hpos) : Multivector :=
+    (s : RuntimeState workerCount hvalid) : Multivector :=
   MultivectorBridge.encodeNonce s.nonce
 
 /-- Feedback-controlled work assignment retains the target-blind nonce owner. -/
-def workAssignment {workerCount : Nat} (hpos : 0 < workerCount)
-    (s : RuntimeState workerCount hpos) (sample : ThroughputSample) :
+def workAssignment {workerCount : Nat}
+    (hvalid : Population.ValidPhysicalCount workerCount)
+    (s : RuntimeState workerCount hvalid) (sample : ThroughputSample) :
     Fin workerCount × Nat :=
-  FeedbackScheduler.assign workerCount hpos s.nonce sample
+  FeedbackScheduler.assign workerCount (by omega) s.nonce sample
 
 /-- The logical state is assigned to a valid physical lane. -/
 theorem physical_lane_bounded {workerCount : Nat}
-    (h : Population.ValidPhysicalCount workerCount)
-    (s : RuntimeState workerCount (by omega)) :
-    (physicalLane s).val < workerCount := by
-  exact Population.physicalOwner_bounded workerCount h s.logicalAgent
+    (hvalid : Population.ValidPhysicalCount workerCount)
+    (s : RuntimeState workerCount hvalid) :
+    (physicalLane s).val < workerCount :=
+  (physicalLane s).isLt
 
 /-- Every nonce multivector coefficient is Boolean-valued. -/
 theorem nonce_multivector_coefficients_are_bits
     {workerCount : Nat} {hpos : 0 < workerCount}
-    (s : RuntimeState workerCount hpos) (blade : Fin 32) :
+    (s : RuntimeState workerCount hvalid) (blade : Fin 32) :
     nonceMultivector s blade = 0 ∨ nonceMultivector s blade = 1 := by
   exact MultivectorBridge.encoded_coefficient_is_bit s.nonce blade
 
 /-- The feedback scheduler keeps its proved batch bounds. -/
 theorem work_assignment_batch_bounds {workerCount : Nat}
-    (hpos : 0 < workerCount) (s : RuntimeState workerCount hpos)
-    (sample : ThroughputSample) :
+    (hvalid : Population.ValidPhysicalCount workerCount)
+    (s : RuntimeState workerCount hvalid) (sample : ThroughputSample) :
     64 ≤ (workAssignment hpos s sample).2 ∧
       (workAssignment hpos s sample).2 ≤ 65536 := by
-  exact FeedbackScheduler.assign_batch_bounds workerCount hpos
+  exact FeedbackScheduler.assign_batch_bounds workerCount (by omega)
     s.nonce sample
 
 /-- The indexed logical population retains the declared 77-trillion capacity. -/
