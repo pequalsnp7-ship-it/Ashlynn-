@@ -141,10 +141,10 @@ class FourBlockGovernorTests(unittest.TestCase):
 
     def test_coinbaseaux_flags_are_included_and_legacy_when_no_commitment(self):
         flags = bytes.fromhex("deadbeef")
-        tx, txid = coinbase_tx(1, 50 * 100_000_000, b"\\x51", b"", flags)
+        tx, txid = coinbase_tx(1, 50 * 100_000_000, b"\x51", b"", flags)
         self.assertEqual(len(txid), 32)
         self.assertIn(flags, tx)
-        self.assertNotEqual(tx[4:6], b"\\x00\\x01")
+        self.assertNotEqual(tx[4:6], b"\x00\x01")
 
 
 if __name__ == "__main__":
