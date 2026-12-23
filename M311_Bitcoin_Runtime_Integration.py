@@ -120,31 +120,46 @@ def _scan_lane_group(args):
     hits = []
     checked = 0
     target_bits = bytes_to_boolean_bits(target.to_bytes(32, "little"))
+    target_value = int.from_bytes(boolean_bits_to_bytes(target_bits), "little")
     logical_base = epoch * NONCE_SPACE + base_nonce
+
+    # Split at logical-agent wraparound. Within each segment, agent indices
+    # increase without modular wrap, so each physical lane owns exactly the
+    # offsets whose actual indexed agent maps to that lane.
     for lane in lanes:
-        offset = (lane - logical_base) % lane_count
-        while offset < count:
-            nonce = base_nonce + offset
-            header = prefix + struct.pack("<I", nonce)
-            header_bits, p_star_residue = encode_m311_header(header)
-            if len(header_bits) != 640:
-                raise AssertionError("640-bit Boolean header width failed")
-            if not 0 <= p_star_residue < P_STAR:
-                raise AssertionError("P* residue projection is out of range")
-            logical_agent = (logical_base + offset) % LOGICAL_AGENT_COUNT
-            owner = logical_agent_owner(logical_agent, lane_count)
-            if owner != lane:
-                raise AssertionError("target-blind logical lane ownership mismatch")
-            mv = nonce_multivector(nonce)
-            if decode_nonce_multivector(mv) != nonce:
-                raise AssertionError("nonce multivector round-trip failed")
-            controller.validate()
-            digest = hashlib.sha256(hashlib.sha256(boolean_bits_to_bytes(header_bits)).digest()).digest()
-            checked += 1
-            target_value = int.from_bytes(boolean_bits_to_bytes(target_bits), "little")
-            if int.from_bytes(digest, "little") <= target_value:
-                hits.append((nonce, digest[::-1].hex(), logical_agent, owner))
-            offset += lane_count
+        segment_start = 0
+        while segment_start < count:
+            first_agent = (logical_base + segment_start) % LOGICAL_AGENT_COUNT
+            segment_count = min(
+                count - segment_start,
+                LOGICAL_AGENT_COUNT - first_agent
+            )
+            offset = (lane - first_agent) % lane_count
+            while offset < segment_count:
+                relative_offset = segment_start + offset
+                nonce = base_nonce + relative_offset
+                logical_agent = first_agent + offset
+                header = prefix + struct.pack("<I", nonce)
+                header_bits, p_star_residue = encode_m311_header(header)
+                if len(header_bits) != 640:
+                    raise AssertionError("640-bit Boolean header width failed")
+                if not 0 <= p_star_residue < P_STAR:
+                    raise AssertionError("P* residue projection is out of range")
+                owner = logical_agent_owner(logical_agent, lane_count)
+                if owner != lane:
+                    raise AssertionError("target-blind logical lane ownership mismatch")
+                mv = nonce_multivector(nonce)
+                if decode_nonce_multivector(mv) != nonce:
+                    raise AssertionError("nonce multivector round-trip failed")
+                controller.validate()
+                digest = hashlib.sha256(
+                    hashlib.sha256(boolean_bits_to_bytes(header_bits)).digest()
+                ).digest()
+                checked += 1
+                if int.from_bytes(digest, "little") <= target_value:
+                    hits.append((nonce, digest[::-1].hex(), logical_agent, owner))
+                offset += lane_count
+            segment_start += segment_count
     return hits, checked
 
 def scan_nonce_batch(prefix, target, base_nonce, count, lane_count=1000,
