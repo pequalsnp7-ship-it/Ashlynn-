@@ -25,6 +25,7 @@ import M311_Input_Derived_Population_Capacity
 import M311_Input_Polynomial_Complexity_Audit
 import M311_Boolean_Statewide_Response
 import M311_CNF_Population_Response_Aggregation
+import M311_Global_Escape_Existence
 import M311_Global_Energy_Invariant
 import M311_Population_Spectral_SEB
 
