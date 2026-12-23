@@ -90,15 +90,17 @@ theorem exact_controller_total_steps_to_fixed_point_input_polynomial_bound
       X f
   refine ⟨t, Nat.le_trans ht ?_, ?_⟩
   · exact informationLagrangian_input_polynomial_bound n m X f hClauseCount
-  · have horbit :
-        M311.CoupledPopulation.exactCoupledOrbit X f t =
+  · have horbit : ∀ k,
+        M311.CoupledPopulation.exactCoupledOrbit X f k =
           M311.Complexity.SAT.PotentialBound.orbit
-            (fun Y => M311.CoupledPopulation.exactCoupledStep Y f) X t := by
-        induction t with
+            (fun Y => M311.CoupledPopulation.exactCoupledStep Y f) X k := by
+        intro k
+        induction k with
         | zero => rfl
-        | succ t ih =>
-            rw [ih]
-    rw [horbit]
+        | succ k ih =>
+            simp [M311.CoupledPopulation.exactCoupledOrbit,
+              M311.Complexity.SAT.PotentialBound.orbit, ih]
+    rw [horbit t]
     exact hfixed
 
 def candidateDomainSize (n m : ℕ) : ℕ :=
