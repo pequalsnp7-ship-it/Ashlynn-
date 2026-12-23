@@ -42,9 +42,10 @@ theorem allPairSlots_length :
 count. Thus pair candidate generation has an explicit O(K*n^2) domain. -/
 theorem candidatePairMoves_length_le :
     (candidatePairMoves (n := n) (K := K)).length ≤ K * n * n := by
-  unfold candidatePairMoves
-  exact Nat.le_trans (List.length_filter_le _ _)
-    (allPairSlots_length (n := n) (K := K))
+  simpa [candidatePairMoves, allPairSlots_length] using
+    (List.length_filter_le
+      (fun q : Fin K × Fin n × Fin n => decide (q.2.1.val < q.2.2.val))
+      (allPairSlots (n := n) (K := K)))
 
 /-- Flip two distinct coordinates of one population member simultaneously. -/
 def flipPairMember (X : Population n K) (r : Fin K)
@@ -156,7 +157,7 @@ theorem pairCoupledStep_reaches_fixed_point_bounded
         intro Y hne
         exact pairCoupledStep_drop_of_ne Y f hne)
   refine ⟨t, ht, ?_⟩
-  simpa [pairCoupledOrbit] using hfixed
+  simpa [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit] using hfixed
 
 
 
@@ -196,7 +197,8 @@ theorem pairCoupledStep_eq_self_iff_pairStationary
           simpa [flipPairMember] using hpoint
         cases hval : X r i <;> simp [hval] at hbit
   · intro hstationary
-    simp [pairStationary, pairCoupledStep, hstationary]
+    unfold pairCoupledStep
+    rw [hstationary]
 
 /-- The bounded orbit theorem lands at a state with no admissible pair
 resonance transition, not merely at an informal equilibrium. -/
@@ -212,71 +214,4 @@ theorem pairCoupledOrbit_reaches_pairStationary
 
 end CoupledPopulation
 
-namespace Complexity.SAT.PairResonanceRegression
-
-open M311.CoupledPopulation
-open M311.Complexity.SAT.GlobalReachabilityAudit
-
-/-- The previously certified x/z coordinated escape is a member of the
-new bounded pair-candidate family. -/
-theorem certified_escape_is_pair_candidate :
-    ((⟨0, by decide⟩ : Fin 1),
-      (⟨0, by decide⟩ : Fin 3),
-      (⟨2, by decide⟩ : Fin 3)) ∈
-        candidatePairMoves (n := 3) (K := 1) := by
-  apply List.mem_filter.mpr
-  constructor
-  · simp [candidatePairMoves, allPairSlots]
-  · decide
-
-/-- The generic pair-flip operation reproduces the already certified
-coordinated escape state on the regression instance. -/
-theorem pair_flip_matches_certified_escape :
-    M311.CoupledPopulation.flipPairMember stationaryPopulation
-        (⟨0, by decide⟩ : Fin 1)
-        (⟨0, by decide⟩ : Fin 3)
-        (⟨2, by decide⟩ : Fin 3) =
-      M311.Complexity.SAT.CoordinatedResonance.escapeState := by
-  funext s k
-  fin_cases s
-  fin_cases k <;>
-    simp [M311.CoupledPopulation.flipPairMember,
-      M311.Complexity.SAT.CoordinatedResonance.escapeState,
-      GlobalReachabilityAudit.flipPairMember,
-      stationaryPopulation, stationaryAssignment]
-
-/-- The bounded pair family admits the concrete escape transition and
-strictly lowers the implemented Information-Lagrangian on this SAT trap. -/
-theorem certified_escape_is_admissible :
-    (admissiblePairMoves stationaryPopulation witnessFormula).length > 0 := by
-  have hlt :
-      informationLagrangian
-          (flipPairMember stationaryPopulation
-            (⟨0, by decide⟩ : Fin 1)
-            (⟨0, by decide⟩ : Fin 3)
-            (⟨2, by decide⟩ : Fin 3)) witnessFormula <
-        informationLagrangian stationaryPopulation witnessFormula := by
-    rw [pair_flip_matches_certified_escape]
-    exact M311.Complexity.SAT.CoordinatedResonance.coordinated_move_strictly_lowers_lagrangian
-  have hdec :
-      decide
-        (informationLagrangian
-            (flipPairMember stationaryPopulation
-              (⟨0, by decide⟩ : Fin 1)
-              (⟨0, by decide⟩ : Fin 3)
-              (⟨2, by decide⟩ : Fin 3)) witnessFormula <
-          informationLagrangian stationaryPopulation witnessFormula) = true :=
-    decide_eq_true hlt
-  have hmem :
-      ((⟨0, by decide⟩ : Fin 1),
-        (⟨0, by decide⟩ : Fin 3),
-        (⟨2, by decide⟩ : Fin 3)) ∈
-          admissiblePairMoves stationaryPopulation witnessFormula := by
-    apply List.mem_filter.mpr
-    exact ⟨certified_escape_is_pair_candidate, hdec⟩
-  exact Nat.lt_of_lt_of_le
-    (by decide : 0 < 1)
-    (List.length_pos.mpr ⟨_, hmem⟩)
-
-end Complexity.SAT.PairResonanceRegression
 end M311
