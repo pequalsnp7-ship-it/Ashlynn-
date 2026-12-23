@@ -5,6 +5,10 @@ from SPIDER_FOUNDRY_GBT_CPU import (
     m311_candidate_state, encode_pow_problem_boolean, dsha,
     m311_candidate_accepts,
 )
+from M311_Bitcoin_Runtime_Integration import (
+    LOGICAL_AGENT_COUNT, logical_agent_owner, nonce_multivector,
+    decode_nonce_multivector, feedback_batch_size, scan_nonce_batch,
+)
 
 
 class FourBlockGovernorTests(unittest.TestCase):
@@ -55,6 +59,40 @@ class FourBlockGovernorTests(unittest.TestCase):
     def test_m311_rejects_invalid_iho_coordinate(self):
         with self.assertRaises(ValueError):
             m311_seb_transition(M311ControllerState(), 14.4, 4.6)
+
+    def test_exact_rational_seb_boundaries(self):
+        engaged = m311_seb_transition(M311ControllerState(), "588.8", "4.35")
+        self.assertEqual(engaged.frequency.numerator, 2944)
+        self.assertEqual(engaged.frequency.denominator, 5)
+        released = m311_seb_transition(engaged, "588.75", "4.35")
+        self.assertEqual(released.mode, "low")
+
+    def test_77_trillion_population_is_indexed_and_lane_bounded(self):
+        self.assertEqual(LOGICAL_AGENT_COUNT, 77_000_000_000_000)
+        self.assertEqual(logical_agent_owner(LOGICAL_AGENT_COUNT - 1, 1000), 999)
+        with self.assertRaises(ValueError):
+            logical_agent_owner(LOGICAL_AGENT_COUNT, 1000)
+
+    def test_nonce_multivector_round_trip(self):
+        for nonce in (0, 1, 0x12345678, 0xffffffff):
+            self.assertEqual(decode_nonce_multivector(nonce_multivector(nonce)), nonce)
+
+    def test_feedback_scheduler_bounds(self):
+        self.assertGreaterEqual(feedback_batch_size(0, 0), 64)
+        self.assertLessEqual(feedback_batch_size(10**9, 1), 65536)
+
+    def test_1000_lane_scan_is_complete_and_disjoint(self):
+        prefix = bytes(range(76))
+        hits, checked, _ = scan_nonce_batch(
+            prefix, (1 << 256) - 1, 1000, 53,
+            lane_count=7, worker_count=3,
+            controller=m311_seb_transition(M311ControllerState()),
+            epoch=2,
+        )
+        self.assertEqual(checked, 53)
+        nonces = sorted(hit[0] for hit in hits)
+        self.assertEqual(nonces, list(range(1000, 1053)))
+        self.assertEqual(len(nonces), len(set(nonces)))
 
 
 if __name__ == "__main__":
