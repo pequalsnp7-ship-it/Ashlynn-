@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Require Bitcoin Core template and submission endpoints
+      - name: Require Bitcoin node template and submission endpoints
         shell: bash
         run: |
           set -euo pipefail
@@ -43,7 +43,10 @@ jobs:
           if [ "$BITCOIN_BACKEND" = "btcd" ]; then
             test -n "$BITCOIN_RPC_USER" || { echo "btcd requires BITCOIN_RPC_USER"; exit 2; }
             test -n "$BITCOIN_RPC_PASSWORD" || { echo "btcd requires BITCOIN_RPC_PASSWORD"; exit 2; }
-            test -n "$BITCOIN_RPC_TLS_CA_PEM" || { echo "btcd requires BITCOIN_RPC_TLS_CA_PEM (the public rpc.cert PEM)"; exit 2; }
+            test -n "$BITCOIN_RPC_TLS_CA_PEM" || { echo "btcd requires BITCOIN_RPC_TLS_CA_PEM (public rpc.cert PEM)"; exit 2; }
+            if [ "$BITCOIN_SUBMIT_RPC_URL" != "$BITCOIN_RPC_URL" ]; then
+              test -n "$BITCOIN_SUBMIT_RPC_TLS_CA_PEM" || { echo "Separate btcd submit endpoint requires BITCOIN_SUBMIT_RPC_TLS_CA_PEM"; exit 2; }
+            fi
           fi
           case "$BITCOIN_RPC_URL" in
             https://*|http://127.0.0.1:*|http://localhost:*) ;;
@@ -58,9 +61,21 @@ jobs:
           python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py M311_Bitcoin_Consensus_Guards.py
           python -m unittest -v test_spider_foundry_rpc_backends.py test_spider_foundry_consensus_guards.py
       - name: Execute Boolean-first M-311 Mainnet mining and submit verified blocks
+        shell: bash
         run: |
-          python SPIDER_FOUNDRY_GBT_CPU.py \
-            --rpcurl "$BITCOIN_RPC_URL" \
-            --submit-rpcurl "$BITCOIN_SUBMIT_RPC_URL" \
-            --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef \
-            --lanes 1000 --workers 4 --refresh 30
+          set -euo pipefail
+          args=(--backend "$BITCOIN_BACKEND" --rpcurl "$BITCOIN_RPC_URL"
+                --submit-rpcurl "$BITCOIN_SUBMIT_RPC_URL"
+                --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef
+                --lanes 1000 --workers 4 --refresh 30)
+          if [ "$BITCOIN_BACKEND" = "btcd" ]; then
+            printf '%s' "$BITCOIN_RPC_TLS_CA_PEM" > "$RUNNER_TEMP/btcd-rpc-ca.pem"
+            chmod 600 "$RUNNER_TEMP/btcd-rpc-ca.pem"
+            args+=(--rpc-tls-ca "$RUNNER_TEMP/btcd-rpc-ca.pem")
+            if [ -n "$BITCOIN_SUBMIT_RPC_TLS_CA_PEM" ]; then
+              printf '%s' "$BITCOIN_SUBMIT_RPC_TLS_CA_PEM" > "$RUNNER_TEMP/btcd-submit-rpc-ca.pem"
+              chmod 600 "$RUNNER_TEMP/btcd-submit-rpc-ca.pem"
+              args+=(--submit-rpc-tls-ca "$RUNNER_TEMP/btcd-submit-rpc-ca.pem")
+            fi
+          fi
+          python -u SPIDER_FOUNDRY_GBT_CPU.py "${args[@]}"
