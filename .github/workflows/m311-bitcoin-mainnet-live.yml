@@ -1,0 +1,47 @@
+name: Ashlynn NSIS M-311 Bitcoin Mainnet live submission
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-mainnet-miner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      BITCOIN_RPC_URL: ${{ secrets.BITCOIN_RPC_URL }}
+      BITCOIN_RPC_USER: ${{ secrets.BITCOIN_RPC_USER }}
+      BITCOIN_RPC_PASSWORD: ${{ secrets.BITCOIN_RPC_PASSWORD }}
+      BITCOIN_SUBMIT_RPC_URL: ${{ secrets.BITCOIN_SUBMIT_RPC_URL }}
+      BITCOIN_SUBMIT_RPC_USER: ${{ secrets.BITCOIN_SUBMIT_RPC_USER }}
+      BITCOIN_SUBMIT_RPC_PASSWORD: ${{ secrets.BITCOIN_SUBMIT_RPC_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require Bitcoin Core template and submission endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BITCOIN_RPC_URL" || { echo "Missing GitHub Actions secret BITCOIN_RPC_URL"; exit 2; }
+          test -n "$BITCOIN_SUBMIT_RPC_URL" || { echo "Missing GitHub Actions secret BITCOIN_SUBMIT_RPC_URL"; exit 2; }
+          case "$BITCOIN_RPC_URL" in
+            https://*|http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "BITCOIN_RPC_URL must use HTTPS unless it is a local node"; exit 2 ;;
+          esac
+          case "$BITCOIN_SUBMIT_RPC_URL" in
+            https://*|http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "BITCOIN_SUBMIT_RPC_URL must use HTTPS unless it is a local node"; exit 2 ;;
+          esac
+      - name: Compile miner and runtime
+        run: python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py M311_Bitcoin_Runtime_Integration.py
+      - name: Execute Boolean-first M-311 Mainnet mining and submit verified blocks
+        run: |
+          python SPIDER_FOUNDRY_GBT_CPU.py \
+            --rpcurl "$BITCOIN_RPC_URL" \
+            --submit-rpcurl "$BITCOIN_SUBMIT_RPC_URL" \
+            --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef \
+            --lanes 1000 --workers 4 --refresh 30
