@@ -119,8 +119,10 @@ theorem pair_controller_not_globally_reachable :
     induction t with
     | zero => rfl
     | succ t ih =>
-        simp [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
-          ih, pair_controller_is_trapped.1]
+        change pairCoupledStep (pairCoupledOrbit pairTrapPopulation
+          pairTrapFormula t) pairTrapFormula = pairTrapPopulation
+        rw [ih]
+        exact pair_controller_is_trapped.1
   intro t
   rw [horbit t]
   exact pairTrap_positive_energy
