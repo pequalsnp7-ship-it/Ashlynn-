@@ -127,9 +127,39 @@ def scriptnum(n):
         out.append(n & 255); n >>= 8
     if out[-1] & 0x80: out.append(0)
     return bytes(out)
+def compact_from_target(target):
+    """Encode a positive uint256 target using Bitcoin's canonical compact form."""
+    if not 0 < target < (1 << 256):
+        raise ValueError("target must be a positive uint256")
+    size = (target.bit_length() + 7) // 8
+    compact = target << (8 * (3 - size)) if size <= 3 else target >> (8 * (size - 3))
+    if compact & 0x00800000:
+        compact >>= 8
+        size += 1
+    return (size << 24) | (compact & 0x007fffff)
+
+
 def compact_target(bits_hex):
-    bits=int(bits_hex,16); exp=bits>>24; mant=bits&0x007fffff
-    return mant << (8*(exp-3)) if exp>=3 else mant >> (8*(3-exp))
+    """Decode nBits and reject negative, zero, overflow, or noncanonical targets."""
+    bits = int(bits_hex, 16)
+    if not 0 <= bits <= 0xffffffff:
+        raise ValueError("nBits must be a 32-bit compact value")
+    size = bits >> 24
+    word = bits & 0x007fffff
+    negative = word != 0 and bool(bits & 0x00800000)
+    overflow = word != 0 and (
+        size > 34 or
+        (word > 0xff and size > 33) or
+        (word > 0xffff and size > 32)
+    )
+    if negative or overflow or word == 0:
+        raise ValueError("nBits encodes a negative, zero, or overflowing target")
+    target = word >> (8 * (3 - size)) if size <= 3 else word << (8 * (size - 3))
+    if not 0 < target < (1 << 256):
+        raise ValueError("decoded target is outside positive uint256 range")
+    if compact_from_target(target) != bits:
+        raise ValueError("nBits is not the canonical compact encoding of its target")
+    return target
 def merkle_root(leaves):
     if not leaves: return b"\x00"*32
     layer=list(leaves)
@@ -137,6 +167,26 @@ def merkle_root(leaves):
         if len(layer)&1: layer.append(layer[-1])
         layer=[dsha(layer[i]+layer[i+1]) for i in range(0,len(layer),2)]
     return layer[0]
+
+
+def validate_witness_commitment(transactions, commitment_script):
+    """Check BIP141's default commitment using zero coinbase wtxid/reserved value."""
+    wtxid_leaves = [bytes.fromhex(tx.get("hash", tx["txid"]))[::-1]
+                    for tx in transactions]
+    has_witness_transactions = any(
+        tx.get("hash", tx["txid"]).lower() != tx["txid"].lower()
+        for tx in transactions
+    )
+    if not commitment_script:
+        if has_witness_transactions:
+            raise ValueError("GBT contains witness transactions but no witness commitment")
+        return
+    if len(commitment_script) < 38 or commitment_script[:6] != bytes.fromhex("6a24aa21a9ed"):
+        raise ValueError("GBT default witness commitment has an invalid script prefix/length")
+    witness_root = merkle_root([b"\\x00" * 32] + wtxid_leaves)
+    expected = dsha(witness_root + b"\\x00" * 32)
+    if commitment_script[6:38] != expected:
+        raise ValueError("GBT default witness commitment does not match transaction wtxids")
 def rpc(url, user, password, method, params):
     payload=json.dumps({"jsonrpc":"2.0","id":"spider","method":method,"params":params}).encode()
     req=urllib.request.Request(url,payload,{"Content-Type":"application/json"})
@@ -158,23 +208,26 @@ def get_auth(args):
         user,password=line.split(":",1)
     if bool(user) != bool(password): raise SystemExit("Provide both --rpcuser and --rpcpassword, or neither for a public endpoint")
     return user,password
-def coinbase_tx(height, value, payout_script, witness_commitment):
-    # BIP34 height prefix, unique extranonce, plus recognizable tag.
-    height_push=push(scriptnum(height))
-    extranonce=os.urandom(8)
-    sigscript=height_push+push(extranonce)+push(b"SPIDER-M311")
-    if not 2 <= len(sigscript) <= 100: raise ValueError("coinbase scriptSig length invalid")
-    txin=(b"\x00"*32+struct.pack("<I",0xffffffff)+varint(len(sigscript))+sigscript+
-          struct.pack("<I",0xffffffff))
-    outs=[struct.pack("<Q",value)+varint(len(payout_script))+payout_script]
+def coinbase_tx(height, value, payout_script, witness_commitment, coinbase_flags=b""):
+    # BIP34 height prefix, unique extranonce, GBT coinbaseaux flags, and tag.
+    height_push = push(scriptnum(height))
+    extranonce = os.urandom(8)
+    sigscript = height_push + push(extranonce) + coinbase_flags + push(b"SPIDER-M311")
+    if not 2 <= len(sigscript) <= 100:
+        raise ValueError("coinbase scriptSig length invalid after coinbaseaux flags")
+    txin = (b"\\x00" * 32 + struct.pack("<I", 0xffffffff) +
+            varint(len(sigscript)) + sigscript + struct.pack("<I", 0xffffffff))
+    outs = [struct.pack("<Q", value) + varint(len(payout_script)) + payout_script]
     if witness_commitment:
-        outs.append(struct.pack("<Q",0)+varint(len(witness_commitment))+witness_commitment)
-    output_ser=varint(len(outs))+b"".join(outs)
-    # Stripped serialization is used for txid.
-    stripped=struct.pack("<I",2)+varint(1)+txin+output_ser+struct.pack("<I",0)
-    # SegWit serialization, witness reserved value is 32 zero bytes.
-    full=(struct.pack("<I",2)+b"\x00\x01"+varint(1)+txin+output_ser+
-          b"\x01\x20"+b"\x00"*32+struct.pack("<I",0))
+        outs.append(struct.pack("<Q", 0) + varint(len(witness_commitment)) + witness_commitment)
+    output_ser = varint(len(outs)) + b"".join(outs)
+    stripped = struct.pack("<I", 2) + varint(1) + txin + output_ser + struct.pack("<I", 0)
+    if witness_commitment:
+        # SegWit serialization; reserved value matches commitment validation above.
+        full = (struct.pack("<I", 2) + b"\\x00\\x01" + varint(1) + txin + output_ser +
+                b"\\x01\\x20" + b"\\x00" * 32 + struct.pack("<I", 0))
+    else:
+        full = stripped
     return full, dsha(stripped)
 def main():
     ap=argparse.ArgumentParser(description="Solo CPU miner against Bitcoin Core GBT")
@@ -235,12 +288,17 @@ def main():
         probe=None
         txs=tmpl["transactions"]
         txid_leaves=[bytes.fromhex(t["txid"])[::-1] for t in txs]
-        wtxid_leaves=[bytes.fromhex(t.get("hash",t["txid"]))[::-1] for t in txs]
         witness_commitment_script=bytes.fromhex(tmpl.get("default_witness_commitment",""))
-        # GBT's default commitment is based on zero coinbase wtxid and zero reserved value.
-        cb_full, cb_txid=coinbase_tx(tmpl["height"],tmpl["coinbasevalue"],payout,witness_commitment_script)
+        validate_witness_commitment(txs, witness_commitment_script)
+        coinbase_flags=bytes.fromhex(tmpl.get("coinbaseaux",{}).get("flags",""))
+        cb_full, cb_txid=coinbase_tx(
+            tmpl["height"], tmpl["coinbasevalue"], payout,
+            witness_commitment_script, coinbase_flags)
         txid_root=merkle_root([cb_txid]+txid_leaves)
         target=compact_target(tmpl["bits"])
+        declared_target=int(tmpl["target"],16)
+        if target != declared_target:
+            raise RuntimeError("GBT target field disagrees with canonical compact nBits")
         # Apply the Entry11 SEB transition before constructing nonce candidates.
         # The header is then encoded into the same 640-bit state consumed by
         # the formal Lean bridge; the SHA-256d target check remains independent.
@@ -251,8 +309,10 @@ def main():
         prev=bytes.fromhex(tmpl["previousblockhash"])[::-1]
         start_nonce=0; started=time.monotonic()
         batch_size=min(args.lanes*128,32768)
-        block_time=max(int(tmpl.get("mintime",tmpl.get("curtime",int(time.time())))),
-                       min(int(time.time()),int(tmpl.get("curtime",int(time.time())))+7200))
+        block_time=int(tmpl["curtime"])
+        mintime=int(tmpl.get("mintime", block_time))
+        if block_time < mintime:
+            raise RuntimeError("GBT curtime is earlier than mintime; refusing invalid header time")
         header_prefix=(struct.pack("<I",version)+prev+txid_root+
                        struct.pack("<I",block_time)+bytes.fromhex(tmpl["bits"])[::-1])
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}",flush=True)
