@@ -60,3 +60,9 @@ lean_lib M311_CookLevin_Boolean_Tableau_Codec
 lean_lib M311_Polynomial_Potential_Bound
 lean_lib M311_Input_Derived_Population_Capacity
 lean_lib M311_Input_Polynomial_Complexity_Audit
+
+-- Explicit roots for the global response and invariant audit layer.
+lean_lib M311_Statewide_Response_Algebra
+lean_lib M311_Boolean_Statewide_Response
+lean_lib M311_CNF_Population_Response_Aggregation
+lean_lib M311_Global_Energy_Invariant
