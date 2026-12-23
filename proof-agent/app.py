@@ -10,12 +10,12 @@ def log(k,m):
 def sat(C,a):return all(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C)
 def verify(C,a):return all(type(v)is bool for v in a) and sat(C,a)
 def digest(f):return hashlib.sha256(json.dumps(f,sort_keys=True).encode()).hexdigest()
-def run(f,popn=128,seed=311):
+def run(f,popn=128,seed=311,allow_exhaustive=True):
  global S
  n=f.get("variables",0);C=f.get("clauses",[])
  if not isinstance(n,int) or not 1<=n<=256 or not C or any(not cl or any(type(x)is not int or x==0 or abs(x)>n for x in cl) for cl in C):raise ValueError("CNF schema invalid")
  r=random.Random(seed);P=[[bool(r.getrandbits(1)) for _ in range(n)] for _ in range(max(8,min(1024,popn)))]
- with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time())
+ with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),population_seconds=0.0,population_evaluations=0,fallback_used=False)
  log("start",f"{n} variables, {len(C)} clauses")
  g=0
  while not stop.is_set() and g < 100:
@@ -23,7 +23,7 @@ def run(f,popn=128,seed=311):
   with lock:S.update(generation=g,evaluations=S["evaluations"]+len(P),best_score=best)
   if verify(C,a):
    cert={"type":"SAT_WITNESS","assignment":[int(x) for x in a],"cnf_sha256":digest(f),"independently_verified":True}
-   with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time())
+   with lock:S.update(status="complete",result="SAT",proof=cert,population_seconds=time.perf_counter()-phase_started,population_evaluations=S["evaluations"],finished=time.time())
    log("verified",cert);return
   elites=[x[:] for _,x in R[:max(2,len(P)//8)]];N=elites[:]
   while len(N)<len(P):
