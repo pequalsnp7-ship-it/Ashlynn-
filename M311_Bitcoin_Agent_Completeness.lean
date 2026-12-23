@@ -102,14 +102,14 @@ def nonceCandidate (headerForNonce : Nonce → HeaderBits)
   { header := headerForNonce n, controller := controller }
 
 /-- The actual Boolean acceptance condition for a nonce in the fixed template. -/
-def acceptedNonce (sha256d : SHA256dBits) (target : Nat)
+noncomputable def acceptedNonce (sha256d : SHA256dBits) (target : Nat)
     (headerForNonce : Nonce → HeaderBits)
     (controller : Entry11.FrequencyState) (n : Nonce) : Bool :=
   evalCandidate sha256d target (nonceCandidate headerForNonce controller n)
 
 /-- The target-blind nonce order is fixed independently of the target and hash.
     The predicate is consulted only when each nonce is evaluated. -/
-def findAcceptedNonce (sha256d : SHA256dBits) (target : Nat)
+noncomputable def findAcceptedNonce (sha256d : SHA256dBits) (target : Nat)
     (headerForNonce : Nonce → HeaderBits)
     (controller : Entry11.FrequencyState) : Option Nonce :=
   findValid (acceptedNonce sha256d target headerForNonce controller)
