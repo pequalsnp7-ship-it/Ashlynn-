@@ -12,6 +12,8 @@ of the encoded invariant, not global convergence or polynomial runtime.
 namespace M311
 namespace Encoding
 
+open M311.Bitcoin.Entry11
+
 structure CoupledState where
   controller : FrequencyIHOCode
   plucker : PluckerCode ℚ
