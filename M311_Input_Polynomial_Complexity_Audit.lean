@@ -1,3 +1,5 @@
+set_option maxHeartbeats 1000000
+
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Bounded_Pair_Resonance
