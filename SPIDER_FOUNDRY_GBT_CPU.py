@@ -8,7 +8,9 @@ use it to validate the RPC/submission path, not as competitive mining software.
 Requires Bitcoin Core with mining RPC enabled and a payout script hex.
 The process enforces a hard cap of four node-accepted block submissions.
 """
-import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
+import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct, ssl
+
+RPC_TLS_CONTEXTS = {}
 from M311_Bitcoin_Runtime_Integration import (
     M311ControllerState, m311_seb_transition, feedback_batch_size,
     scan_nonce_batch, LOGICAL_AGENT_COUNT, MAX_LANES, encode_m311_header,
@@ -191,6 +193,27 @@ def validate_witness_commitment(transactions, commitment_script):
     expected = dsha(witness_root + b"\x00" * 32)
     if commitment_script[6:38] != expected:
         raise ValueError("GBT default witness commitment does not match transaction wtxids")
+def configure_rpc_tls(url, ca_file=None):
+    """Build a certificate-verifying TLS context for an HTTPS RPC endpoint."""
+    if ca_file and not url.lower().startswith("https://"):
+        raise ValueError("a TLS CA file can only be used with an HTTPS RPC URL")
+    if ca_file:
+        return ssl.create_default_context(cafile=ca_file)
+    return None
+
+
+def validate_btcd_configuration(url, user, password, cookie, ca_file):
+    """Require authenticated HTTPS and an explicit btcd RPC CA certificate."""
+    if not url.lower().startswith("https://"):
+        raise ValueError("btcd RPC requires HTTPS; its RPC server uses TLS by default")
+    if not user or not password:
+        raise ValueError("btcd requires full-access --rpcuser and --rpcpassword credentials")
+    if cookie:
+        raise ValueError("Bitcoin Core cookie authentication is not supported by btcd")
+    if not ca_file or not os.path.isfile(ca_file):
+        raise ValueError("--rpc-tls-ca must point to btcd's trusted rpc.cert file")
+
+
 def rpc(url, user, password, method, params):
     payload=json.dumps({"jsonrpc":"2.0","id":"spider","method":method,"params":params}).encode()
     req=urllib.request.Request(url,payload,{"Content-Type":"application/json"})
@@ -198,7 +221,7 @@ def rpc(url, user, password, method, params):
         import base64
         req.add_header("Authorization","Basic "+base64.b64encode((user+":"+password).encode()).decode())
     try:
-        with urllib.request.urlopen(req,timeout=90) as r: obj=json.loads(r.read())
+        with urllib.request.urlopen(req,timeout=90,context=RPC_TLS_CONTEXTS.get(url)) as r: obj=json.loads(r.read())
     except urllib.error.HTTPError as e:
         raise RuntimeError("RPC HTTP "+str(e.code)+": "+e.read().decode(errors="replace"))
     if obj.get("error"): raise RuntimeError(str(obj["error"]))
@@ -270,13 +293,16 @@ def p2wpkh_address_from_script(script):
 
 
 def main():
-    ap=argparse.ArgumentParser(description="Solo CPU miner against Bitcoin Core GBT")
+    ap=argparse.ArgumentParser(description="Ashlynn NSIS M-311 miner using Bitcoin Core or btcd GBT RPC")
+    ap.add_argument("--backend",choices=("core","btcd"),default=os.environ.get("BITCOIN_BACKEND","core"),help="Bitcoin node RPC backend")
     ap.add_argument("--rpcurl",default=os.environ.get("BITCOIN_RPC_URL"), help="Bitcoin Core-compatible Mainnet template RPC endpoint (required)")
     ap.add_argument("--rpcuser",default=os.environ.get("BITCOIN_RPC_USER")); ap.add_argument("--rpcpassword",default=os.environ.get("BITCOIN_RPC_PASSWORD"))
-    ap.add_argument("--cookie",default=os.environ.get("BITCOIN_RPC_COOKIE"),help="Bitcoin Core .cookie file (for self-hosted node)")
+    ap.add_argument("--cookie",default=os.environ.get("BITCOIN_RPC_COOKIE"),help="Bitcoin Core .cookie file (not supported by btcd)")
+    ap.add_argument("--rpc-tls-ca",default=os.environ.get("BITCOIN_RPC_TLS_CA"),help="CA certificate file for verifying btcd HTTPS RPC (usually ~/.btcd/rpc.cert)")
     ap.add_argument("--submit-rpcurl",default=os.environ.get("BITCOIN_SUBMIT_RPC_URL"),help="Optional separate node endpoint for submitblock; must be on the same Mainnet tip")
     ap.add_argument("--submit-rpcuser",default=os.environ.get("BITCOIN_SUBMIT_RPC_USER")); ap.add_argument("--submit-rpcpassword",default=os.environ.get("BITCOIN_SUBMIT_RPC_PASSWORD"))
     ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
+    ap.add_argument("--submit-rpc-tls-ca",default=os.environ.get("BITCOIN_SUBMIT_RPC_TLS_CA"),help="CA certificate file for a separate HTTPS submission endpoint")
     ap.add_argument("--same-rpc-submit",action="store_true",help="Explicitly authorize using the template RPC endpoint for submitblock too")
     ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; default decodes to bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
@@ -289,8 +315,39 @@ def main():
     ap.add_argument("--m311-iho",type=float,default=4.35,
                     help="M-311 next IHO coordinate; must be in [4.2, 4.5]")
     args=ap.parse_args()
-    if not args.rpcurl: ap.error("--rpcurl or BITCOIN_RPC_URL is required; no Ethereum/Pimlico endpoint is accepted")
-    if not args.submit_rpcurl and not args.same_rpc_submit: ap.error("--submit-rpcurl or BITCOIN_SUBMIT_RPC_URL is required; use --same-rpc-submit only for a Bitcoin Core node that supports submitblock")
+    if not args.rpcurl:
+        ap.error("--rpcurl or BITCOIN_RPC_URL is required; no Ethereum/Pimlico endpoint is accepted")
+    if not args.submit_rpcurl and not args.same_rpc_submit:
+        ap.error("--submit-rpcurl or BITCOIN_SUBMIT_RPC_URL is required; use --same-rpc-submit only for a Bitcoin node that supports submitblock")
+    submit_url = args.submit_rpcurl or (args.rpcurl if args.same_rpc_submit else None)
+    if args.backend == "btcd":
+        try:
+            validate_btcd_configuration(args.rpcurl, args.rpcuser, args.rpcpassword,
+                                        args.cookie, args.rpc_tls_ca)
+            submit_ca = args.submit_rpc_tls_ca or (
+                args.rpc_tls_ca if submit_url == args.rpcurl else None)
+            validate_btcd_configuration(
+                submit_url,
+                args.submit_rpcuser or args.rpcuser,
+                args.submit_rpcpassword or args.rpcpassword,
+                args.submit_cookie,
+                submit_ca)
+            RPC_TLS_CONTEXTS[args.rpcurl] = configure_rpc_tls(args.rpcurl, args.rpc_tls_ca)
+            RPC_TLS_CONTEXTS[submit_url] = configure_rpc_tls(submit_url, submit_ca)
+        except (ValueError, OSError) as exc:
+            ap.error(str(exc))
+        if args.submit_cookie:
+            ap.error("btcd submission uses HTTP Basic credentials, not Bitcoin Core cookies")
+    else:
+        if args.rpc_tls_ca or args.submit_rpc_tls_ca:
+            try:
+                RPC_TLS_CONTEXTS[args.rpcurl] = configure_rpc_tls(args.rpcurl, args.rpc_tls_ca)
+                if submit_url == args.rpcurl and not args.submit_rpc_tls_ca:
+                    RPC_TLS_CONTEXTS[submit_url] = RPC_TLS_CONTEXTS[args.rpcurl]
+                elif args.submit_rpc_tls_ca:
+                    RPC_TLS_CONTEXTS[submit_url] = configure_rpc_tls(submit_url, args.submit_rpc_tls_ca)
+            except (ValueError, OSError) as exc:
+                ap.error(str(exc))
     if not 1 <= args.lanes <= MAX_LANES: ap.error("--lanes must be in 1..1000")
     if not 1 <= args.workers <= args.lanes: ap.error("--workers must be in 1..lanes")
     payout=bytes.fromhex(args.payout_script)
@@ -300,15 +357,16 @@ def main():
     if payout_address:
         print("Payout address:", payout_address, flush=True)
     user,password=get_auth(args)
+    print("RPC backend:", args.backend, flush=True)
     chain=rpc(args.rpcurl,user,password,"getblockchaininfo",[])
     if chain.get("chain") != "main":
         raise SystemExit("Refusing to mine: endpoint is not Bitcoin Mainnet (chain="+str(chain.get("chain"))+")")
     if chain.get("initialblockdownload"):
         raise SystemExit("Refusing to mine: RPC node is still in initial block download")
     print("Bitcoin Mainnet RPC connected at height "+str(chain.get("blocks"))+".",flush=True)
+    print("RPC TLS certificate verification: "+("custom CA configured" if args.rpc_tls_ca else "system trust store"),flush=True)
     print("Checking getblocktemplate permission before scanning...",flush=True)
     probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
-    submit_url=args.submit_rpcurl or (args.rpcurl if args.same_rpc_submit else None)
     if args.submit_cookie or args.submit_rpcuser or args.submit_rpcpassword:
         submit_auth=get_auth(argparse.Namespace(rpcuser=args.submit_rpcuser,rpcpassword=args.submit_rpcpassword,cookie=args.submit_cookie))
     else:
@@ -322,6 +380,7 @@ def main():
         raise SystemExit("Refusing mismatched RPC endpoints: template and submission nodes are on different tips")
     print("Template RPC is available; template height="+str(probe.get("height"))+".",flush=True)
     print("Submission RPC is Mainnet and matches the template node tip.",flush=True)
+    print("Submission backend:", args.backend, "TLS verified:", submit_url.startswith("https://"), flush=True)
     print("Starting SHA256d scan with",args.lanes,"target-blind lanes across",args.workers,"CPU workers.",flush=True)
     print("Indexed logical capacity:",LOGICAL_AGENT_COUNT,"(not instantiated processes); each template still has a 2^32 nonce domain.",flush=True)
     print("Nonce multivector and 640-bit Boolean encoding are checked before independent SHA256d acceptance.",flush=True)
