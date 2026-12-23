@@ -70,8 +70,8 @@ theorem schedule_deterministic
 theorem schedule_valid_for_physical_count
     (workerCount : Nat) (h : Population.ValidPhysicalCount workerCount)
     (nonce : Nonce) :
-    (schedule workerCount (by omega) nonce).val < workerCount :=
-  (schedule workerCount (by omega) nonce).isLt
+    (schedule workerCount (Nat.lt_of_lt_of_le Nat.zero_lt_one h.1) nonce).val < workerCount :=
+  (schedule workerCount (Nat.lt_of_lt_of_le Nat.zero_lt_one h.1) nonce).isLt
 
 /-- The nonce domain contains exactly 2^32 distinct nonce values. -/
 theorem nonce_space_cardinality :
