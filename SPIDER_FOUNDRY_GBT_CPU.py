@@ -228,6 +228,7 @@ def main():
     total=0; last_report=time.monotonic(); templates=0
     governor=FourBlockGovernor()
     print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
+    print("Submission policy:", "DISABLED (dry-run)" if args.dry_run else "ENABLED after independent SHA256d recheck", flush=True)
     while not governor.limit_reached and (args.max_templates is None or templates < args.max_templates):
         templates += 1
         tmpl=probe
