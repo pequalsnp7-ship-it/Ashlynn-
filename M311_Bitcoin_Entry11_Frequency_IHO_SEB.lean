@@ -107,14 +107,15 @@ theorem seb_release_below_boundary :
     ∀ f : ℚ, f < releaseThreshold →
       nextMode .high f = .low := by
   intro f hf
-  simp [nextMode, hf]
+  have hle : f ≤ releaseThreshold := le_of_lt hf
+  simp [nextMode, hle]
 
 /-- Regression test: strict interior of the hysteresis band preserves either prior mode. -/
 theorem seb_hysteresis_band_holds :
     ∀ f : ℚ, releaseThreshold < f → f < channelCrossing →
       nextMode .low f = .low ∧ nextMode .high f = .high := by
   intro f hlo hhi
-  simp [nextMode, not_le.mpr (le_of_lt hhi), not_le.mpr hlo]
+  simp [nextMode, not_le.mpr hhi, not_le.mpr hlo]
 
 theorem release_threshold_exact :
     releaseThreshold = (11775 : ℚ) / 20 := by
