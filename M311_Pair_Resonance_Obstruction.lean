@@ -10,7 +10,7 @@ three-coordinate move reaches a satisfying assignment.
 
 This refutes universal reachability for the present bounded pair controller.
 It does not refute all possible M-311 transition mechanisms or P = NP.
--/ 
+-/
 
 namespace M311
 namespace Complexity
@@ -57,25 +57,8 @@ theorem pairTrap_positive_energy :
     booleanEnergy pairTrapPopulation pairTrapFormula = 1 := by
   decide
 
-/-- No one-coordinate or two-coordinate flip strictly improves the
-Boolean violation count at this state. -/
-theorem no_single_or_pair_flip_improves :
-    ∀ i : Fin 3, memberViolationEnergy
-        (fun k => if k = i then !(pairTrapAssignment k)
-          else pairTrapAssignment k) pairTrapFormula ≥ 1 ∧
-      ∀ j : Fin 3, i.val < j.val →
-        memberViolationEnergy
-          (fun k => if k = i ∨ k = j then !(pairTrapAssignment k)
-            else pairTrapAssignment k) pairTrapFormula ≥ 1 := by
-  intro i
-  constructor
-  · fin_cases i <;> decide
-  · intro j hij
-    fin_cases i <;> fin_cases j <;> norm_num at hij ⊢ <;> decide
-
 /-- No candidate in the actual bounded pair family lowers the exact
-Information-Lagrangian. For one member, the secondary population terms
-are constant, so this also records the pair-local energy trap. -/
+Information-Lagrangian. -/
 theorem pair_controller_has_no_admissible_move :
     admissiblePairMoves pairTrapPopulation pairTrapFormula = [] := by
   classical
@@ -87,15 +70,14 @@ theorem pair_controller_is_trapped :
         pairTrapPopulation ∧
       booleanEnergy (pairCoupledStep pairTrapPopulation pairTrapFormula)
         pairTrapFormula = 1 := by
-  constructor
-  · simp [pairCoupledStep, pair_controller_has_no_admissible_move]
-  · rw [pair_controller_is_trapped_state]
-    exact pairTrap_positive_energy
-where
-  pair_controller_is_trapped_state :
+  have hfixed :
       pairCoupledStep pairTrapPopulation pairTrapFormula =
         pairTrapPopulation := by
     simp [pairCoupledStep, pair_controller_has_no_admissible_move]
+  constructor
+  · exact hfixed
+  · rw [hfixed]
+    exact pairTrap_positive_energy
 
 /-- Flip all three coordinates simultaneously. -/
 def tripleResonanceMove (X : Population 3 1) : Population 3 1 :=
@@ -131,10 +113,10 @@ theorem pair_controller_not_globally_reachable :
   intro t
   induction t with
   | zero =>
-      rw [pairTrap_positive_energy]
-      decide
+      simp [pairCoupledOrbit, pairTrap_positive_energy]
   | succ t ih =>
-      simp [pairCoupledOrbit, pair_controller_is_trapped.1, ih]
+      simp [pairCoupledOrbit, ih, pair_controller_is_trapped.1,
+        pairTrap_positive_energy]
 
 end PairReachabilityAudit
 end SAT
