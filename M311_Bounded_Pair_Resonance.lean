@@ -121,9 +121,9 @@ theorem pairCoupledStep_nonincreasing (X : Population n K)
 
 /-- Orbit of the deterministic bounded pair-resonance controller. -/
 def pairCoupledOrbit (X : Population n K)
-    (f : M311.Complexity.SAT.CNF n) : ℕ → Population n K
-  | 0 => X
-  | t + 1 => pairCoupledStep (pairCoupledOrbit X f t) f
+    (f : M311.Complexity.SAT.CNF n) : ℕ → Population n K :=
+  M311.Complexity.SAT.PotentialBound.orbit
+    (fun Y => pairCoupledStep Y f) X
 
 /-- If a pair transition changes the state, it must have selected an
 admissible pair, and therefore strictly lowers the natural-valued
