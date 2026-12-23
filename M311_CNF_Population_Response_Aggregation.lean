@@ -55,8 +55,18 @@ theorem cnf_response_eq_total_violation_delta
   induction f with
   | nil => simp [cnfResponse, cnfViolationCount]
   | cons c cs ih =>
-      simp only [cnfResponse, cnfViolationCount, threeClauseViolation, List.map_cons,
-        List.sum_cons]
+      change
+        clauseResponse
+          (literalFalseIndicator a c.left)
+          (literalFalseIndicator a c.middle)
+          (literalFalseIndicator a c.right)
+          (if d c.left.varIndex then 1 else 0)
+          (if d c.middle.varIndex then 1 else 0)
+          (if d c.right.varIndex then 1 else 0) +
+          cnfResponse a d cs =
+        (threeClauseViolation (applyDirection a d) c +
+            cnfViolationCount (applyDirection a d) cs) -
+          (threeClauseViolation a c + cnfViolationCount a cs)
       rw [three_literal_clause_response_is_boolean_delta]
       rw [ih]
       ring
