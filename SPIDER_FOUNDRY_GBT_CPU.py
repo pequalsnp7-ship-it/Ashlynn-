@@ -240,14 +240,17 @@ def main():
         version=int(tmpl["version"])
         prev=bytes.fromhex(tmpl["previousblockhash"])[::-1]
         start_nonce=0; started=time.monotonic()
+        batch_size=min(args.lanes*128,32768)
+        block_time=max(int(tmpl.get("mintime",tmpl.get("curtime",int(time.time())))),
+                       min(int(time.time()),int(tmpl.get("curtime",int(time.time())))+7200))
+        header_prefix=(struct.pack("<I",version)+prev+txid_root+
+                       struct.pack("<I",block_time)+bytes.fromhex(tmpl["bits"])[::-1])
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}",flush=True)
+        print(f"M-311 runtime: exact SEB, Boolean 640+256 state, nonce multivector, {args.lanes} lanes, {args.workers} workers, initial batch={batch_size}",flush=True)
         while start_nonce < (1 << 32):
-            count=min(args.lanes*128,32768,(1 << 32)-start_nonce)
+            count=min(batch_size,(1 << 32)-start_nonce)
             hits,checked,elapsed=scan_nonce_batch(
-                struct.pack("<I",version)+prev+txid_root+
-                struct.pack("<I",int(tmpl.get("curtime",int(time.time()))))+
-                bytes.fromhex(tmpl["bits"])[::-1],
-                target,start_nonce,count,args.lanes,args.workers,
+                header_prefix,target,start_nonce,count,args.lanes,args.workers,
                 m311_controller,templates-1)
             total += checked
             if hits:
@@ -273,9 +276,14 @@ def main():
                     print("Node returned null: block accepted by this node; independent propagation/chain inclusion is not yet established.",flush=True)
                 break
             start_nonce += checked
+            if elapsed > 0 and checked > 0:
+                boolean_rate=int((896*checked)/elapsed)
+                sha_rate=int(checked/elapsed)
+                batch_size=min(args.lanes*128,65536,
+                               feedback_batch_size(boolean_rate,sha_rate))
             if total % max(1,args.report*1000)==0:
                 elapsed_total=time.monotonic()-started
-                print(f"hashes={total} rate={total/max(elapsed_total,1):.2f} H/s next_nonce={start_nonce}",flush=True)
+                print(f"hashes={total} rate={total/max(elapsed_total,1):.2f} H/s next_nonce={start_nonce} feedback_batch={batch_size}",flush=True)
             if time.monotonic()-started >= args.refresh:
                 break
         if start_nonce >= (1 << 32):
