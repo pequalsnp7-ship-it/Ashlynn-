@@ -1,4 +1,4 @@
-name: M-311 Bitcoin Mainnet RPC read-only connectivity
+name: M-311 Bitcoin Mainnet RPC connectivity
 
 on:
   push:
@@ -49,6 +49,3 @@ jobs:
               print("MAINNET_RPC_UNAVAILABLE:", type(exc).__name__, str(exc))
               raise SystemExit(2)
           PY
-      - name: Run bounded live Mainnet template scan with submission disabled
-        run: |
-          python SPIDER_FOUNDRY_GBT_CPU.py --rpcurl https://bitcoin-rpc.publicnode.com/ --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef --lanes 1000 --workers 4 --refresh 5 --max-templates 1 --dry-run
