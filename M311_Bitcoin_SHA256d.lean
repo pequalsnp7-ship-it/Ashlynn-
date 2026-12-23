@@ -155,7 +155,7 @@ def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
   (Array.range 80).map fun byteIndex =>
     UInt8.ofNat ((List.range 8).foldl
       (fun acc bitIndex =>
-        acc + if bits ⟨byteIndex*8+bitIndex, by omega⟩
+        acc + if bits ⟨(byteIndex*8+bitIndex) % 640, Nat.mod_lt _ (by decide)⟩
           then 2^bitIndex else 0) 0)
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
@@ -170,7 +170,7 @@ def sha256dBits : BooleanState.SHA256dBits :=
 
 /-- The existing Boolean candidate checker, now instantiated with executable
     double-SHA-256 rather than an abstract hash parameter. -/
-def evalBitcoinCandidate (target : Nat)
+noncomputable def evalBitcoinCandidate (target : Nat)
     (candidate : BooleanState.CandidateState) : Bool :=
   BooleanState.evalCandidate sha256dBits target candidate
 
