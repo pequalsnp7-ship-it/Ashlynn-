@@ -73,7 +73,6 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Encoding.pack_plucker_preserves_klein
 #print axioms M311.Encoding.unpack_pack_plucker
 #print axioms M311.Encoding.pack_unpack_plucker
-#print axioms M311.Encoding.boolean_projection_satisfies_klein
 
 -- Lossless Grassmannian assignment codec and deterministic innovation.
 #print axioms M311.Geometry.AssignmentCodec.decodeAssignment_encodeAssignment
