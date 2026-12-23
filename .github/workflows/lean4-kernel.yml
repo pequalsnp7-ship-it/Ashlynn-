@@ -40,6 +40,8 @@ jobs:
       - name: Build imported M-311 modules and run kernel checks
         run: |
           lake build
+          lake build KernelAuditCore
+          lake env lean KernelAuditCore.lean
           lake build M311
           lake env lean M311.lean
 
