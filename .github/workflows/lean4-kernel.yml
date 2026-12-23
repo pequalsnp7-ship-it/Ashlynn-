@@ -67,6 +67,8 @@ jobs:
             # an explicit target so its declarations are kernel-checked.
             lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity \
               M311_Pair_Resonance_Obstruction \
+              M311_Bounded_Triple_Resonance \
+              M311_Coupled_Frequency_IHO_Plucker_Invariant \
               M311_Bitcoin_Structured_Header \
               M311_Bitcoin_Header_Serialization \
               M311_Bitcoin_Header_Boolean_Bridge \
