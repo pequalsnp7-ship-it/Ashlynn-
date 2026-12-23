@@ -47,7 +47,7 @@ class ConsensusGuardTests(unittest.TestCase):
             validate_gbt_transactions([entry])
 
     def test_noncanonical_compact_size_is_rejected(self):
-        raw = (2).to_bytes(4, "little") + b"\xfd\x01\x00"
+        raw = (2).to_bytes(4, "little") + b"\xfd\x01\x00" + b"\x00" * 4
         with self.assertRaisesRegex(ValueError, "non-canonical"):
             parse_transaction(raw)
 
