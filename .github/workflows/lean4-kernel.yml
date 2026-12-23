@@ -44,6 +44,8 @@ jobs:
           lake env lean KernelAuditCore.lean
           lake build M311
           lake env lean M311.lean
+          lake build M311_SAT_UNSAT_Certificate
+          lake env lean M311_SAT_UNSAT_Certificate.lean
           lake build M311_Axiom_Audit
           mkdir -p verification-report
           set -o pipefail
@@ -53,30 +55,28 @@ jobs:
             exit 1
           fi
 
-      - name: Create timestamped verification record
+      - name: Create timestamped verification record and audit manifest
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
         run: |
           mkdir -p verification-report
           {
-            printf 'timestamp_utc: %s\\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            printf 'repository: %s\\n' "$GITHUB_REPOSITORY"
-            printf 'commit: %s\\n' "$GITHUB_SHA"
-            printf 'run_id: %s\\n' "$GITHUB_RUN_ID"
-            printf 'run_attempt: %s\\n' "$GITHUB_RUN_ATTEMPT"
-            printf 'lean_toolchain: %s\\n' "$(cat lean-toolchain)"
+            printf 'timestamp_utc: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'repository: %s\n' "$GITHUB_REPOSITORY"
+            printf 'commit: %s\n' "$GITHUB_SHA"
+            printf 'run_id: %s\n' "$GITHUB_RUN_ID"
+            printf 'run_attempt: %s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'lean_toolchain: %s\n' "$(cat lean-toolchain)"
             if command -v lean >/dev/null 2>&1; then
-              printf 'lean_version: %s\\n' "$(lean --version)"
+              printf 'lean_version: %s\n' "$(lean --version)"
             else
-              printf 'lean_version: unavailable\\n'
+              printf 'lean_version: unavailable\n'
             fi
-            printf 'job_status: %s\\n' "$JOB_STATUS"
+            printf 'job_status: %s\n' "$JOB_STATUS"
           } > verification-report/kernel-verification.txt
 
-          find . -maxdepth 1 -type f -name '*.lean' -print0 \\
-            | sort -z \\
-            | xargs -0 sha256sum > verification-report/source-sha256.txt
+          find . -maxdepth 1 -type f -name '*.lean' -print0 | sort -z | xargs -0 sha256sum > verification-report/source-sha256.txt
           sha256sum lean-toolchain lakefile.lean >> verification-report/source-sha256.txt
           if [ -f lake-manifest.json ]; then
             sha256sum lake-manifest.json >> verification-report/source-sha256.txt
