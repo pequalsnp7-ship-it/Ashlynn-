@@ -38,10 +38,10 @@ def bigSigma1 (x : Word) : Word :=
   rotr x 6 ^^^ rotr x 11 ^^^ rotr x 25
 
 def smallSigma0 (x : Word) : Word :=
-  rotr x 7 ^^^ rotr x 18 ^^^ (x >>> 3)
+  rotr x 7 ^^^ rotr x 18 ^^^ UInt32.ofNat (x.toNat / 2^3)
 
 def smallSigma1 (x : Word) : Word :=
-  rotr x 17 ^^^ rotr x 19 ^^^ (x >>> 10)
+  rotr x 17 ^^^ rotr x 19 ^^^ UInt32.ofNat (x.toNat / 2^10)
 
 def choose (x y z : Word) : Word :=
   (x &&& y) ^^^ ((~~~x) &&& z)
@@ -156,7 +156,7 @@ def headerBytes (bits : BooleanState.HeaderBits) : Array UInt8 :=
   (Array.range 80).map fun byteIndex =>
     UInt8.ofNat ((List.range 8).foldl
       (fun acc bitIndex =>
-        acc + if bits ⟨(byteIndex*8+bitIndex) % 640, Nat.mod_lt _ (by decide)⟩
+        acc + if bits (Fin.ofNat (byteIndex*8+bitIndex))
           then 2^bitIndex else 0) 0)
 
 def digestToBits (digest : Digest) : BooleanState.DigestBits :=
@@ -171,7 +171,7 @@ def sha256dBits : BooleanState.SHA256dBits :=
 
 /-- The existing Boolean candidate checker, now instantiated with executable
     double-SHA-256 rather than an abstract hash parameter. -/
-noncomputable def evalBitcoinCandidate (target : Nat)
+noncomputable noncomputable def evalBitcoinCandidate (target : Nat)
     (candidate : BooleanState.CandidateState) : Bool :=
   BooleanState.evalCandidate sha256dBits target candidate
 
@@ -186,7 +186,7 @@ theorem evalBitcoinCandidate_correct
 /-- Padding always appends the mandatory 0x80 delimiter. -/
 theorem padded_size_multiple_64 (message : Array UInt8) :
     (padded message).size % 64 = 0 := by
-  simp [padded]
+  simp [padded, Array.size_push]
   omega
 
 /-- The digest encoding is exactly 256 Boolean positions by its declared type. -/
