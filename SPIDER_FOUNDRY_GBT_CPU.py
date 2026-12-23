@@ -110,7 +110,7 @@ def main():
     ap.add_argument("--submit-rpcurl",default=os.environ.get("BITCOIN_SUBMIT_RPC_URL"),help="Optional separate node endpoint for submitblock; must be on the same Mainnet tip")
     ap.add_argument("--submit-rpcuser",default=os.environ.get("BITCOIN_SUBMIT_RPC_USER")); ap.add_argument("--submit-rpcpassword",default=os.environ.get("BITCOIN_SUBMIT_RPC_PASSWORD"))
     ap.add_argument("--submit-cookie",default=os.environ.get("BITCOIN_SUBMIT_RPC_COOKIE"),help="Optional cookie for separate submission node")
-    ap.add_argument("--payout-script",required=True,help="hex scriptPubKey (get via getaddressinfo)")
+    ap.add_argument("--payout-script",default="00142f84ee516912445ceb1195a57ce07818698ce1ef",help="hex scriptPubKey; defaults to the user-provided Mainnet P2WPKH address")
     ap.add_argument("--refresh",type=int,default=30,help="refresh template every N seconds")
     ap.add_argument("--report",type=int,default=10)
     args=ap.parse_args()
