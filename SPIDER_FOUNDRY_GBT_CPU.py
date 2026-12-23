@@ -13,6 +13,9 @@ from M311_Bitcoin_Runtime_Integration import (
     M311ControllerState, m311_seb_transition, feedback_batch_size,
     scan_nonce_batch, LOGICAL_AGENT_COUNT, MAX_LANES, encode_m311_header,
 )
+from M311_Bitcoin_Consensus_Guards import (
+    parse_transaction, validate_gbt_transactions, merkle_root_checked,
+)
 
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
 
@@ -291,14 +294,21 @@ def main():
         tmpl=probe
         probe=None
         txs=tmpl["transactions"]
-        txid_leaves=[bytes.fromhex(t["txid"])[::-1] for t in txs]
+        # Independently parse every raw transaction before trusting GBT metadata.
+        validated_transactions = validate_gbt_transactions(txs)
+        txid_leaves=[bytes.fromhex(item["txid"])[::-1] for item in validated_transactions]
         witness_commitment_script=bytes.fromhex(tmpl.get("default_witness_commitment",""))
         validate_witness_commitment(txs, witness_commitment_script)
         coinbase_flags=bytes.fromhex(tmpl.get("coinbaseaux",{}).get("flags",""))
         cb_full, cb_txid=coinbase_tx(
             tmpl["height"], tmpl["coinbasevalue"], payout,
             witness_commitment_script, coinbase_flags)
-        txid_root=merkle_root([cb_txid]+txid_leaves)
+        parsed_coinbase = parse_transaction(cb_full)
+        if parsed_coinbase["is_coinbase"] is not True or parsed_coinbase["txid"] != cb_txid[::-1].hex():
+            raise RuntimeError("independent coinbase serialization/txid check failed")
+        txid_root, merkle_mutated = merkle_root_checked([cb_txid] + txid_leaves)
+        if merkle_mutated:
+            raise RuntimeError("transaction Merkle tree is mutated; refusing to mine this template")
         target=compact_target(tmpl["bits"])
         declared_target=int(tmpl["target"],16)
         if target != declared_target:

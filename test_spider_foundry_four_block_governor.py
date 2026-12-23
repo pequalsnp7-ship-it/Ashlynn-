@@ -1,5 +1,6 @@
 import unittest
 
+from M311_Bitcoin_Consensus_Guards import validate_gbt_transactions, parse_transaction
 from SPIDER_FOUNDRY_GBT_CPU import (
     FourBlockGovernor, M311ControllerState, m311_seb_transition,
     m311_candidate_state, encode_pow_problem_boolean, dsha,
@@ -138,6 +139,20 @@ class FourBlockGovernorTests(unittest.TestCase):
         validate_witness_commitment([], script)
         with self.assertRaises(ValueError):
             validate_witness_commitment([], bytes.fromhex("6a24aa21a9ed") + bytes(32))
+
+
+    def test_template_transaction_bytes_are_independently_verified(self):
+        raw = (
+            (2).to_bytes(4, "little") + b"\x01" + b"\x11" * 32 +
+            (0).to_bytes(4, "little") + b"\x00" + b"\xff" * 4 +
+            b"\x01" + (1000).to_bytes(8, "little") + b"\x01\x51" + b"\x00" * 4
+        )
+        parsed = parse_transaction(raw)
+        entry = {"data": raw.hex(), "txid": parsed["txid"], "hash": parsed["wtxid"], "depends": []}
+        self.assertEqual(validate_gbt_transactions([entry])[0]["txid"], parsed["txid"])
+        entry["txid"] = "00" * 32
+        with self.assertRaises(ValueError):
+            validate_gbt_transactions([entry])
 
     def test_coinbaseaux_flags_are_included_and_legacy_when_no_commitment(self):
         flags = bytes.fromhex("deadbeef")
