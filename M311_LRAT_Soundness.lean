@@ -46,7 +46,8 @@ theorem encodeLRATLiteral_eval {n : ℕ} (a : Assignment n)
   have hvar : encodeLRATAssignment a l.varIndex = a l.varIndex := by
     simp [encodeLRATAssignment, l.varIndex.isLt]
   rw [hvar]
-  cases l.polarity <;> cases a l.varIndex <;> simp [evalLiteral]
+  cases hp : l.polarity <;> cases ha : a l.varIndex <;>
+    simp [evalLiteral, hp, ha]
 
 /-- Clause evaluation is preserved by the translation. -/
 theorem encodeLRATClause_eval {n : ℕ} (a : Assignment n)
@@ -65,9 +66,13 @@ theorem encodeLRATCNF_eval {n : ℕ} (a : Assignment n)
   | nil =>
       rfl
   | cons c f ih =>
-      simp only [encodeLRATCNF, List.map_cons, Std.Sat.CNF.eval_cons,
-        evalCNF, List.all_cons, Bool.and_eq_true]
-      rw [ih]
+      change
+        (Std.Sat.CNF.Clause.eval (encodeLRATAssignment a)
+          (encodeLRATClause c) &&
+          Std.Sat.CNF.eval (encodeLRATAssignment a)
+            (encodeLRATCNF f)) =
+        (evalClause a c && evalCNF a f)
+      rw [encodeLRATClause_eval, ih]
 
 /-- An accepted standard LRAT certificate proves that the original M-311
     Boolean CNF is UNSAT. The producer is an untrusted input. -/
