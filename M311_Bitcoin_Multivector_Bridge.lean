@@ -48,14 +48,19 @@ theorem multivector_has_32_coefficients :
 structure EncodedAgent (workerCount : Nat) (hpos : 0 < workerCount) where
   logicalAgent : Population.LogicalAgent
   nonce : Nonce
-  owner : Fin workerCount := Population.physicalOwner workerCount hpos logicalAgent
   multivector : Multivector := encodeNonce nonce
+
+/-- The owner is derived from the scheduler, never stored as an overrideable field. -/
+def encodedAgentOwner
+    (workerCount : Nat) (hpos : 0 < workerCount)
+    (agent : EncodedAgent workerCount hpos) : Fin workerCount :=
+  Population.physicalOwner workerCount hpos agent.logicalAgent
 
 /-- Every encoded agent's owner is exactly the scheduler's owner map. -/
 theorem encoded_agent_owner_is_scheduler_owner
     (workerCount : Nat) (hpos : 0 < workerCount)
     (agent : EncodedAgent workerCount hpos) :
-    agent.owner =
+    encodedAgentOwner workerCount hpos agent =
       Population.physicalOwner workerCount hpos agent.logicalAgent := by
   rfl
 
