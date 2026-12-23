@@ -69,7 +69,7 @@ theorem cnf_response_eq_total_violation_delta
           (threeClauseViolation a c + cnfViolationCount a cs)
       rw [three_literal_clause_response_is_boolean_delta]
       rw [ih]
-      exact Int.add_comm _ _
+      omega
 
 /-- Population-wide response: sum over every member and every clause. -/
 def populationResponse (X : Population n K) (D : Population n K)
