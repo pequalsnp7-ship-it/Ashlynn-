@@ -88,10 +88,12 @@ theorem nonce_byte_region (h : HeaderFields) (i : Fin 80)
     serialize h i =
       littleEndianByte h.nonce.val ⟨i.val - 76, by omega⟩ := by
   have h80 : i.val < 80 := i.isLt
-  simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 36 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 68 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 72 ≤ i.val), h80]
+  simp [serialize,
+    show ¬ i.val < 4 by omega,
+    show ¬ i.val < 36 by omega,
+    show ¬ i.val < 68 by omega,
+    show ¬ i.val < 72 by omega,
+    show ¬ i.val < 76 by omega, h80]
 
 /-- Nonce rolling changes only the four nonce-byte positions in serialization. -/
 theorem nonce_roll_preserves_prefix (h : HeaderFields) (n : Nonce)
