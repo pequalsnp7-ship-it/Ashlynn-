@@ -1,0 +1,52 @@
+name: M-311 Bitcoin formal integration checks
+
+on:
+  push:
+    branches: [m311-four-block-governor-20261223]
+    paths:
+      - "M311_Bitcoin_*.lean"
+      - "M311_Egan_Minkowski_Foundation.lean"
+      - "M311_Bitcoin_Runtime_Integration.py"
+      - "SPIDER_FOUNDRY_GBT_CPU.py"
+      - "test_spider_foundry_four_block_governor.py"
+      - ".github/workflows/m311-bitcoin-formal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile integrated runtime
+        run: python -m py_compile M311_Bitcoin_Runtime_Integration.py SPIDER_FOUNDRY_GBT_CPU.py test_spider_foundry_four_block_governor.py
+      - name: Test Boolean state, exact SEB, multivector, feedback and 1000-lane coverage
+        run: python -m unittest -v test_spider_foundry_four_block_governor.py
+
+  lean-bitcoin-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          "$HOME/.elan/bin/lean" --version
+      - name: Resolve Mathlib and retrieve compiled cache
+        run: |
+          lake update
+          lake exe cache get
+      - name: Build Bitcoin integration theorem roots
+        run: |
+          lake build M311_Bitcoin_Entry11_Frequency_IHO_SEB M311_Bitcoin_Entry11_NSIS_Bridge M311_Bitcoin_NSIS_Transition_Bridge M311_Bitcoin_Multivector_Bridge M311_Bitcoin_Feedback_Scheduler M311_Bitcoin_SHA256d_KAT
+      - name: Recheck bridge roots with trust disabled
+        run: |
+          lake env lean --trust=0 M311_Bitcoin_NSIS_Transition_Bridge.lean
+          lake env lean --trust=0 M311_Bitcoin_Multivector_Bridge.lean
