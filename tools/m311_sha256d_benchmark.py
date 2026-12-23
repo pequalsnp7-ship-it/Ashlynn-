@@ -118,6 +118,15 @@ REAL_MAINNET_981306_HEADER = bytes.fromhex(
 REAL_MAINNET_981306_HASH = (
     "00000000000000000001fa3b0a4334ea45c8e36c41a14fa662c7e77cbc9345ef"
 )
+REAL_MAINNET_981307_HEADER = bytes.fromhex(
+    "00c01520"
+    "ef4593bc7ce7c762a64fa1416ce3c845ea34430a3bfa01000000000000000000"
+    "76ab3a56f588a3cb5e20370340ab8f08acfbb3643073f48b1247e60dac83eace"
+    "49c02b6b" "09170217" "92d40638"
+)
+REAL_MAINNET_981307_HASH = (
+    "000000000000000000003444ecf96dda0ea9ca487825b6003a98126265d94a75"
+)
 
 
 def self_test() -> None:
@@ -133,6 +142,15 @@ def self_test() -> None:
     assert int.from_bytes(real_digest, "little") <= compact_to_target(
         REAL_MAINNET_981306_HEADER[72:76]
     )
+
+    # Adjacent real Mainnet block 981307, independently reconstructed header.
+    assert len(REAL_MAINNET_981307_HEADER) == 80
+    real_digest_307 = sha256d(REAL_MAINNET_981307_HEADER)
+    assert display_hash(real_digest_307) == REAL_MAINNET_981307_HASH
+    assert int.from_bytes(real_digest_307, "little") <= compact_to_target(
+        REAL_MAINNET_981307_HEADER[72:76]
+    )
+
     for size, lanes in ((1, 1), (17, 4), (64, 7), (257, 32)):
         order = list(nonce_order(size, lanes, seed=19))
         assert len(order) == size
@@ -153,6 +171,8 @@ def self_test() -> None:
         "mainnet_block_height": 981306,
         "mainnet_block_hash": display_hash(real_digest),
         "mainnet_block_header_meets_its_compact_target": True,
+        "second_mainnet_block_height": 981307,
+        "second_mainnet_block_hash": display_hash(real_digest_307),
         "lane_order_bijection_tests": 4,
         "real_mainnet_equal_budget_full_round_hashes": 200000,
         "real_mainnet_equal_budget_result": trial["results"],
