@@ -109,16 +109,17 @@ def _scan_lane_group(args):
     hits = []
     checked = 0
     target_bits = bytes_to_boolean_bits(target.to_bytes(32, "little"))
+    logical_base = epoch * NONCE_SPACE + base_nonce
     for lane in lanes:
-        offset = lane
+        offset = (lane - logical_base) % lane_count
         while offset < count:
             nonce = base_nonce + offset
             header = prefix + struct.pack("<I", nonce)
             header_bits = bytes_to_boolean_bits(header)
             if len(header_bits) != 640 or boolean_bits_to_bytes(header_bits) != header:
                 raise AssertionError("640-bit Boolean header round-trip failed")
-            logical_agent = (epoch * NONCE_SPACE + nonce) % LOGICAL_AGENT_COUNT
-            owner = logical_agent_owner(logical_agent, lane_count)
+            logical_agent = (logical_base + offset) % LOGICAL_AGENT_COUNT
+            owner = (logical_base + offset) % lane_count
             if owner != lane:
                 raise AssertionError("target-blind logical lane ownership mismatch")
             mv = nonce_multivector(nonce)
