@@ -161,7 +161,9 @@ theorem triple_escape_is_admissible :
   have hne :
       admissibleTripleMoves pairStationaryPopulation witnessFormula ≠ [] :=
     List.ne_nil_of_mem hmem
-  exact List.length_pos.mpr hne
+  exact List.length_pos_iff.mpr hne
 
 end TripleResonanceRegression
+end SAT
+end Complexity
 end M311
