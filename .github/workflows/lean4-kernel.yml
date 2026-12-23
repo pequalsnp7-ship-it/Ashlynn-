@@ -1,4 +1,5 @@
 name: M-311 Lean 4 Kernel Verification
+# Pair-resonance obstruction regression is a required kernel-build target.
 
 on:
   push:
