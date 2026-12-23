@@ -16,6 +16,7 @@ import M311_Bitcoin_Nonce_Coverage
 import M311_Global_Reachability_Obstruction
 import M311_Coordinated_Resonance_Escape
 import M311_Bounded_Pair_Resonance
+import M311_Pair_Resonance_Obstruction
 import M311_Bounded_Triple_Resonance
 import M311_Potential_Bounded_Progress
 import M311_Polynomial_Potential_Bound
@@ -167,9 +168,9 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.CoupledPopulation.pairCoupledStep_reaches_fixed_point_bounded
 #print axioms M311.CoupledPopulation.pairCoupledStep_eq_self_iff_pairStationary
 #print axioms M311.CoupledPopulation.pairCoupledOrbit_reaches_pairStationary
-#print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_pair_candidate
-#print axioms M311.Complexity.SAT.PairResonanceRegression.pair_flip_matches_certified_escape
-#print axioms M311.Complexity.SAT.PairResonanceRegression.certified_escape_is_admissible
+#print axioms M311.Complexity.SAT.PairReachabilityAudit.pairTrapFormula_is_sat
+#print axioms M311.Complexity.SAT.PairReachabilityAudit.pairTrap_positive_energy
+#print axioms M311.Complexity.SAT.PairReachabilityAudit.pair_controller_not_globally_reachable
 #print axioms M311.Complexity.InputPolynomialAudit.pair_controller_total_steps_to_pair_stationarity_input_polynomial_bound
 
 
