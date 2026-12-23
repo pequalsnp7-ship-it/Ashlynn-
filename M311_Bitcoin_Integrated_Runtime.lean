@@ -86,7 +86,7 @@ theorem accepted_after_controller_step
     {before after : NSISTransitionBridge.M311BitcoinState}
     (target : Nat) (hstep : NSISTransitionBridge.ControllerStep before after) :
     NSISTransitionBridge.evaluateAfterStep target before after = true ↔
-      SHA256d.digestValue (SHA256d.sha256dBits after.header) ≤ target := by
+      BooleanState.digestValue (SHA256d.sha256dBits after.header) ≤ target := by
   exact NSISTransitionBridge.evaluate_after_step_iff_pow target hstep
 
 /-- A Minkowski stage in the Entry-11 NSIS bridge preserves the controller
