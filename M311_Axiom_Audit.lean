@@ -155,6 +155,13 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.CoupledPopulation.booleanEnergy_monotone_of_informationLagrangian_monotone
 #print axioms M311.CoupledPopulation.exactCoupledStep_booleanEnergy_nonincreasing
 
+-- Global escape existence bridge (witness-dependent, not a selector).
+#print axioms M311.GlobalResponse.applyDirection_directionToward
+#print axioms M311.GlobalResponse.cnf_response_toward_target
+#print axioms M311.GlobalResponse.target_direction_strictly_improves
+#print axioms M311.GlobalResponse.global_escape_exists_of_sat
+#print axioms M311.GlobalResponse.global_escape_response_exact
+
 -- Derived polynomial potential and accepted-transition theorem roots.
 #print axioms M311.CoupledPopulation.memberViolationEnergy_le
 #print axioms M311.CoupledPopulation.booleanEnergy_le
