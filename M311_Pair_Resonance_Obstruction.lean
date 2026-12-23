@@ -112,14 +112,18 @@ theorem pair_controller_not_globally_reachable :
         pairTrapFormula ≠ 0 := by
   refine ⟨pairTrapFormula_is_sat, pairTrap_positive_energy,
     pair_controller_is_trapped.1, ?_⟩
+  have horbit : ∀ t,
+      pairCoupledOrbit pairTrapPopulation pairTrapFormula t =
+        pairTrapPopulation := by
+    intro t
+    induction t with
+    | zero => rfl
+    | succ t ih =>
+        simp [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
+          ih, pair_controller_is_trapped.1]
   intro t
-  induction t with
-  | zero =>
-      simp [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
-        pairTrap_positive_energy]
-  | succ t ih =>
-      simpa [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
-        pair_controller_is_trapped.1] using ih
+  rw [horbit t]
+  exact pairTrap_positive_energy
 
 end PairReachabilityAudit
 end SAT
