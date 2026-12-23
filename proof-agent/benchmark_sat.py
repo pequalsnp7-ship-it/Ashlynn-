@@ -27,7 +27,8 @@ def benchmark(sizes, trials, population, ratio, seed):
             app.run(formula, popn=population, seed=seed + trial, allow_exhaustive=False)
             wall = time.perf_counter() - started
             state = dict(app.S)
-            witness = state.get("proof", {}).get("assignment")
+            proof = state.get("proof") or {}
+            witness = proof.get("assignment")
             independently_verified = bool(witness is not None and app.verify(formula["clauses"], [bool(x) for x in witness]))
             rows.append({
                 "variables": n, "clauses": len(formula["clauses"]), "trial": trial,
