@@ -125,8 +125,10 @@ theorem literal_occurrences_le_three_mul_clause_count
       have htail : ∀ d, d ∈ cs → d.length ≤ 3 := by
         intro d hd
         exact hWidth d (by simp [hd])
-      have hsum := ih htail
-      simp [literalOccurrenceCount, List.map_cons, List.sum_cons]
+      have hsum : (List.map List.length cs).sum ≤ 3 * cs.length := by
+        simpa [literalOccurrenceCount] using ih htail
+      change (List.map List.length (c :: cs)).sum ≤ 3 * (c :: cs).length
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
       omega
 
 /-- An explicit polynomial envelope for a straightforward scan-and-rank
