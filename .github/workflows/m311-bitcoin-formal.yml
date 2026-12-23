@@ -45,8 +45,9 @@ jobs:
           lake exe cache get
       - name: Build Bitcoin integration theorem roots
         run: |
-          lake build M311_Bitcoin_Entry11_Frequency_IHO_SEB M311_Bitcoin_Entry11_NSIS_Bridge M311_Bitcoin_NSIS_Transition_Bridge M311_Bitcoin_Multivector_Bridge M311_Bitcoin_Feedback_Scheduler M311_Bitcoin_SHA256d_KAT
+          lake build M311_Bitcoin_Entry11_Frequency_IHO_SEB M311_Bitcoin_Entry11_NSIS_Bridge M311_Bitcoin_NSIS_Transition_Bridge M311_Bitcoin_Multivector_Bridge M311_Bitcoin_Feedback_Scheduler M311_Bitcoin_SHA256d_KAT M311_Bitcoin_Integrated_Runtime
       - name: Recheck bridge roots with trust disabled
         run: |
           lake env lean --trust=0 M311_Bitcoin_NSIS_Transition_Bridge.lean
           lake env lean --trust=0 M311_Bitcoin_Multivector_Bridge.lean
+          lake env lean --trust=0 M311_Bitcoin_Integrated_Runtime.lean
