@@ -111,9 +111,9 @@ def benchmark(header: bytes, budget: int, lanes: int, seed: int) -> dict:
 
 REAL_MAINNET_981306_HEADER = bytes.fromhex(
     "0060d43e"
-    "762a66dd875e467d98f5cb95c308c55c1bc93ef9601a0100000000000000"
-    "000000005760aad36786e10ae3909a58a7c1abe91c6acc84e875cf4e3d667c577ad1d55e"
-    "4ecbf2b6" "b09170217" "a3e93e6e"
+    "762a66dd875e467d98f5cb95c308c55c1bc93ef9601a010000000000000000"
+    "5760aad36786e10ae3909a58a7c1abe91c6acc84e875cf4e3d667c577ad1d55e"
+    "4cbf2b6b" "09170217" "a3e93e6e"
 )
 REAL_MAINNET_981306_HASH = (
     "00000000000000000001fa3b0a4334ea45c8e36c41a14fa662c7e77cbc9345ef"
