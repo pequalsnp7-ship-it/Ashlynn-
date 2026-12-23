@@ -6,7 +6,8 @@ on:
     paths:
       - "tools/m311_sha256d_benchmark.py"
       - "SPIDER_FOUNDRY_GBT_CPU.py"
-      - "test_spider_foundry_four_block_governor.py"\n      - "M311_Bitcoin_NSIS_Transition_Bridge.lean"
+      - "test_spider_foundry_four_block_governor.py"
+      - "M311_Bitcoin_NSIS_Transition_Bridge.lean"
       - ".github/workflows/m311-bitcoin-level3-benchmark.yml"
   workflow_dispatch:
 
@@ -23,5 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Verify Mainnet SHA-256d regression and nonce-lane bijection
         run: python tools/m311_sha256d_benchmark.py --self-test
-      - name: Verify four-accepted-block submission governor
+      - name: Compile miner and M-311 bridge tests
+        run: python -m py_compile SPIDER_FOUNDRY_GBT_CPU.py test_spider_foundry_four_block_governor.py
+      - name: Verify M-311 SEB bridge and four-accepted-block governor
         run: python -m unittest -v test_spider_foundry_four_block_governor.py
