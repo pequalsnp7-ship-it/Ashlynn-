@@ -109,11 +109,30 @@ def benchmark(header: bytes, budget: int, lanes: int, seed: int) -> dict:
     }
 
 
+REAL_MAINNET_981306_HEADER = bytes.fromhex(
+    "0060d43e"
+    "762a66dd875e467d98f5cb95c308c55c1bc93ef9601a0100000000000000"
+    "000000005760aad36786e10ae3909a58a7c1abe91c6acc84e875cf4e3d667c577ad1d55e"
+    "4ecbf2b6" "b09170217" "a3e93e6e"
+)
+REAL_MAINNET_981306_HASH = (
+    "00000000000000000001fa3b0a4334ea45c8e36c41a14fa662c7e77cbc9345ef"
+)
+
+
 def self_test() -> None:
-    digest = sha256d(GENESIS_HEADER)
-    assert display_hash(digest) == GENESIS_HASH
-    target = compact_to_target(GENESIS_HEADER[72:76])
-    assert int.from_bytes(digest, "little") <= target
+    # Historical known-answer remains a primitive regression only.
+    genesis_digest = sha256d(GENESIS_HEADER)
+    assert display_hash(genesis_digest) == GENESIS_HASH
+    assert int.from_bytes(genesis_digest, "little") <= compact_to_target(GENESIS_HEADER[72:76])
+
+    # Real, independently indexed Mainnet block 981306 (not a synthetic header).
+    assert len(REAL_MAINNET_981306_HEADER) == 80
+    real_digest = sha256d(REAL_MAINNET_981306_HEADER)
+    assert display_hash(real_digest) == REAL_MAINNET_981306_HASH
+    assert int.from_bytes(real_digest, "little") <= compact_to_target(
+        REAL_MAINNET_981306_HEADER[72:76]
+    )
     for size, lanes in ((1, 1), (17, 4), (64, 7), (257, 32)):
         order = list(nonce_order(size, lanes, seed=19))
         assert len(order) == size
@@ -121,8 +140,10 @@ def self_test() -> None:
         assert sorted(order) == list(range(size))
     print(json.dumps({
         "self_test": "PASS",
-        "genesis_hash": display_hash(digest),
-        "genesis_header_meets_its_compact_target": True,
+        "genesis_hash": display_hash(genesis_digest),
+        "mainnet_block_height": 981306,
+        "mainnet_block_hash": display_hash(real_digest),
+        "mainnet_block_header_meets_its_compact_target": True,
         "lane_order_bijection_tests": 4,
     }, indent=2))
 
