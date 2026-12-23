@@ -1,4 +1,5 @@
 import M311_SAT_Witness_Verifier
+import M311_SAT_Model_Count
 import M311_Plucker_Klein
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_SAT_Population_Bridge
@@ -238,3 +239,11 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.PopulationSpectrum.transverse_eigen_equation
 #print axioms M311.PopulationSpectrum.coordinate_decomposition
 #print axioms M311.PopulationSpectrum.centered_sum_zero
+
+
+-- Exact model-count interface: semantic SAT/UNSAT and count bound.
+#print axioms M311.Complexity.SAT.modelCount_pos_iff_IsSAT
+#print axioms M311.Complexity.SAT.modelCount_eq_zero_iff_not_IsSAT
+#print axioms M311.Complexity.SAT.modelCount_le_assignment_count
+#print axioms M311.Complexity.SAT.modelCount_positive_yields_witness
+#print axioms M311.Complexity.SAT.modelCount_zero_proves_unsat
