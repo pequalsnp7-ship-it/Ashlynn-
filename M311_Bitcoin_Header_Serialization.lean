@@ -66,8 +66,10 @@ theorem timestamp_byte_region (h : HeaderFields) (i : Fin 80)
     (hlo : 68 ≤ i.val) (hhi : i.val < 72) :
     serialize h i =
       littleEndianByte h.timestamp.toNat ⟨i.val - 68, by omega⟩ := by
-  simp [serialize, Nat.not_lt.mpr (by omega : 4 ≤ i.val),
-    Nat.not_lt.mpr (by omega : 36 ≤ i.val), hhi]
+  simp [serialize,
+    show ¬ i.val < 4 by omega,
+    show ¬ i.val < 36 by omega,
+    show ¬ i.val < 68 by omega, hhi]
 
 /-- Header byte positions 72 through 75 encode nBits little-endian. -/
 theorem nBits_byte_region (h : HeaderFields) (i : Fin 80)
