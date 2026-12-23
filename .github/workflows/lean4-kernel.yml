@@ -46,6 +46,8 @@ jobs:
           lake env lean M311.lean
           lake build M311_SAT_UNSAT_Certificate
           lake env lean M311_SAT_UNSAT_Certificate.lean
+          lake build M311_LRAT_Soundness
+          lake env lean M311_LRAT_Soundness.lean
           lake build M311_Axiom_Audit
           mkdir -p verification-report
           set -o pipefail
