@@ -85,17 +85,11 @@ def writeWordBE (w : Word) : Array UInt8 :=
      UInt8.ofNat (w.toNat / 2^8),
      UInt8.ofNat w.toNat ]
 
-def padded (message : Array UInt8) : Array UInt8 := Id.run do
-  let mut out := message.push (UInt8.ofNat 128)
-  let rem := out.size % 64
-  let zeros := (56 + 64 - rem) % 64
-  for _ in [:zeros] do
-    out := out.push 0
-  let bitLength := message.size * 8
-  for j in [0:8] do
-    let shift := 8 * (7 - j)
-    out := out.push (UInt8.ofNat (bitLength / 2^shift))
-  return out
+def padded (message : Array UInt8) : Array UInt8 :=
+  message ++ #[UInt8.ofNat 128] ++
+  Array.replicate ((56 + 64 - ((message.size + 1) % 64)) % 64) (0 : UInt8) ++
+  (Array.ofFn fun j : Fin 8 =>
+    UInt8.ofNat (message.size * 8 / 2^(8*(7-j.val))))
 
 def messageSchedule (block : Array UInt8) : Array Word := Id.run do
   let mut w := (Array.range 16).map fun i => readWordBE block (4*i)
@@ -186,7 +180,7 @@ theorem evalBitcoinCandidate_correct
 /-- Padding always appends the mandatory 0x80 delimiter. -/
 theorem padded_size_multiple_64 (message : Array UInt8) :
     (padded message).size % 64 = 0 := by
-  simp [padded, Array.size_push]
+  simp [padded, Array.size_append]
   omega
 
 /-- The digest encoding is exactly 256 Boolean positions by its declared type. -/
