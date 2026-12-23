@@ -97,8 +97,7 @@ theorem exact_controller_total_steps_to_fixed_point_input_polynomial_bound
         induction t with
         | zero => rfl
         | succ t ih =>
-            simp [M311.CoupledPopulation.exactCoupledOrbit,
-              M311.Complexity.SAT.PotentialBound.orbit, ih]
+            rw [ih]
     rw [horbit]
     exact hfixed
 
