@@ -85,7 +85,7 @@ class FourBlockGovernorTests(unittest.TestCase):
         prefix = bytes(range(76))
         hits, checked, _ = scan_nonce_batch(
             prefix, (1 << 256) - 1, 1000, 53,
-            lane_count=7, worker_count=3,
+            lane_count=1000, worker_count=3,
             controller=m311_seb_transition(M311ControllerState()),
             epoch=2,
         )
