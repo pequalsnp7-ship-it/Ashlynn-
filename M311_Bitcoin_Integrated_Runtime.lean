@@ -38,12 +38,14 @@ structure RuntimeState (workerCount : Nat)
   nonce : TargetBlind.Nonce
 
 /-- Physical lane assigned by the indexed M-311 population contract. -/
-def physicalLane {workerCount : Nat} {hpos : 0 < workerCount}
+def physicalLane {workerCount : Nat}
+    {hvalid : Population.ValidPhysicalCount workerCount}
     (s : RuntimeState workerCount hvalid) : Fin workerCount :=
   Population.physicalOwner workerCount (by omega) s.logicalAgent
 
 /-- The 32-coefficient nonce multivector attached to this runtime state. -/
-def nonceMultivector {workerCount : Nat} {hpos : 0 < workerCount}
+def nonceMultivector {workerCount : Nat}
+    {hvalid : Population.ValidPhysicalCount workerCount}
     (s : RuntimeState workerCount hvalid) : Multivector :=
   MultivectorBridge.encodeNonce s.nonce
 
@@ -63,7 +65,8 @@ theorem physical_lane_bounded {workerCount : Nat}
 
 /-- Every nonce multivector coefficient is Boolean-valued. -/
 theorem nonce_multivector_coefficients_are_bits
-    {workerCount : Nat} {hpos : 0 < workerCount}
+    {workerCount : Nat}
+    {hvalid : Population.ValidPhysicalCount workerCount}
     (s : RuntimeState workerCount hvalid) (blade : Fin 32) :
     nonceMultivector s blade = 0 ∨ nonceMultivector s blade = 1 := by
   exact MultivectorBridge.encoded_coefficient_is_bit s.nonce blade
@@ -72,8 +75,8 @@ theorem nonce_multivector_coefficients_are_bits
 theorem work_assignment_batch_bounds {workerCount : Nat}
     (hvalid : Population.ValidPhysicalCount workerCount)
     (s : RuntimeState workerCount hvalid) (sample : ThroughputSample) :
-    64 ≤ (workAssignment hpos s sample).2 ∧
-      (workAssignment hpos s sample).2 ≤ 65536 := by
+    64 ≤ (workAssignment hvalid s sample).2 ∧
+      (workAssignment hvalid s sample).2 ≤ 65536 := by
   exact FeedbackScheduler.assign_batch_bounds workerCount (by omega)
     s.nonce sample
 
