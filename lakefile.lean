@@ -67,3 +67,7 @@ lean_lib M311_Boolean_Statewide_Response
 lean_lib M311_CNF_Population_Response_Aggregation
 lean_lib M311_Global_Escape_Existence
 lean_lib M311_Global_Energy_Invariant
+
+-- Exact SAT model-count and canonical finite-set bridge roots.
+lean_lib M311_SAT_Model_Count
+lean_lib M311_SAT_Canonical_Count_Bridge
