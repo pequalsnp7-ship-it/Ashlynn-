@@ -113,10 +113,11 @@ theorem pair_controller_not_globally_reachable :
   intro t
   induction t with
   | zero =>
-      simp [pairCoupledOrbit, pairTrap_positive_energy]
-  | succ t ih =>
-      simp [pairCoupledOrbit, ih, pair_controller_is_trapped.1,
+      simp [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
         pairTrap_positive_energy]
+  | succ t ih =>
+      simpa [pairCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit,
+        pair_controller_is_trapped.1] using ih
 
 end PairReachabilityAudit
 end SAT
