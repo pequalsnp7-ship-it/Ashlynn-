@@ -1,0 +1,49 @@
+name: M-311 Bitcoin Mainnet RPC read-only connectivity
+
+on:
+  push:
+    branches: [m311-four-block-governor-20261223]
+    paths:
+      - ".github/workflows/m311-bitcoin-mainnet-connectivity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mainnet-read-only-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe public Bitcoin Core RPC without submitting or mining
+        env:
+          RPC_URL: https://bitcoin-rpc.publicnode.com/
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          url = os.environ["RPC_URL"]
+          def rpc(method, params=None):
+              body = json.dumps({"jsonrpc":"1.0","id":"m311-readonly","method":method,"params":params or []}).encode()
+              req = urllib.request.Request(url, data=body, headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req, timeout=15) as response:
+                  result = json.loads(response.read())
+              if result.get("error"):
+                  raise RuntimeError(f"{method}: {result['error']}")
+              return result["result"]
+          try:
+              info = rpc("getblockchaininfo")
+              print("chain:", info.get("chain"), "blocks:", info.get("blocks"),
+                    "initialblockdownload:", info.get("initialblockdownload"))
+              if info.get("chain") != "main" or info.get("initialblockdownload"):
+                  raise RuntimeError("Endpoint is not a synchronized Mainnet node")
+              template = rpc("getblocktemplate", [{"rules":["segwit"]}])
+              print("GBT available: yes; height:", template.get("height"),
+                    "bits:", template.get("bits"),
+                    "transactions:", len(template.get("transactions", [])),
+                    "coinbasevalue:", template.get("coinbasevalue"))
+              print("Read-only probe passed. No nonce scan or block submission performed.")
+          except Exception as exc:
+              print("MAINNET_RPC_UNAVAILABLE:", type(exc).__name__, str(exc))
+              raise SystemExit(2)
+          PY
