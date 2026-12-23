@@ -59,6 +59,3 @@ lean_lib M311_CookLevin_Boolean_Tableau_Codec
 lean_lib M311_Polynomial_Potential_Bound
 lean_lib M311_Input_Derived_Population_Capacity
 lean_lib M311_Input_Polynomial_Complexity_Audit
-
--- Explicit draft target; not part of audited theorem roots.
-lean_lib M311_Remaining_Proof_Drafts
