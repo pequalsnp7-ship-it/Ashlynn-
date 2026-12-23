@@ -24,3 +24,5 @@ lean_lib M311
 lean_lib M311_Axiom_Audit
 lean_lib M311_SAT_UNSAT_Certificate
 lean_lib UNSATSmokeTest
+
+lean_lib M311_LRAT_Soundness
