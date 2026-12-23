@@ -1,5 +1,3 @@
-set_option maxHeartbeats 1000000
-
 import M311_Bounded_Pair_Resonance
 
 set_option maxHeartbeats 0
