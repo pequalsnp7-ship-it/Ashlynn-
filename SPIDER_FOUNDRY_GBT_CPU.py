@@ -265,9 +265,11 @@ def main():
     print("Checking getblocktemplate permission before scanning...",flush=True)
     probe=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
     submit_url=args.submit_rpcurl or (args.rpcurl if args.same_rpc_submit else None)
-    if args.submit_rpcurl or args.submit_cookie or args.submit_rpcuser or args.submit_rpcpassword:
+    if args.submit_cookie or args.submit_rpcuser or args.submit_rpcpassword:
         submit_auth=get_auth(argparse.Namespace(rpcuser=args.submit_rpcuser,rpcpassword=args.submit_rpcpassword,cookie=args.submit_cookie))
     else:
+        # Reuse template credentials by default, including when the user
+        # explicitly points both roles at the same Bitcoin Core endpoint.
         submit_auth=(user,password)
     submit_chain=rpc(submit_url,submit_auth[0],submit_auth[1],"getblockchaininfo",[])
     if submit_chain.get("chain") != "main" or submit_chain.get("initialblockdownload"):
