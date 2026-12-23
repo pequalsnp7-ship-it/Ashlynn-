@@ -67,6 +67,16 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_preserves_witness
 #print axioms M311.Complexity.SAT.pluckerCoupledStep_cycle_progress
 
+-- Direct Gr(2,4), residue-ring, and unified frequency/IHO/Pluecker roots.
+#print axioms M311.Geometry.pluckerEncode_klein
+#print axioms M311.Geometry.pluckerEncodeM311_klein
+#print axioms M311.Encoding.packed_m311_wedge_satisfies_klein
+#print axioms M311.Unified.resonantStepAt_plucker_klein
+#print axioms M311.Unified.resonantStepAt_cycle_progress
+#print axioms M311.Unified.resonantStepAt_frequency_SEB
+#print axioms M311.Unified.coordinate_score_uses_plucker
+#print axioms M311.Unified.maximal_coordinate_dominates
+
 -- Direct frequency/IHO/Plucker coupled-state kernel roots.
 #print axioms M311.Encoding.coupledTick_controller_admissible
 #print axioms M311.Encoding.coupledTick_preserves_invariant
