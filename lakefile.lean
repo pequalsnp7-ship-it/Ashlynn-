@@ -65,4 +65,5 @@ lean_lib M311_Input_Polynomial_Complexity_Audit
 lean_lib M311_Statewide_Response_Algebra
 lean_lib M311_Boolean_Statewide_Response
 lean_lib M311_CNF_Population_Response_Aggregation
+lean_lib M311_Global_Escape_Existence
 lean_lib M311_Global_Energy_Invariant
