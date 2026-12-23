@@ -71,6 +71,8 @@ jobs:
             M311_Bitcoin_Entry11_NSIS_Bridge \
             M311_Plucker_Klein \
             M311_SAT_Witness_Verifier \
+            M311_SAT_Model_Count \
+            M311_SAT_Canonical_Count_Bridge \
             M311_SEB_NonProgress_Witness \
             M311_Progress_Rank_Contract \
             M311_SAT_Exhaustive_Decision \
