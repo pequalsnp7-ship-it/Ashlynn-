@@ -64,9 +64,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          PAYOUT_SCRIPT="00142f84ee516912445ceb1195a57ce07818698ce1ef"
+          PAYOUT_ADDRESS="bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp"
+          python - <<'PY'
+          from SPIDER_FOUNDRY_GBT_CPU import p2wpkh_address_from_script
+          script = bytes.fromhex("00142f84ee516912445ceb1195a57ce07818698ce1ef")
+          expected = "bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp"
+          actual = p2wpkh_address_from_script(script)
+          if actual != expected:
+              raise SystemExit(f"Payout address mismatch: expected {expected}, derived {actual}")
+          print(f"Verified Mainnet payout destination: {actual}")
+          PY
           args=(--backend "$BITCOIN_BACKEND" --rpcurl "$BITCOIN_RPC_URL"
                 --submit-rpcurl "$BITCOIN_SUBMIT_RPC_URL"
-                --payout-script 00142f84ee516912445ceb1195a57ce07818698ce1ef
+                --payout-script "$PAYOUT_SCRIPT"
                 --lanes 1000 --workers 4 --refresh 30)
           if [ "$BITCOIN_BACKEND" = "btcd" ]; then
             printf '%s' "$BITCOIN_RPC_TLS_CA_PEM" > "$RUNNER_TEMP/btcd-rpc-ca.pem"
