@@ -69,6 +69,7 @@ theorem cnf_response_eq_total_violation_delta
           (threeClauseViolation a c + cnfViolationCount a cs)
       rw [three_literal_clause_response_is_boolean_delta]
       rw [ih]
+      simp only [threeClauseViolation]
       omega
 
 /-- Population-wide response: sum over every member and every clause. -/
