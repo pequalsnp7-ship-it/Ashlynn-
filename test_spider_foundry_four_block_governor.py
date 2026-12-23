@@ -7,7 +7,7 @@ from SPIDER_FOUNDRY_GBT_CPU import (
 )
 from M311_Bitcoin_Runtime_Integration import (
     LOGICAL_AGENT_COUNT, logical_agent_owner, nonce_multivector,
-    decode_nonce_multivector, feedback_batch_size, scan_nonce_batch,
+    decode_nonce_multivector, feedback_batch_size, scan_nonce_batch,\n    P_STAR, IHO_REFERENCE_RATIO, encode_m311_header,
 )
 
 
@@ -72,6 +72,15 @@ class FourBlockGovernorTests(unittest.TestCase):
         self.assertEqual(logical_agent_owner(LOGICAL_AGENT_COUNT - 1, 1000), 999)
         with self.assertRaises(ValueError):
             logical_agent_owner(LOGICAL_AGENT_COUNT, 1000)
+
+    def test_p_star_residue_projection_is_exact_and_bounded(self):
+        header = bytes(range(80))
+        bits, residue = encode_m311_header(header)
+        self.assertEqual(len(bits), 640)
+        self.assertEqual(residue, int.from_bytes(header, "little") % P_STAR)
+        self.assertTrue(0 <= residue < P_STAR)
+        self.assertEqual(IHO_REFERENCE_RATIO.numerator, 1787)
+        self.assertEqual(IHO_REFERENCE_RATIO.denominator, 2000)
 
     def test_nonce_multivector_round_trip(self):
         for nonce in (0, 1, 0x12345678, 0xffffffff):
