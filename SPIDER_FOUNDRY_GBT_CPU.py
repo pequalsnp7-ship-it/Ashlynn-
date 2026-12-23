@@ -11,7 +11,7 @@ The process enforces a hard cap of four node-accepted block submissions.
 import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
 from M311_Bitcoin_Runtime_Integration import (
     M311ControllerState, m311_seb_transition, feedback_batch_size,
-    scan_nonce_batch, LOGICAL_AGENT_COUNT, MAX_LANES,
+    scan_nonce_batch, LOGICAL_AGENT_COUNT, MAX_LANES, encode_m311_header,
 )
 
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
@@ -79,7 +79,8 @@ def m311_candidate_state(header, controller):
     bits = bytes_to_boolean_bits(header)
     if len(bits) != 640 or boolean_bits_to_bytes(bits) != header:
         raise AssertionError("M-311 Boolean header bridge mismatch")
-    return {"header_bits": bits, "controller": controller}
+    _, residue = encode_m311_header(header)
+    return {"header_bits": bits, "p_star_residue": residue, "controller": controller}
 
 def m311_candidate_accepts(digest, target_bits, candidate):
     candidate["controller"].validate()
