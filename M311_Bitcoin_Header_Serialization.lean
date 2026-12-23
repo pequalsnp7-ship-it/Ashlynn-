@@ -99,8 +99,10 @@ theorem nonce_byte_region (h : HeaderFields) (i : Fin 80)
 theorem nonce_roll_preserves_prefix (h : HeaderFields) (n : Nonce)
     (i : Fin 80) (hi : i.val < 76) :
     serialize (withNonce h n) i = serialize h i := by
-  simp [serialize, withNonce]
-  split <;> split <;> split <;> split <;> omega
+  unfold serialize
+  simp only [withNonce]
+  split_ifs <;> try rfl
+  all_goals omega
 
 end HeaderSerialization
 end Bitcoin
