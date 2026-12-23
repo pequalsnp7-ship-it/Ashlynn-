@@ -10,6 +10,32 @@ Requires Bitcoin Core with mining RPC enabled and a payout script hex.
 import argparse, hashlib, json, os, time, urllib.request, urllib.error, struct
 
 def dsha(b): return hashlib.sha256(hashlib.sha256(b).digest()).digest()
+
+
+class FourBlockGovernor:
+    """Stop this miner process after four node-confirmed block acceptances."""
+    MAX_ACCEPTED_BLOCKS = 4
+
+    def __init__(self):
+        self.submission_attempts = 0
+        self.accepted_blocks = 0
+
+    @property
+    def limit_reached(self):
+        return self.accepted_blocks >= self.MAX_ACCEPTED_BLOCKS
+
+    def record_result(self, result):
+        if self.limit_reached:
+            raise RuntimeError("four-accepted-block governor is already closed")
+        self.submission_attempts += 1
+        # Bitcoin Core submitblock returns JSON null when it accepts the block.
+        # Rejection strings (including stale/duplicate outcomes) do not count.
+        accepted = result is None
+        if accepted:
+            self.accepted_blocks += 1
+        if self.accepted_blocks > self.MAX_ACCEPTED_BLOCKS:
+            raise AssertionError("four-accepted-block governor exceeded its hard cap")
+        return accepted
 def varint(n):
     if n < 0xfd: return bytes([n])
     if n <= 0xffff: return b"\xfd"+struct.pack("<H",n)
@@ -89,7 +115,9 @@ def main():
     rpc(args.rpcurl,user,password,"getblockchaininfo",[])
     print("RPC connected. Starting real SHA256d header scan; CPU Python is not competitive.",flush=True)
     total=0; last_report=time.monotonic()
-    while True:
+    governor=FourBlockGovernor()
+    print(f"Four-block governor armed: maximum {governor.MAX_ACCEPTED_BLOCKS} accepted blocks.",flush=True)
+    while not governor.limit_reached:
         tmpl=rpc(args.rpcurl,user,password,"getblocktemplate",[{"rules":["segwit"]}])
         txs=tmpl["transactions"]
         txid_leaves=[bytes.fromhex(t["txid"])[::-1] for t in txs]
@@ -114,8 +142,15 @@ def main():
             if int.from_bytes(digest,"little") <= target:
                 block=header+varint(1+len(txs))+cb_full+b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result=rpc(args.rpcurl,user,password,"submitblock",[block.hex()])
-                print("BLOCK CANDIDATE FOUND; submitblock result:",repr(result),flush=True)
-                if result is None: print("Accepted by node (check network/coinbase maturity before any spend).",flush=True)
+                accepted=governor.record_result(result)
+                print("BLOCK CANDIDATE SUBMISSION:",repr(result),
+                      f"accepted={accepted} accepted_count={governor.accepted_blocks}/"
+                      f"{governor.MAX_ACCEPTED_BLOCKS} attempts={governor.submission_attempts}",
+                      flush=True)
+                if accepted:
+                    print("Node returned null: block accepted by this node; independent propagation/chain inclusion is not yet established.",flush=True)
+                if governor.limit_reached:
+                    print("FOUR-BLOCK GOVERNOR: accepted-block cap reached; mining stopped.",flush=True)
                 break
             start_nonce+=1
             if total % max(1,args.report*1000)==0:
@@ -126,5 +161,6 @@ def main():
         else:
             print("Nonce space exhausted; refreshing template.",flush=True)
         # Avoid stale-template loops; each iteration obtains a fresh GBT.
+    print(f"Governor stopped: accepted={governor.accepted_blocks}, attempts={governor.submission_attempts}.",flush=True)
 if __name__=="__main__":
     main()
