@@ -44,8 +44,8 @@ def ValidPhysicalCount (n : Nat) : Prop :=
 
 theorem physicalOwner_bounded
     (n : Nat) (h : ValidPhysicalCount n) (i : LogicalAgent) :
-    (physicalOwner n (by omega) i).val < n :=
-  (physicalOwner n (by omega) i).isLt
+    (physicalOwner n h.1 i).val < n :=
+  (physicalOwner n h.1 i).isLt
 
 /-- Number of logical states is exactly the specified 77-trillion capacity. -/
 theorem logical_population_cardinality :
@@ -201,8 +201,8 @@ theorem advancePopulation_agent_SEB
     This theorem states the scheduler's range guarantee. -/
 theorem scheduler_range
     (n : Nat) (hn : ValidPhysicalCount n) (i : LogicalAgent) :
-    (physicalOwner n (by omega) i).val < n :=
-  (physicalOwner n (by omega) i).isLt
+    (physicalOwner n h.1 i).val < n :=
+  (physicalOwner n h.1 i).isLt
 
 /-- The physical deployment limit is a fixed finite bound. -/
 theorem physical_agent_limit :
