@@ -4,6 +4,8 @@ import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Bounded_Pair_Resonance
 
+set_option maxHeartbeats 0
+
 /-!
 # M-311: input-polynomial rank and explicit complexity boundary
 
