@@ -46,18 +46,20 @@ theorem unsat_certificate_sound {n : ℕ} (f : CNF n)
 theorem unsat_certificate_complete {n : ℕ} (f : CNF n)
     (hunsat : ¬ IsSAT f) :
     checkUnsatCertificate f (Finset.univ : UnsatCertificate n) = true := by
+  have hprop : ∀ a : Assignment n,
+      a ∈ (Finset.univ : Finset (Assignment n)) ∧ checkWitness f a = false := by
+    intro a
+    constructor
+    · simp
+    · have hnot : checkWitness f a ≠ true := by
+        intro ha
+        exact hunsat ⟨a, ha⟩
+      cases hcheck : checkWitness f a with
+      | false => rfl
+      | true => exact False.elim (hnot hcheck)
   change decide (∀ a : Assignment n,
     a ∈ (Finset.univ : Finset (Assignment n)) ∧ checkWitness f a = false) = true
-  apply of_decide_eq_true
-  intro a
-  constructor
-  · simp
-  · have hnot : checkWitness f a ≠ true := by
-      intro ha
-      exact hunsat ⟨a, ha⟩
-    cases hcheck : checkWitness f a with
-    | false => rfl
-    | true => exact False.elim (hnot hcheck)
+  exact decide_eq_true_eq.mpr hprop
 
 /-- Exact certificate theorem: an accepted certificate exists iff the input
     formula is UNSAT. -/
