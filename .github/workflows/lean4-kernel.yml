@@ -65,7 +65,7 @@ jobs:
             # it here ensures every imported module has an .olean before the
             # direct --trust=0 audit invocation. The capacity module is also
             # an explicit target so its declarations are kernel-checked.
-            lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity
+            lake build M311 M311_Axiom_Audit M311_Input_Derived_Population_Capacity M311_Bitcoin_NSIS_Transition_Bridge
           } 2>&1 | tee m311-lean-build.log
 
       - name: Run E1 theorem-root axiom audit and reject sorryAx
