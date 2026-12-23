@@ -72,12 +72,12 @@ theorem three_literal_clause_response_is_boolean_delta
       (if evalClause (applyDirection a d) [l₁, l₂, l₃]
         then 0 else 1) -
       (if evalClause a [l₁, l₂, l₃] then 0 else 1) := by
-  unfold clauseResponse
-  rw [← literal_false_indicator_after_toggle a d l₁,
-    ← literal_false_indicator_after_toggle a d l₂,
-    ← literal_false_indicator_after_toggle a d l₃,
-    clause_violation_indicator_eq,
-    clause_violation_indicator_eq]
+  rw [← clause_violation_indicator_eq (applyDirection a d) l₁ l₂ l₃,
+    ← clause_violation_indicator_eq a l₁ l₂ l₃]
+  rw [literal_false_indicator_after_toggle a d l₁,
+    literal_false_indicator_after_toggle a d l₂,
+    literal_false_indicator_after_toggle a d l₃]
+  rfl
 
 end GlobalResponse
 end M311
