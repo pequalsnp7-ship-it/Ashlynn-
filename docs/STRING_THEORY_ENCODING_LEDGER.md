@@ -1,10 +1,12 @@
 # Ashlynn NSIS / M-311 — String-theory encoding ledger
 
-## Scope of this first implementation
+## Scope of this implementation
 
-This commit takes the first exact, source-stated arithmetic constraint from Library memorandum DL-STRING-BOOT-08 and puts it into a small Lean module: the Calabi–Yau threefold Euler-characteristic identity
+This implementation takes the first exact, source-stated arithmetic constraint from Library memorandum DL-STRING-BOOT-08 and formalizes the Calabi–Yau threefold Euler-characteristic identity
 
-$$\chi = 2(h^{1,1}-h^{2,1}).$$
+\[
+\chi = 2(h^{1,1}-h^{2,1}).
+\]
 
 The memorandum proposes h11=1, h21=3, hence chi=-4. The Lean module proves that arithmetic and also proves a counterexample to uniqueness: (h11,h21)=(2,4) gives the same Euler characteristic.
 
@@ -20,7 +22,9 @@ The required processing order is retained:
 6. Independently check the original physical and mathematical constraints.
 7. Produce a Lean kernel-checkable receipt.
 
-**This commit completes only step 1 and the arithmetic portion of step 2.** It does not claim steps 3–7 have been completed.
+**Completed in the current formalization:** source equation extraction and its Euler-arithmetic encoding/proofs.
+
+**Still open:** M-311 mapping, exact curve membership, trajectory, independent physical checker, and physical validation. The arithmetic theorem is not evidence that those later stages have been completed.
 
 ## Explicitly unproved source claims
 
@@ -30,18 +34,24 @@ The memo's SEB tension, D-brane quantization, spectral-gap, and polynomial-time 
 
 ## Next formal obligations
 
-- Recover the full geometric definition of the intended M-311 curve and its exact coefficient ring/modulus from the canonical source files.
+- Recover the full geometric definition of the intended M-311 curve and its exact coefficient ring/modulus from canonical source files.
 - Define a semantics-preserving encoding of the string-theory constraint system; do not force continuum equations into a finite Boolean formula without a stated discretization/truncation theorem.
 - Prove a map from encoded states to the actual M-311 geometric object.
 - Prove the mapped state satisfies the curve/manifold equations (not merely that a residual is small).
 - Define and prove the independent checker for the original equations.
 - Only then formalize the population trajectory and its reachability/cost properties.
 
-## Verification status
+## Verification receipt — source commit
 
-- Lean source added: pending confirmation.
-- Lean 4.19.0 kernel build: not yet run.
-- M-311 curve correspondence: open.
-- String-vacuum uniqueness: not established.
-- Physical validation: not established.
-- General solution of string theory: not claimed.
+- Repository: `pequalsnp7-ship-it/Ashlynn-`
+- Branch: `ashlynn-string-theory-unified`
+- Verified source commit: `53c24e09408561e567c608366e4c3c6729c90901`
+- GitHub Actions workflow: **M-311 Lean 4 Kernel Verification**
+- Run: **#1219** (run ID `51575032437`)
+- Job: **Lean 4 elaboration and kernel checking** (job ID `159402806060`)
+- Result: **completed / success**
+- Successful steps included exact multivector regression tests, pinned Elan/Lean toolchain installation, Mathlib dependency/cache setup, imported M-311 module build and kernel checks, and exported theorem axiom audit.
+
+This receipt establishes that the listed workflow completed successfully for the source commit above. It does not establish that every claim in this ledger is proved. In particular, it does not prove the M-311 curve correspondence, string-vacuum uniqueness, physical validity, or a general solution of string theory.
+
+**Ledger update caveat:** this ledger correction is a new repository change. It is not covered by Run #1219 until a fresh workflow verifies the updated commit.
