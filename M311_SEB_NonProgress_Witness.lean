@@ -56,9 +56,6 @@ theorem current_seb_contract_has_no_progress_guarantee :
     stationary_state_is_seb_self_loop, ?_⟩
   rfl
 
-end Entry11
-end Bitcoin
-
 /--
 No natural-valued rank can strictly decrease on every transition admitted
 by the current SEB relation: the admissible stationary state is a self-loop.
@@ -71,4 +68,6 @@ theorem no_strict_nat_rank_for_current_seb :
   exact Nat.lt_irrefl (rank stationaryAdmissibleState)
     (hstrict stationary_state_is_seb_self_loop)
 
+end Entry11
+end Bitcoin
 end M311
