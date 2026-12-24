@@ -20,6 +20,10 @@ TARGETS = [
     "M311_SAT_Symbolic_Population",
     "M311_SEB_NonProgress_Witness",
     "M311_Progress_Rank_Contract",
+    # The proof engine verifies its own concrete transition and soundness layer.
+    "M311_Concrete_Transition",
+    "M311_TopoGate",
+    "M311_Obs2_Soundness",
     "M311",
 ]
 class LeanWorkerPool:
