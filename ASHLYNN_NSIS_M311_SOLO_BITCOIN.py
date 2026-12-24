@@ -154,15 +154,21 @@ def main():
         if not 0 <= mintime <= maxtime <= 0xffffffff: raise RuntimeError("invalid GBT time bounds")
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}", flush=True)
         started = last_report = time.monotonic()
+        # Encode the template's initial 80-byte state once. Do not allocate 640
+        # Boolean objects per hash; that would needlessly throttle the scanner.
+        initial_time = max(mintime, min(int(time.time()), maxtime))
+        initial_header = (struct.pack("<I", version) + prev + root +
+                          struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
+        boolean_state = header_boolean_state(initial_header)
+        print(f"M-311 Boolean header state: {len(boolean_state)} bits", flush=True)
         nonce = 0
         while nonce <= 0xffffffff:
             now = int(time.time())
             block_time = max(mintime, min(now, maxtime))
             header = (struct.pack("<I", version) + prev + root +
                       struct.pack("<I", block_time) + bits_le + struct.pack("<I", nonce))
-            # Boolean encoding is the explicit M-311 input representation; SHA256d
-            # remains the independent, consensus-exact verifier.
-            _boolean_state = header_boolean_state(header)
+            # The byte header is the canonical serialization; SHA256d is the
+            # independent, consensus-exact verifier for every candidate.
             digest = sha256d(header)
             total += 1
             if int.from_bytes(digest, "little") <= target:
