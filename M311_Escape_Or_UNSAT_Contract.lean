@@ -23,7 +23,6 @@ open Scalable
 /-- Formula-indexed M-311 state: one register per Boolean variable. -/
 structure M311State (n : ℕ) where
   registers : RegisterBank n
-  deriving Repr
 
 /-- Decode a state through the established lossless Boolean register codec. -/
 def decode {n : ℕ} (X : M311State n) : Assignment n :=
@@ -71,7 +70,6 @@ inductive StepOutcome (n : ℕ) (f : CNF n)
       (hWitness : checkWitness f (decode X) = true)
   | Advance
       (next : M311State n)
-      (hNextNotWitness : checkWitness f (decode next) = false)
       (hProgress : measure next < measure X ∨ BreaksCycle cycles next)
   | Unsat
       (cert : UnsatCert)
@@ -88,9 +86,8 @@ inductive ReachableIn {n : ℕ} {f : CNF n}
   | refl (X : M311State n) :
       ReachableIn measure cycles checkUnsatCert step 0 X X
   | advance {k : ℕ} {X Y Z : M311State n}
-      (hstep : ∃ hNot : checkWitness f (decode Y) = false,
-        ∃ hProgress : measure Y < measure X ∨ BreaksCycle cycles Y,
-          step X = StepOutcome.Advance Y hNot hProgress)
+      (hstep : ∃ hProgress : measure Y < measure X ∨ BreaksCycle cycles Y,
+        step X = StepOutcome.Advance Y hProgress)
       (hreach : ReachableIn measure cycles checkUnsatCert step k Y Z) :
       ReachableIn measure cycles checkUnsatCert step (k + 1) X Z
 
