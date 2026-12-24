@@ -119,15 +119,15 @@ theorem acceptedTrace_preserves_formulaSat
       (∀ c, c ∈ known → ∀ σ, FormulaSat σ initial → ClauseSat σ c) →
       checkProofTrace initial known steps = some derived →
       ∀ c, c ∈ derived → ∀ σ, FormulaSat σ initial → ClauseSat σ c := by
-  intro known steps
+  intro known steps derived
   induction steps generalizing known derived with
   | nil =>
-      intro derived hKnown hCheck c hc σ hSat
+      intro hKnown hCheck c hc σ hSat
       simp [checkProofTrace] at hCheck
       subst derived
       exact hKnown c hc σ hSat
   | cons st rest ih =>
-      intro derived hKnown hCheck c hc σ hSat
+      intro hKnown hCheck c hc σ hSat
       simp only [checkProofTrace] at hCheck
       split at hCheck
       · rename_i hValid
