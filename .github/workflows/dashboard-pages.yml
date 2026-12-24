@@ -46,7 +46,7 @@ jobs:
             } else {
               const list = await github.rest.actions.listWorkflowRuns({
                 owner: context.repo.owner, repo: context.repo.repo,
-                workflow_id: "lean4-kernel.yml", branch: "nsis-composed-progress-kernel", per_page: 1
+                workflow_id: "lean4-kernel.yml", per_page: 1
               });
               run = {data: list.data.workflow_runs[0]};
             }
