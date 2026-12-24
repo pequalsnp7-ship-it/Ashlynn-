@@ -2,7 +2,7 @@ name: M-311 Lean 4 Kernel Verification
 
 on:
   push:
-    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit, m311-polynomial-potential-bound-20261215, m311-bounded-pair-resonance-20261220, m311-global-resonance-invariant-20261221]
+    branches: [main, nsis-composed-progress-kernel, nsis-frequency-plucker-encoding, m311-e1-kernel-axiom-audit, m311-polynomial-potential-bound-20261215, m311-bounded-pair-resonance-20261220, m311-global-resonance-invariant-20261221, fix-run-1010-cnf-response-induction]
   pull_request:
   workflow_dispatch:
 
