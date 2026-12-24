@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "revision": "ledger-2026-12-24T12:38Z",
+  "updated_at": "2026-12-24T12:38:08Z",
+  "project": "Ashlynn NSIS / M-311",
+  "sections": [
+    {
+      "title": "Verified complete — exact recorded evidence",
+      "items": [
+        {
+          "state": "verified",
+          "label": "M-311 Topology Gate",
+          "detail": "Built successfully in Lean 4.19.0 during run #1241; rational threshold hTopo = 1787/2000. This proves the gate arithmetic, not the correctness of a runtime alignment score."
+        },
+        {
+          "state": "verified",
+          "label": "Progress-rank contract module",
+          "detail": "Built successfully in run #1241. The existence of a rank contract does not establish strict descent for every concrete engine transition."
+        },
+        {
+          "state": "verified",
+          "label": "SAT witness verifier module",
+          "detail": "Built successfully in run #1241. Module compilation alone does not prove the concrete worker always emits a valid witness."
+        },
+        {
+          "state": "verified",
+          "label": "Plücker/Klein module",
+          "detail": "Built successfully in run #1241."
+        },
+        {
+          "state": "verified",
+          "label": "Egan–Minkowski foundation module",
+          "detail": "Built successfully in run #1241."
+        },
+        {
+          "state": "verified",
+          "label": "Bitcoin Entry11 frequency/IHO/SEB and NSIS bridge modules",
+          "detail": "Both named modules built successfully in run #1241; this is not a Bitcoin block proof or SHA-256d proof."
+        },
+        {
+          "state": "verified",
+          "label": "SAT symbolic population, population bridge, exhaustive decision, regression benchmark, SEB nonprogress witness",
+          "detail": "All named modules built successfully in run #1241."
+        },
+        {
+          "state": "verified",
+          "label": "Earlier aggregate verification on separate branch",
+          "detail": "Run #1227 succeeded on ashlynn-string-theory-unified at commit 9b7b4ad0b291828df635eee256a66303f5d25280; its audited declarations and axiom lists are recorded in the project history. This does not supersede branch-specific failures."
+        }
+      ]
+    },
+    {
+      "title": "Failed / requires repair",
+      "items": [
+        {
+          "state": "failed",
+          "label": "Concrete transition formula-preservation theorem",
+          "detail": "Run #1241 failed compiling M311_Concrete_Transition.lean at line 185. Lean left goals for propagate, decide, prune, restart, tieBreak, emitSATWitness and emitUNSATCert because the halted conditional was not split/reduced. The exported theorem axiom audit was skipped."
+        },
+        {
+          "state": "failed",
+          "label": "Run #1241 overall",
+          "detail": "GitHub Actions run 51586273017 / run number 1241, commit a5ace368184e5ef6d26bf2872537eb62a0d709a6; build job failed. Regression tests, Lean toolchain install, Mathlib dependency resolution and cache retrieval passed."
+        }
+      ]
+    },
+    {
+      "title": "Open proof obligations — not yet established",
+      "items": [
+        {
+          "state": "unverified",
+          "label": "Concrete transition soundness",
+          "detail": "Repair halted-state case split and prove formula preservation across every action; then connect typed SAT/UNSAT evidence to concrete state."
+        },
+        {
+          "state": "unverified",
+          "label": "SAT completeness",
+          "detail": "No verified theorem yet that every satisfiable encoded input reaches a total assignment satisfying the original formula."
+        },
+        {
+          "state": "unverified",
+          "label": "UNSAT completeness",
+          "detail": "No verified theorem yet that every unsatisfiable input produces a sound, accepted refutation with a polynomial certificate bound."
+        },
+        {
+          "state": "unverified",
+          "label": "Global strict progress / termination",
+          "detail": "The current transition model admits stationary stall and halted self-loops; a universal strict-descent claim is not established."
+        },
+        {
+          "state": "unverified",
+          "label": "Polynomial worst-case bound",
+          "detail": "No kernel-verified, non-circular polynomial bound for all instances in a clearly stated domain. Existing Python worker has exhaustive 2^n fallback, so its worst-case guarantee is exponential."
+        },
+        {
+          "state": "unverified",
+          "label": "Proof-engine self-verification",
+          "detail": "Some verifier and transition modules compile, but end-to-end soundness of the actual worker, scheduler, certificates and complexity bound is not closed."
+        },
+        {
+          "state": "unverified",
+          "label": "100-lane / 77-trillion work campaign",
+          "detail": "Defined as optional work organization only. No evidence in this run that 100 agents were launched or executing concurrently."
+        },
+        {
+          "state": "unverified",
+          "label": "String-theory derivation",
+          "detail": "Only limited Calabi–Yau Euler-characteristic arithmetic was verified in run #1219; uniqueness, S-matrix constraints and M-311 curve correspondence remain open."
+        },
+        {
+          "state": "unverified",
+          "label": "Bitcoin SHA-256d / valid block bridge",
+          "detail": "No completed Lean proof of an M-311-produced Bitcoin candidate, SHA-256d header digest, or valid proof-of-work from this run."
+        }
+      ]
+    },
+    {
+      "title": "Next required actions",
+      "items": [
+        {
+          "state": "active",
+          "label": "1. Repair M311_Concrete_Transition.lean",
+          "detail": "Split on s.halted and then on every TransitionAction, simplifying the formula field in both branches; rerun exact Lean build."
+        },
+        {
+          "state": "queued",
+          "label": "2. Re-run theorem-root axiom audit",
+          "detail": "Require --trust=0 and inspect exported roots for sorryAx and unintended axioms only after all imported targets compile."
+        },
+        {
+          "state": "queued",
+          "label": "3. Wire typed certificates to concrete engine state",
+          "detail": "Eliminate string-only UNSAT traces and ensure every accepted learned clause is derived, not trusted."
+        },
+        {
+          "state": "queued",
+          "label": "4. Prove bounded-epoch progress",
+          "detail": "Constrain scheduler actions, forbid unbounded alternation/self-loops, and prove a state-computable well-founded potential with explicit bounds."
+        },
+        {
+          "state": "queued",
+          "label": "5. Prove separate SAT and UNSAT end-to-end contracts",
+          "detail": "Preserve Boolean semantics and independent checking; do not assume a satisfying witness or polynomial UNSAT certificate."
+        },
+        {
+          "state": "queued",
+          "label": "6. Establish complexity theorem for a stated input domain",
+          "detail": "Derive an explicit polynomial bit-complexity bound from verified transition and certificate-size bounds; do not label general SAT polynomial-time before this is proved."
+        }
+      ]
+    }
+  ]
+}
