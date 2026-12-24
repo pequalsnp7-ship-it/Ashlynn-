@@ -183,7 +183,8 @@ theorem engine_step_preserves_formula
     s'.formula = φ := by
   cases hStep with
   | step_intro hFormula =>
-      simp [stepEngine, hFormula, applyPrune, applyRestart, applyTieBreak,
-        applyEmitSATWitness, applyEmitUNSATCert]
+      cases act <;>
+        simp [stepEngine, hFormula, applyPrune, applyRestart, applyTieBreak,
+          applyEmitSATWitness, applyEmitUNSATCert]
 
 end M311.ConcreteTransition
