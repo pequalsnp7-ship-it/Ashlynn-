@@ -21,6 +21,8 @@ import subprocess
 import sys
 import uuid
 
+from host_provenance import collect_host_provenance
+
 MAGIC = b"ASHLYNN-OTS-ENC\x01"
 AAD = b"Ashlynn-NSIS/execution-receipt/v1"
 DEFAULT_RECIPIENT = "peualsnp@gmail.com"
@@ -47,6 +49,7 @@ def make_record(event: str = "execution_started") -> bytes:
         "repository": os.environ.get("GITHUB_REPOSITORY", "local"),
         "branch": os.environ.get("GITHUB_REF_NAME") or _git_value("branch", "--show-current") or "unknown",
         "commit": os.environ.get("GITHUB_SHA") or _git_value("rev-parse", "HEAD") or "unknown",
+        "host_provenance": collect_host_provenance(),
     }
     return json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
