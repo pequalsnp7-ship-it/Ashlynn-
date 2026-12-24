@@ -1,7 +1,8 @@
 /-
 Ashlynn NSIS / M-311 aggregate.
 Channel 37 rotor milestones and deterministic post-multiplier snap contract
-are included in M311_Channel37_Macro_Snap.
+are included in M311_Channel37_Macro_Snap.  The flattened rotor bridge adds
+an explicit trajectory contract without assuming missing update equations.
 -/
 import M311_Egan_Minkowski_Foundation
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
@@ -19,3 +20,4 @@ import M311_SAT_673_Plus_Certificate
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 import M311_Channel37_Macro_Snap
+import M311_Flattened_Rotor_Bridge
