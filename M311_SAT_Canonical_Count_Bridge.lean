@@ -33,7 +33,7 @@ def evalCNF {n : ℕ} (a : Assignment n) (f : CanonicalCNF n) : Bool :=
 theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
     evalClause a (normalizeClause c) =
       M311.Complexity.SAT.evalClause a c := by
-  simp [evalClause, normalizeClause, Finset.mem_toFinset,
+  simp [evalClause, normalizeClause, List.mem_toFinset,
     List.any_eq_true, M311.Complexity.SAT.evalClause,
     M311.Complexity.SAT.evalLiteral]
 
@@ -41,7 +41,7 @@ theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     evalCNF a (normalizeCNF f) =
       M311.Complexity.SAT.evalCNF a f := by
-  simp [evalCNF, normalizeCNF, Finset.mem_toFinset,
+  simp [evalCNF, normalizeCNF, List.mem_toFinset,
     evalClause_normalize, List.all_eq_true,
     M311.Complexity.SAT.evalCNF]
 
