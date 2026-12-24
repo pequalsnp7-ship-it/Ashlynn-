@@ -40,8 +40,11 @@ theorem h_topo_decimal_identity :
 alignment margin; this does not imply SAT or UNSAT. -/
 theorem meets_iff_nonnegative_margin (score : ℚ) :
     MeetsHTopo score ↔ 0 ≤ score - H_topo := by
-  simp [MeetsHTopo]
-  
+  constructor
+  · intro h
+    exact sub_nonneg.mpr h
+  · intro h
+    exact sub_nonneg.mp h
 /-- The threshold condition is monotone in the supplied alignment score. -/
 theorem meets_monotone {a b : ℚ} (h : a ≤ b)
     (ha : MeetsHTopo a) : MeetsHTopo b :=
