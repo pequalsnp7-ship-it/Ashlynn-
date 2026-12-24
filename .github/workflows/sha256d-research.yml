@@ -1,0 +1,26 @@
+name: Ashlynn SHA-256d research regression
+
+on:
+  push:
+    branches:
+      - ashlynn-sha256d-research
+    paths:
+      - 'ASHLYNN_NSIS_M311_SOLO_BITCOIN.py'
+      - 'proof-agent/test_sha256d_research.py'
+      - 'SHA256D_RESEARCH_CAMPAIGN.md'
+      - '.github/workflows/sha256d-research.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sha256d-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run SHA-256d known-answer and header encoding tests
+        run: python3 -m unittest discover -s proof-agent -p 'test_sha256d_research.py' -v
