@@ -132,3 +132,28 @@ After it prints the Gamma IP, pass that IP to `ASHLYNN_ASIC_BRIDGE.py` for
 read-only inspection, then use `--apply` only when the CKPool host and payout
 address are correct. Discovery is limited to 1,024 addresses and HTTP AxeOS;
 it does not bypass Wi-Fi isolation, VLANs, firewall rules, or authentication.
+
+
+## One-command Gamma launcher
+
+The repository also includes `ASHLYNN_GAMMA_LAUNCHER.py`. From a terminal in
+the repository directory, run:
+
+```bash
+python3 ASHLYNN_GAMMA_LAUNCHER.py
+```
+
+This runs discovery and read-only telemetry through the existing helper scripts.
+It does not install packages or change miner settings. Once a local CKPool host
+and payout address have been independently confirmed, pool configuration is
+explicitly opt-in:
+
+```bash
+python3 ASHLYNN_GAMMA_LAUNCHER.py --pool-host 192.168.1.10 --btc-address YOUR_BITCOIN_ADDRESS --apply
+```
+
+Replace both example values. If AxeOS password authentication is enabled, set
+the `BITAXE_PASSWORD` environment variable before launching; the password is
+not written to the command line or saved by the launcher. The CKPool host must
+be the host's LAN address, not loopback. The launcher only reports setup and
+telemetry; accepted shares must still be confirmed in CKPool logs.
