@@ -309,7 +309,7 @@ def main():
     ap.add_argument("--max-templates",type=int,default=None,help="stop after this many templates; default is unlimited")
     ap.add_argument("--report",type=int,default=10)
     ap.add_argument("--lanes",type=int,default=1000,help="1..1000 target-blind logical nonce lanes")
-    ap.add_argument("--workers",type=int,default=min(os.cpu_count() or 1,4),help="parallel CPU worker processes")
+    ap.add_argument("--workers",type=int,default=1,help="CPU worker processes; default 1 is Android/Pydroid-safe")
     ap.add_argument("--m311-frequency",type=float,default=14.4,
                     help="M-311 next Channel 37 controller frequency")
     ap.add_argument("--m311-iho",type=float,default=4.35,
