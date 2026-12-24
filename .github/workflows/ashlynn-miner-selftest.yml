@@ -1,0 +1,27 @@
+name: Ashlynn miner software self-test
+
+on:
+  push:
+    paths:
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_GAMMA_LAUNCHER.py"
+      - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
+      - "ASHLYNN_ASIC_BRIDGE.py"
+      - ".github/workflows/ashlynn-miner-selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile miner components
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
+      - name: Run SHA-256d and Boolean chunk self-test
+        run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
