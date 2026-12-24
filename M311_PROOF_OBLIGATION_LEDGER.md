@@ -83,3 +83,15 @@ Do not upgrade any status without new evidence.
 6. Compare against independent established predictors and report pre-registered metrics such as lDDT, TM-score, RMSD, GDT-TS, clash/geometry checks, uncertainty calibration, runtime, and failure rates. Publish input identifiers, predictions, scripts, and raw metric outputs. No experimental structure set or independent prediction run has been supplied or executed here.
 
 Do not label these remaining obligations complete without corresponding source, kernel logs, benchmark data, and reproducible results.
+
+## Benchmark protocol
+
+- Added `PROTEIN_FOLDING_BENCHMARK_PROTOCOL.md`.
+- Identifies official CASP blind archives and the public 69-target CASP15 comparison set; specifies sequence-leakage controls, independent baselines (AlphaFold2, RoseTTAFold, ESMFold, OmegaFold), scoring metrics, reproducibility artifacts, and reporting rules.
+- Protocol only. No benchmark dataset, prediction, or metric result has been generated in this session.
+
+## Latest protein-branch source state
+
+- Protein input encoding, derived residue-pair Klein theorem, frame-rotor determinant law, and IHO/SEB-coupled frame-transition theorem statements are authored and wired into `M311.lean`.
+- Protein theorem names were added to `M311_Axiom_Audit.lean`.
+- **Verification remains pending:** no successful GitHub Actions run or local Lean execution was available for these new commits. Do not mark the new statements kernel-checked.
