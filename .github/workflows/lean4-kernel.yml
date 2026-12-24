@@ -42,3 +42,6 @@ jobs:
           lake build
           lake build M311
           lake env lean M311.lean
+
+      - name: Run exported theorem axiom audit
+        run: lake env lean M311_Axiom_Audit.lean
