@@ -44,10 +44,15 @@ def serialize (h : Header) : List UInt8 :=
     ++ wordLE h.nonce
 
 /--
-If both hash fields contain exactly 32 wire-order bytes, serialization is
-exactly 80 bytes: 4 + 32 + 32 + 4 + 4 + 4.
+If all four scalar fields fit in 32 bits and both hash fields contain
+exactly 32 wire-order bytes, serialization is exactly 80 bytes:
+4 + 32 + 32 + 4 + 4 + 4.
 -/
 theorem serialize_length_80 (h : Header)
+    (hv : h.version < 2^32)
+    (ht : h.timestamp < 2^32)
+    (hb : h.nBits < 2^32)
+    (hn : h.nonce < 2^32)
     (hprev : h.previousBlockHashWire.length = 32)
     (hmerkle : h.merkleRootWire.length = 32) :
     (serialize h).length = 80 := by
