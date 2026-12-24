@@ -264,7 +264,9 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Alignment.population_alignment_margin
 #print axioms M311.Alignment.consensusAlignmentNumerator
 #print axioms M311.Alignment.consensusAlignmentScore
-#print axioms M311.Alignment.H_topo_positive
-#print axioms M311.Alignment.H_topo_lt_one
-#print axioms M311.Alignment.H_topo_decimal_identity
+#print axioms M311.Alignment.h_topo_positive
+#print axioms M311.Alignment.h_topo_below_one
+#print axioms M311.Alignment.h_topo_decimal_identity
 #print axioms M311.Alignment.meets_iff_nonnegative_margin
+#print axioms M311.Alignment.h_topo_exact
+#print axioms M311.Alignment.meets_monotone
