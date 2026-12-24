@@ -21,9 +21,6 @@ concurrency:
 
 jobs:
   publish:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout dashboard only
@@ -33,6 +30,7 @@ jobs:
           sparse-checkout: |
             docs
           sparse-checkout-cone-mode: true
+
       - name: Create sanitized status feed
         uses: actions/github-script@v7
         with:
@@ -64,13 +62,28 @@ jobs:
               checks: jobs.map(j => ({name:j.name,status:j.status,conclusion:j.conclusion}))
             };
             require("fs").writeFileSync("docs/status.json", JSON.stringify(safe, null, 2));
+
+      # GitHub Pages must be enabled once in repository Settings before
+      # configure-pages can provision or configure a Pages site. GITHUB_TOKEN
+      # cannot create the repository-level Pages site in this repository.
+      - name: Check whether GitHub Pages is enabled
+        id: pages-enabled
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {data: repo} = await github.rest.repos.get({
+              owner: context.repo.owner, repo: context.repo.repo
+            });
+            core.setOutput("enabled", repo.has_pages ? "true" : "false");
+            if (!repo.has_pages) {
+              core.notice("GitHub Pages is not enabled for this repository. Publishing the dashboard as a downloadable artifact instead. Enable Pages in Settings > Pages to activate the hosted deployment.");
+            }
+
       - name: Configure Pages
         id: pages
-        continue-on-error: true
+        if: steps.pages-enabled.outputs.enabled == 'true'
         uses: actions/configure-pages@v5
 
-      # Always preserve a downloadable dashboard even when repository-level
-      # Pages enablement is unavailable to the workflow token.
       - name: Upload dashboard artifact fallback
         if: always()
         uses: actions/upload-artifact@v4
