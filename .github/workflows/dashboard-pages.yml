@@ -3,11 +3,10 @@ name: Publish privacy-safe verification dashboard
 on:
   workflow_run:
     workflows: ["M-311 Lean 4 Kernel Verification"]
-    branches: [nsis-composed-progress-kernel]
     types: [completed]
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, nsis-composed-progress-kernel, ashlynn-string-theory-unified]
 
 permissions:
   actions: read
@@ -26,7 +25,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout dashboard only
+      - name: Checkout dashboard source
         uses: actions/checkout@v4
         with:
           ref: nsis-composed-progress-kernel
@@ -34,7 +33,7 @@ jobs:
             docs
           sparse-checkout-cone-mode: true
 
-      - name: Create sanitized status feed
+      - name: Create granular sanitized CI status feed
         uses: actions/github-script@v7
         with:
           script: |
@@ -51,7 +50,7 @@ jobs:
               });
               run = {data: list.data.workflow_runs[0]};
             }
-            if (!run?.data) throw new Error("No verification run available");
+            if (!run?.data) throw new Error("No Lean verification run available");
             const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
               owner: context.repo.owner, repo: context.repo.repo, run_id: run.data.id, per_page: 100
             });
@@ -59,24 +58,56 @@ jobs:
               status: run.data.status,
               conclusion: run.data.conclusion,
               run_number: run.data.run_number,
+              branch: run.data.head_branch || null,
               revision: run.data.head_sha?.slice(0, 8) || null,
+              revision_full: run.data.head_sha || null,
+              created_at: run.data.created_at,
               updated_at: run.data.updated_at,
               run_url: run.data.html_url,
               checks: jobs.map(j => ({
-                name: j.name,
-                status: j.status,
-                conclusion: j.conclusion
+                name: j.name, status: j.status, conclusion: j.conclusion
+              })),
+              jobs: jobs.map(j => ({
+                name: j.name, status: j.status, conclusion: j.conclusion,
+                steps: (j.steps || []).map(s => ({
+                  name: s.name, number: s.number, status: s.status, conclusion: s.conclusion
+                }))
               }))
             };
             require("fs").writeFileSync("docs/status.json", JSON.stringify(safe, null, 2));
+
+      - name: Add the shared progress footer to every HTML page
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path("docs")
+          asset = root / "progress-footer.js"
+          for page in root.rglob("*.html"):
+              source = page.read_text(encoding="utf-8")
+              if "progress-footer.js" in source:
+                  continue
+              relative = os.path.relpath(asset, page.parent).replace(os.sep, "/")
+              tag = f'<script src="{relative}" defer></script>'
+              if "</body>" in source.lower():
+                  pos = source.lower().rfind("</body>")
+                  source = source[:pos] + tag + "\\n" + source[pos:]
+              else:
+                  source += "\\n" + tag + "\\n"
+              page.write_text(source, encoding="utf-8")
+          PY
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - name: Upload dashboard
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
       - name: Deploy dashboard
         id: deployment
         uses: actions/deploy-pages@v4
