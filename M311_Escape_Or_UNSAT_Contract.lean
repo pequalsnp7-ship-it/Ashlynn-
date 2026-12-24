@@ -150,6 +150,21 @@ theorem escape_or_cert_of_non_witness
         checkWitness f (decode X') = true) :=
   E.noSilentTrap X hSat hNot
 
+
+/-- The formula-only initial state obeys the engine's explicit state bound. -/
+theorem initial_state_fits_bound
+    {n : ℕ} {f : CNF n} (E : EngineContract n f) :
+    bitSize n (E.initialize f) ≤ E.cost.stateBound :=
+  E.cost.stateFits (E.initialize f)
+
+/-- Any certificate accepted by a concrete engine's independent checker
+really proves UNSAT; fixed-point status is not an input to this theorem. -/
+theorem accepted_unsat_certificate_is_sound
+    {n : ℕ} {f : CNF n} (E : EngineContract n f)
+    (π : UnsatCert) (h : E.checkUnsatCert f π = true) :
+    ¬ IsSAT f :=
+  E.unsatSound h
+
 end EscapeContract
 end SAT
 end Complexity
