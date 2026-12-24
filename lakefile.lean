@@ -29,3 +29,5 @@ lean_lib StringTheory
 -- Obs-1 concrete transition baseline bridge.
 lean_lib M311_Concrete_Transition
 lean_lib M311_TopoGate
+
+lean_lib M311_Obs2_Soundness
