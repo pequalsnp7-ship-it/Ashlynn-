@@ -53,6 +53,7 @@ lean_lib M311_Repair_Dependency_Recurrence
 lean_lib M311_Axiom_Audit
 lean_lib M311
 
+lean_lib M311_Computable_Population_Escape
 lean_lib M311_Coupled_Population_Dynamics
 lean_lib M311_Resonant_Plucker_IHO_Population
 lean_lib M311_Population_Spectral_SEB
