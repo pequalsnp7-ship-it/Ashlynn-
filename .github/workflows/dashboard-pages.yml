@@ -92,9 +92,9 @@ jobs:
               tag = f'<script src="{relative}" defer></script>'
               if "</body>" in source.lower():
                   pos = source.lower().rfind("</body>")
-                  source = source[:pos] + tag + "\\n" + source[pos:]
+                  source = source[:pos] + tag + "\n" + source[pos:]
               else:
-                  source += "\\n" + tag + "\\n"
+                  source += "\n" + tag + "\n"
               page.write_text(source, encoding="utf-8")
           PY
 
