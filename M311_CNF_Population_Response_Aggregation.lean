@@ -56,6 +56,8 @@ theorem cnf_response_eq_total_violation_delta
   | nil => simp [cnfResponse, cnfViolationCount]
   | cons c cs ih =>
       simp only [cnfResponse, cnfViolationCount, threeClauseViolation, List.map_cons,
+        List.sum_cons] at ih
+      simp only [cnfResponse, cnfViolationCount, threeClauseViolation, List.map_cons,
         List.sum_cons]
       rw [three_literal_clause_response_is_boolean_delta]
       rw [ih]
