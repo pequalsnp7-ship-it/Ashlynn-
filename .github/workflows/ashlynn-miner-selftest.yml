@@ -1,4 +1,4 @@
-name: Ashlynn miner software self-test
+name: Ashlynn miner software self-test # validates source only; no hardware access
 
 on:
   push:
