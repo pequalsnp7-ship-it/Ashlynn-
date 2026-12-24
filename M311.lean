@@ -1,3 +1,8 @@
+/-
+Ashlynn NSIS / M-311 aggregate.
+Channel 37 rotor milestones and deterministic post-multiplier snap contract
+are included in M311_Channel37_Macro_Snap.
+-/
 import M311_Egan_Minkowski_Foundation
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_Bitcoin_Entry11_NSIS_Bridge
