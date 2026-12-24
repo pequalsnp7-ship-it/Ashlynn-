@@ -1,4 +1,5 @@
 import M311_SAT_Witness_Verifier
+import M311_Gate6_Certificate_Construction
 import M311_Plucker_Klein
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_SAT_Population_Bridge
@@ -238,3 +239,10 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.PopulationSpectrum.transverse_eigen_equation
 #print axioms M311.PopulationSpectrum.coordinate_decomposition
 #print axioms M311.PopulationSpectrum.centered_sum_zero
+
+-- Gate 6 finite complete SAT/UNSAT certificate construction baseline.
+#print axioms M311.Complexity.SAT.gate6_certificate_correct
+#print axioms M311.Complexity.SAT.constructGate6Certificate_correct
+#print axioms M311.Complexity.SAT.unsat_certificate_excludes_every_assignment
+#print axioms M311.Complexity.SAT.sat_certificate_independently_checks
+#print axioms M311.Complexity.SAT.gate6_exhaustive_space_cardinality
