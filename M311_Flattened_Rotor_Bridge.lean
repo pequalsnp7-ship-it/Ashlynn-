@@ -51,11 +51,11 @@ structure TrajectoryCertificate (onEllipticalM311 : ℚ → Prop) where
   crossing_exact : (state crossing_step).coordinate = crossingCoordinate
   multiplier_change_step : Nat
   multiplier_change_in_snap_window :
-    multiplierChange_step ∈ macroSnapSteps
+    multiplier_change_step ∈ macroSnapSteps
   multiplier_before_exact :
-    (state multiplierChange_step).multiplier = multiplierBefore
+    (state multiplier_change_step).multiplier = multiplierBefore
   multiplier_after_exact :
-    (state (multiplierChange_step + 1)).multiplier = multiplierAfter
+    (state (multiplier_change_step + 1)).multiplier = multiplierAfter
   snap_multiplier_exact : (state snapStep).multiplier = multiplierAfter
   answer_follows_snap : (state answerStep).step = answerStep
 
