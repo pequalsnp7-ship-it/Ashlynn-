@@ -1,9 +1,87 @@
 {
-  "status": "pending",
-  "conclusion": null,
-  "run_number": null,
-  "revision": null,
-  "updated_at": null,
-  "run_url": null,
-  "checks": []
+  "status": "completed",
+  "conclusion": "failure",
+  "run_number": 1241,
+  "branch": "obs1-concrete-transition-bridge",
+  "revision": "a5ace368",
+  "revision_full": "a5ace368184e5ef6d26bf2872537eb62a0d709a6",
+  "created_at": "2026-12-24T12:36:00Z",
+  "updated_at": "2026-12-24T12:38:08Z",
+  "run_url": "https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/runs/51586273017",
+  "checks": [
+    {
+      "name": "Lean 4 elaboration and kernel checking",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "jobs": [
+    {
+      "name": "Lean 4 elaboration and kernel checking",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout private repository",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run exact multivector regression tests",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install elan and pinned Lean toolchain",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Resolve Mathlib dependency and generate manifest",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retrieve Mathlib compiled cache",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build imported M-311 modules and run kernel checks",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Run exported theorem axiom audit",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Checkout private repository",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
 }
