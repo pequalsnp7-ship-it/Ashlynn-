@@ -36,14 +36,34 @@ def main():
     p.add_argument("--pool-port", type=int, default=3333)
     p.add_argument("--btc-address", help="Bitcoin payout address; required with --apply")
     p.add_argument("--worker", default="ashlynn-01", help="worker suffix")
-    p.add_argument("--slot", type=int, default=0, choices=(0, 1, 2))
+    p.add_argument("--slot", type=int, default=0, choices=range(0, 8))
     p.add_argument("--apply", action="store_true", help="actually change the Bitaxe pool; default is read-only")
     args = p.parse_args()
 
     base = "http://" + args.device.strip().rstrip("/")
     info = request(base + "/api/system/info", password=args.password)
+    asic = request(base + "/api/system/asic", password=args.password)
     print("DEVICE:")
     print(json.dumps(info, indent=2, sort_keys=True))
+    print("ASIC:")
+    print(json.dumps(asic, indent=2, sort_keys=True))
+    model = str(asic.get("ASICModel", "")).upper()
+    device_model = str(asic.get("deviceModel", "")).lower()
+    if model != "BM1370" or "gamma" not in device_model:
+        raise SystemExit(
+            f"Refusing Gamma-specific setup: detected ASICModel={model!r}, "
+            f"deviceModel={asic.get('deviceModel')!r}; expected Gamma / BM1370."
+        )
+    telemetry = {k: info.get(k) for k in (
+        "version", "axeOSVersion", "boardVersion", "ASICModel", "hashRate",
+        "hashRate_1m", "hashRate_10m", "hashRate_1h", "sharesAccepted",
+        "sharesRejected", "bestDiff", "bestSessionDiff", "temp", "temp2",
+        "vrTemp", "power", "voltage", "current", "fanrpm", "fanspeed",
+        "wifiStatus", "wifiRSSI", "stratumURL", "stratumPort", "stratumUser",
+        "isUsingFallbackStratum", "blockHeight", "networkDifficulty"
+    )}
+    print("GAMMA TELEMETRY:")
+    print(json.dumps(telemetry, indent=2, sort_keys=True))
     if not args.apply:
         print("\nRead-only inspection only. Re-run with --apply to change the pool.")
         return
@@ -68,7 +88,15 @@ def main():
     print("\nPOOL CONFIGURATION RESPONSE:")
     print(json.dumps(result, indent=2, sort_keys=True))
     print("\nRead back device state:")
-    print(json.dumps(request(base + "/api/system/info", password=args.password), indent=2, sort_keys=True))
+    after = request(base + "/api/system/info", password=args.password)
+    check = {k: after.get(k) for k in (
+        "ASICModel", "stratumURL", "stratumPort", "stratumUser",
+        "sharesAccepted", "sharesRejected", "hashRate", "temp", "power"
+    )}
+    print(json.dumps(check, indent=2, sort_keys=True))
+    if after.get("stratumURL") != args.pool_host or int(after.get("stratumPort", -1)) != args.pool_port:
+        raise SystemExit("Pool read-back does not match requested CKPool endpoint.")
+    print("Pool endpoint read-back matches. Confirm accepted shares in CKPool before declaring mining operational.")
 
 
 if __name__ == "__main__":
