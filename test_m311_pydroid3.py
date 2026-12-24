@@ -19,10 +19,12 @@ from M311_Bitcoin_Consensus_Guards import (
 class RuntimeTests(unittest.TestCase):
     def test_single_worker_runs_without_process_pool(self):
         prefix = bytes(76)
-        hits, checked, elapsed = scan_nonce_batch(
-            prefix, (1 << 256) - 1, 0, 32,
-            lane_count=8, worker_count=1
-        )
+        with patch("M311_Bitcoin_Runtime_Integration.ProcessPoolExecutor",
+                   side_effect=AssertionError("process pool must not start")):
+            hits, checked, elapsed = scan_nonce_batch(
+                prefix, (1 << 256) - 1, 0, 32,
+                lane_count=8, worker_count=1
+            )
         self.assertEqual(checked, 32)
         self.assertEqual(len(hits), 32)
         self.assertGreaterEqual(elapsed, 0)
@@ -100,6 +102,34 @@ class CoinbaseMerkleTests(unittest.TestCase):
 
 
 class RpcTests(unittest.TestCase):
+    def test_mock_getblocktemplate_to_submitblock_rpc_cycle(self):
+        # Controlled protocol test; not a real-node consensus acceptance claim.
+        calls = []
+        replies = [
+            {"result": {"height": 1, "bits": "207fffff",
+                        "previousblockhash": "00" * 32, "transactions": []}, "error": None},
+            {"result": None, "error": None},
+        ]
+        class FakeResponse:
+            def __init__(self, body): self.body = body
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return self.body
+        def fake_urlopen(req, timeout=0, context=None):
+            import json
+            payload = json.loads(req.data.decode())
+            calls.append((payload["method"], payload["params"]))
+            return FakeResponse(json.dumps(replies[len(calls)-1]).encode())
+        with patch.object(miner.urllib.request, "urlopen", fake_urlopen):
+            template = miner.rpc("http://127.0.0.1:8332", "u", "p",
+                                 "getblocktemplate", [{"rules": ["segwit"]}])
+            result = miner.rpc("http://127.0.0.1:8332", "u", "p",
+                               "submitblock", ["00" * 80])
+        self.assertEqual(template["height"], 1)
+        self.assertIsNone(result)
+        self.assertEqual([method for method, _ in calls],
+                         ["getblocktemplate", "submitblock"])
+
     def test_rpc_auth_header_and_json_roundtrip(self):
         # Exercise the request builder without requiring an Android node.
         captured = {}
