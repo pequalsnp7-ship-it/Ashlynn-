@@ -157,12 +157,12 @@ theorem engine_step_refines_seb
     (hStep : EngineStep φ s act s') :
     SEBStepRel s.seb s'.seb := by
   cases hStep with
-  | step_intro s act _ =>
-    unfold SEBStepRel stepEngine
-    by_cases hHalt : s.halted
-    · simp [hHalt]
-    · cases act <;> simp [hHalt, applyPrune, applyRestart, applyTieBreak,
-        applyEmitSATWitness, applyEmitUNSATCert, nextMode]
+  | step_intro hFormula =>
+    unfold SEBStepRel
+    by_cases hHalt : s.halted = true
+    · simp [stepEngine, hHalt]
+    · cases act <;> simp [stepEngine, hHalt, applyPrune, applyRestart,
+        applyTieBreak, applyEmitSATWitness, applyEmitUNSATCert, nextMode]
 
 /-- Pruning never increases active node count (fidelity to `deepPrune` non-increase). -/
 theorem prune_nonincreasing_nodes (s : EngineState) (target : Nat) :
@@ -182,7 +182,8 @@ theorem engine_step_preserves_formula
     (hStep : EngineStep φ s act s') :
     s'.formula = φ := by
   cases hStep with
-  | step_intro s act hFormula =>
-      simp [stepEngine, hFormula]
+  | step_intro hFormula =>
+      simp [stepEngine, hFormula, applyPrune, applyRestart, applyTieBreak,
+        applyEmitSATWitness, applyEmitUNSATCert]
 
 end M311.ConcreteTransition
