@@ -32,7 +32,7 @@ def main():
     p = argparse.ArgumentParser(description="Configure/read Bitaxe AxeOS for a local solo CKPool")
     p.add_argument("--device", required=True, help="Bitaxe IP or hostname, e.g. bitaxe.local")
     p.add_argument("--password", help="AxeOS admin password, if configured")
-    p.add_argument("--pool-host", default="127.0.0.1", help="CKPool LAN IP/hostname")
+    p.add_argument("--pool-host", required=True, help="CKPool LAN IP/hostname; this must be the CKPool machine, not 127.0.0.1 on the miner")
     p.add_argument("--pool-port", type=int, default=3333)
     p.add_argument("--btc-address", help="Bitcoin payout address; required with --apply")
     p.add_argument("--worker", default="ashlynn-01", help="worker suffix")
