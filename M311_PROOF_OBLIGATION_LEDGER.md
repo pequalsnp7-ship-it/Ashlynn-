@@ -62,3 +62,24 @@ Do not upgrade any status without new evidence.
 - Initial module: `M311_Protein_State.lean`
 - Registered in `lakefile.lean` and imported by `M311.lean`.
 - Status: source authored; no successful CI/kernel result recorded yet.
+
+## Protein bridge and controller-coupling additions
+
+- `M311_Protein_Plucker_Bridge.lean` now lifts each supplied residue position to homogeneous coordinates `(1,x,y,z)`, forms the direction vector between a residue pair, and constructs all six Plücker coordinates as the wedge of those two vectors.
+- The Klein relation is stated as a theorem of the wedge construction. It is not an input premise to `residue_pair_satisfies_klein`.
+- The same module defines a 2×2 integer change of frame (the rotor/frame action) and states the determinant scaling law for the bivector. The Klein invariant follows from the existing scaling lemma.
+- The coupled `RotorState` carries a protein frame and the existing IHO/SEB controller state. A rotor transition requires an SEB controller transition and the defined frame action; the module states Klein preservation, cycle monotonicity, and IHO admissibility preservation.
+- The frame action is a change of basis within the same 2-plane. It is **not** yet a physical conformational dynamics model and does not claim folding prediction.
+- Branch: `protein-folding-m311-100-lanes`.
+- Current source status: authored and imported into aggregate; Lean CI/kernel result has not been obtained in this session.
+
+## Remaining physical and empirical obligations
+
+1. Replace or justify the lattice-integer coordinate model against experimental coordinate formats and measurement uncertainty.
+2. Define chain connectivity, bond/angle/torsion constraints, chirality, excluded volume, residue-specific interactions, solvent/environment assumptions, and a physically validated energy or equivalent constraint model.
+3. Show that the geometric encoding is complete for the intended physical state (or precisely characterize what it forgets); handle degenerate residue pairs and zero direction vectors.
+4. Define a nontrivial state-changing M-311 rotor/population transition driven by the sourced IHO/SEB equations, not merely a frame-basis change. Prove its invariants and any progress/termination claims. The existing SEB controller admits stationary self-loops, so strict progress cannot be inferred from its current relation.
+5. Specify a held-out benchmark protocol before looking at test outcomes: train/validation/test separation by sequence similarity, reference structure versions, chain selection, missing residues, ligand treatment, and coordinate normalization.
+6. Compare against independent established predictors and report pre-registered metrics such as lDDT, TM-score, RMSD, GDT-TS, clash/geometry checks, uncertainty calibration, runtime, and failure rates. Publish input identifiers, predictions, scripts, and raw metric outputs. No experimental structure set or independent prediction run has been supplied or executed here.
+
+Do not label these remaining obligations complete without corresponding source, kernel logs, benchmark data, and reproducible results.
