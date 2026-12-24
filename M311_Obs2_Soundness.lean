@@ -241,7 +241,7 @@ theorem obs2_invariant_non_terminal
   have hFormula : s'.formula = φ := obs2_preserves_formula φ s s' act hStep
   have hHaltFalse : s'.halted = false := by
     cases hStep with
-    | step_intro _ _ _ =>
+    | step_intro _ =>
       exact non_terminal_step_not_halted s act hNotHalted hNonTerm
   refine
     { formula_eq := hFormula
