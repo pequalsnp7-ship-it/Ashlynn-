@@ -55,3 +55,18 @@ The memo's SEB tension, D-brane quantization, spectral-gap, and polynomial-time 
 This receipt establishes that the listed workflow completed successfully for the source commit above. It does not establish that every claim in this ledger is proved. In particular, it does not prove the M-311 curve correspondence, string-vacuum uniqueness, physical validity, or a general solution of string theory.
 
 **Ledger update caveat:** this ledger correction is a new repository change. It is not covered by Run #1219 until a fresh workflow verifies the updated commit.
+
+
+## SAT/UNSAT regression fixture — queued for kernel verification
+
+A one-variable regression module, `M311_SAT_Regression_Benchmarks.lean`, has been added and imported by the aggregate `M311.lean`. It contains:
+- a positive unit-clause SAT instance with an explicit accepted assignment;
+- a contradictory pair of opposite unit clauses, specified as UNSAT;
+- closed Lean propositions intended to check those fixtures using decidable computation;
+- a semantic bridge to the generic independent witness checker.
+
+The module is registered as a Lake library root in `lakefile.lean`.
+
+The fixture is a small correctness smoke test only. It is not a performance benchmark, not a polynomial-time SAT solver, and not evidence for P=NP. The exhaustive reference population remains explicitly exponential.
+
+The fixture was committed on `ashlynn-string-theory-unified`; a fresh GitHub Actions Lean run is required before it can be marked kernel-verified. The connector did not expose a workflow-dispatch operation, so this ledger update is being pushed to trigger the repository's push workflow.
