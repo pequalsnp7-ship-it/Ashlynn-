@@ -42,11 +42,6 @@ def ValidSATWitness (φ : Formula) (w : Option Assignment) : Prop :=
   ∃ σ, w = some σ ∧ coversAllVars σ φ ∧ satisfiesFormula σ φ = true
 
 /-- A proof step contains data only; validity is checked against the live database. -/
-inductive ProofStep : Type
-  | axiomClause (c : Clause)
-  | resolve (c1 c2 : Clause) (pivot : Lit) (resolvent : Clause)
-  deriving Repr, DecidableEq
-
 def conclusionOf : ProofStep → Clause
   | .axiomClause c => c
   | .resolve _ _ _ resolvent => resolvent
@@ -86,7 +81,9 @@ def FormulaSat (σ : Assignment) (initial : List Clause) : Prop :=
 /-- A positive literal and its negative cannot both evaluate to true. -/
 theorem evalLit_neg_of_pos (σ : Assignment) (p : Lit) (hp : 0 < p) :
     evalLit σ (-p) = !(evalLit σ p) := by
-  simp [evalLit, hp, Int.neg_neg]
+  have hnot : ¬ 0 < -p := by omega
+  have hneg : -p < 0 := by omega
+  simp [evalLit, hp, hnot, hneg, Int.neg_neg]
 
 /-- Resolution preserves clause satisfaction under every Boolean assignment. -/
 theorem resolutionResult_sat
@@ -123,7 +120,7 @@ theorem acceptedTrace_preserves_formulaSat
       checkProofTrace initial known steps = some derived →
       ∀ c, c ∈ derived → ∀ σ, FormulaSat σ initial → ClauseSat σ c := by
   intro known steps
-  induction steps generalizing known with
+  induction steps generalizing known derived with
   | nil =>
       intro derived hKnown hCheck c hc σ hSat
       simp [checkProofTrace] at hCheck
@@ -146,10 +143,12 @@ theorem acceptedTrace_preserves_formulaSat
               exact hInitial clause hValid
           | resolve c1 c2 pivot resolvent =>
               simp [stepLocallyValid, resolutionResult] at hValid
-              obtain ⟨hC1, hC2, hPos, hP1, hP2, hRes⟩ := hValid
+              rcases hValid with ⟨⟨⟨⟨hC1, hC2⟩, hPos⟩, hP1⟩, hP2⟩, hRes⟩
               have hc1 : ClauseSat τ c1 := hKnown c1 hC1 τ hInitial
               have hc2 : ClauseSat τ c2 := hKnown c2 hC2 τ hInitial
-              subst resolvent
+              have hResEq : resolvent = resolutionResult c1 c2 pivot :=
+                beq_iff_eq.mp hRes
+              cases hResEq
               exact resolutionResult_sat τ c1 c2 pivot hPos hc1 hc2 hP1 hP2
         have hKnown' :
             ∀ d, d ∈ known ++ [conclusionOf st] →
@@ -160,7 +159,7 @@ theorem acceptedTrace_preserves_formulaSat
           · simp only [List.mem_singleton] at hNew
             subst d
             exact hStepSound τ hInitial
-        exact ih (known := known ++ [conclusionOf st]) hKnown' hTail c hc σ hSat
+        exact ih (known := known ++ [conclusionOf st]) (derived := derived) hKnown' hTail c hc σ hSat
       · simp at hCheck
 
 def ValidUNSATCert (φ : Formula) (cert : List ProofStep) : Prop :=
@@ -216,15 +215,13 @@ theorem non_terminal_step_not_halted
       act = .tieBreak ∨
       act = .stall) :
     (stepEngine s act).halted = false := by
-  unfold stepEngine
-  simp only [hNotHalted, ↓reduceIte]
   rcases hNonTerm with h | ⟨v, b, h⟩ | ⟨t, h⟩ | h | h | h
-  · subst h; simp
-  · subst h; simp
-  · subst h; simp [applyPrune]
-  · subst h; simp [applyRestart]
-  · subst h; simp [applyTieBreak]
-  · subst h; simp
+  · subst act; simp [stepEngine, hNotHalted]
+  · subst act; simp [stepEngine, hNotHalted]
+  · subst act; simp [stepEngine, hNotHalted, applyPrune]
+  · subst act; simp [stepEngine, hNotHalted, applyRestart]
+  · subst act; simp [stepEngine, hNotHalted, applyTieBreak]
+  · subst act; simp [stepEngine, hNotHalted]
 
 theorem obs2_invariant_non_terminal
     (φ : Formula) (s s' : EngineState) (act : TransitionAction)
