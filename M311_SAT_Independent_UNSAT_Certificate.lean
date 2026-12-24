@@ -41,7 +41,7 @@ theorem unsat_certificate_checker_sound {n : ℕ} (f : CNF n)
   have hmem : a ∈ cert.assignments :=
     hc.1 (Finset.mem_univ a)
   have hreject := hc.2 a hmem
-  rw [ha] at hreject
+  simp [ha] at hreject
 
 /--
 **Certificate completeness.** Every semantically UNSAT CNF has an accepted
