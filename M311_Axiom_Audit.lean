@@ -18,3 +18,11 @@ being executed is not an axiom audit.
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
 #print axioms M311.Bitcoin.Entry11.current_seb_does_not_force_strict_progress
 #print axioms M311.Bitcoin.Entry11.no_strict_nat_rank_for_current_seb
+
+#print axioms M311.Protein.GeometryBridge.wedge_coordinates_satisfy_klein
+#print axioms M311.Protein.GeometryBridge.residue_pair_satisfies_klein
+#print axioms M311.Protein.GeometryBridge.rotorFrame_plucker
+#print axioms M311.Protein.GeometryBridge.rotorFrame_preserves_klein
+#print axioms M311.Protein.GeometryBridge.rotor_transition_preserves_klein
+#print axioms M311.Protein.GeometryBridge.rotor_transition_cycle_monotone
+#print axioms M311.Protein.GeometryBridge.rotor_transition_iho_admissible
