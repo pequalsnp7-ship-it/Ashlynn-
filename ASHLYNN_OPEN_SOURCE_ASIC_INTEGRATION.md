@@ -110,3 +110,25 @@ block must pass Bitcoin Core and network consensus regardless of any M-311 score
 
 A working Stratum connection and accepted shares do not guarantee a block. Solo
 mining has a very low probability of finding a block unless total hashrate is large.
+
+
+## Automatic Bitaxe Gamma discovery
+
+If the miner's IP address is unknown, use the read-only LAN discovery helper.
+It scans the local IPv4 /24 by default and identifies devices only when AxeOS
+reports both a Gamma board and BM1370 ASIC. It does not write settings.
+
+```bash
+python3 ASHLYNN_DISCOVER_BITAXE_GAMMA.py
+```
+
+If your LAN uses a different subnet, specify it explicitly:
+
+```bash
+python3 ASHLYNN_DISCOVER_BITAXE_GAMMA.py --network 192.168.1.0/24
+```
+
+After it prints the Gamma IP, pass that IP to `ASHLYNN_ASIC_BRIDGE.py` for
+read-only inspection, then use `--apply` only when the CKPool host and payout
+address are correct. Discovery is limited to 1,024 addresses and HTTP AxeOS;
+it does not bypass Wi-Fi isolation, VLANs, firewall rules, or authentication.
