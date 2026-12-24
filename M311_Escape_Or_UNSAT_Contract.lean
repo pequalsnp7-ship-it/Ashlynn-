@@ -103,6 +103,7 @@ proved from the current potential bound. -/
 def NoSilentTrap {n : ℕ} (f : CNF n)
     (measure : M311State n → ℕ)
     (cycles : CycleSet (M311State n))
+    (checkUnsatCert : CNF n → UnsatCert → Bool)
     (step : (X : M311State n) →
       StepOutcome n f measure cycles checkUnsatCert X)
     (stepBudget : ℕ) : Prop :=
@@ -132,7 +133,7 @@ structure EngineContract (n : ℕ) (f : CNF n) where
   initialize : Initializer n
   checkUnsatCert : CNF n → UnsatCert → Bool
   step : (X : M311State n) →
-    StepOutcome n f measure cycles X
+    StepOutcome n f measure cycles checkUnsatCert X
   stepBudget : ℕ
   unsatSound : ∀ {g : CNF n} {π : UnsatCert},
     checkUnsatCert g π = true → ¬ IsSAT g
