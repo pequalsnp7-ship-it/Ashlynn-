@@ -25,4 +25,5 @@ lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
 lean_lib M311_SAT_673_Plus_Certificate
 lean_lib M311_Channel37_Macro_Snap
+lean_lib M311_Flattened_Rotor_Bridge
 lean_lib M311
