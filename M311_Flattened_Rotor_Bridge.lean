@@ -23,6 +23,66 @@ def snapStep : Nat := 63
 def answerStep : Nat := 64
 def macroSnapSteps : List Nat := [59, 60, 61, 62, 63]
 
+
+/-- Boolean variables are encoded as exact integer bits. -/
+def bitValue : Bool → ℤ
+  | false => 0
+  | true => 1
+
+/-- A literal preserves Boolean negation exactly. -/
+def literalValue (variable negated : Bool) : Bool :=
+  if negated then !variable else variable
+
+/-- The Boolean state after a selected variable toggle. -/
+def toggledLiteralValue (variable negated direction : Bool) : Bool :=
+  literalValue (if direction then !variable else variable) negated
+
+/-- Exact integer change in one literal's Boolean value. -/
+def literalDelta (variable negated direction : Bool) : ℤ :=
+  bitValue (toggledLiteralValue variable negated direction) -
+    bitValue (literalValue variable negated)
+
+/-- Direct change in the product score of a three-literal clause. -/
+def clauseResponseDirect (u₁ u₂ u₃ d₁ d₂ d₃ : ℤ) : ℤ :=
+  (u₁ + d₁) * (u₂ + d₂) * (u₃ + d₃) - u₁ * u₂ * u₃
+
+/-- Fully expanded response, including pairwise and triple interactions. -/
+def clauseResponseExpanded (u₁ u₂ u₃ d₁ d₂ d₃ : ℤ) : ℤ :=
+  d₁ * u₂ * u₃ + u₁ * d₂ * u₃ + u₁ * u₂ * d₃ +
+  d₁ * d₂ * u₃ + d₁ * u₂ * d₃ + u₁ * d₂ * d₃ +
+  d₁ * d₂ * d₃
+
+theorem clause_response_exact
+    (u₁ u₂ u₃ d₁ d₂ d₃ : ℤ) :
+    clauseResponseDirect u₁ u₂ u₃ d₁ d₂ d₃ =
+      clauseResponseExpanded u₁ u₂ u₃ d₁ d₂ d₃ := by
+  unfold clauseResponseDirect clauseResponseExpanded
+  ring
+
+/-- Boolean-specialized clause response, derived from the encoded state. -/
+def booleanClauseResponse
+    (a b c negA negB negC dirA dirB dirC : Bool) : ℤ :=
+  clauseResponseDirect
+    (bitValue (literalValue a negA))
+    (bitValue (literalValue b negB))
+    (bitValue (literalValue c negC))
+    (literalDelta a negA dirA)
+    (literalDelta b negB dirB)
+    (literalDelta c negC dirC)
+
+theorem boolean_clause_response_expands
+    (a b c negA negB negC dirA dirB dirC : Bool) :
+    booleanClauseResponse a b c negA negB negC dirA dirB dirC =
+      clauseResponseExpanded
+        (bitValue (literalValue a negA))
+        (bitValue (literalValue b negB))
+        (bitValue (literalValue c negC))
+        (literalDelta a negA dirA)
+        (literalDelta b negB dirB)
+        (literalDelta c negC dirC) := by
+  unfold booleanClauseResponse
+  exact clause_response_exact _ _ _ _ _ _
+
 /-- A rotor state exposes only its step, scalar coordinate, and multiplier. -/
 structure RotorState where
   step : Nat
