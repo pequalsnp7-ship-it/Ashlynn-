@@ -31,6 +31,7 @@ def signedCoordinate {B : ℕ} (x : Fin (2 * B + 1)) : ℤ :=
 theorem signedCoordinate_lower {B : ℕ}
     (x : Fin (2 * B + 1)) :
     -(B : ℤ) ≤ signedCoordinate x := by
+  have hx := x.isLt
   simp [signedCoordinate]
   omega
 
@@ -72,19 +73,6 @@ theorem state_coordinates_bounded {B : ℕ}
       ∧ signedCoordinate (s.val i) ≤ (B : ℤ) :=
   ⟨signedCoordinate_lower (s.val i), signedCoordinate_upper (s.val i)⟩
 
-/--
-A transition relation over this state type is capacity-preserving by
-construction. The real M-311 transition relation must be connected to
-this typed state space by a separate bridge theorem.
--/
-def CapacityBoundedStep (B : ℕ) :
-    GeometricState B → GeometricState B → Prop :=
-  fun _ _ => True
-
-theorem capacity_bounded_step_closed {B : ℕ}
-    {a b : GeometricState B} (_h : CapacityBoundedStep B a b) :
-    b ∈ Set.univ := by
-  simp
 
 end Capacity
 end Geometry
