@@ -81,9 +81,9 @@ def FormulaSat (σ : Assignment) (initial : List Clause) : Prop :=
 /-- A positive literal and its negative cannot both evaluate to true. -/
 theorem evalLit_neg_of_pos (σ : Assignment) (p : Lit) (hp : 0 < p) :
     evalLit σ (-p) = !(evalLit σ p) := by
-  have hnot : ¬ 0 < -p := by omega
-  have hneg : -p < 0 := by omega
-  simp [evalLit, hp, hnot, hneg, Int.neg_neg]
+  have hneg : -p < 0 := Int.neg_lt_zero.mpr hp
+  have hnot : ¬ 0 < -p := not_lt.mpr (le_of_lt hneg)
+  simp [evalLit, hp, hnot, hneg]
 
 /-- Resolution preserves clause satisfaction under every Boolean assignment. -/
 theorem resolutionResult_sat
@@ -143,13 +143,17 @@ theorem acceptedTrace_preserves_formulaSat
               exact hInitial clause hValid
           | resolve c1 c2 pivot resolvent =>
               simp [stepLocallyValid, resolutionResult] at hValid
-              rcases hValid with ⟨⟨⟨⟨hC1, hC2⟩, hPos⟩, hP1⟩, hP2⟩, hRes⟩
+              rcases hValid with ⟨hC1, hRest⟩
+              rcases hRest with ⟨hC2, hRest⟩
+              rcases hRest with ⟨hPos, hRest⟩
+              rcases hRest with ⟨hP1, hRest⟩
+              rcases hRest with ⟨hP2, hRes⟩
               have hc1 : ClauseSat τ c1 := hKnown c1 hC1 τ hInitial
               have hc2 : ClauseSat τ c2 := hKnown c2 hC2 τ hInitial
               have hResEq : resolvent = resolutionResult c1 c2 pivot :=
                 beq_iff_eq.mp hRes
-              cases hResEq
-              exact resolutionResult_sat τ c1 c2 pivot hPos hc1 hc2 hP1 hP2
+              simpa [conclusionOf, hResEq] using
+                (resolutionResult_sat τ c1 c2 pivot hPos hc1 hc2 hP1 hP2)
         have hKnown' :
             ∀ d, d ∈ known ++ [conclusionOf st] →
               ∀ τ, FormulaSat τ initial → ClauseSat τ d := by
