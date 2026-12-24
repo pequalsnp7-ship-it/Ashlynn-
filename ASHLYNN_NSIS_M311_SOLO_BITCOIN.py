@@ -16,11 +16,53 @@ import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib
 def sha256d(data: bytes) -> bytes:
     return hashlib.sha256(hashlib.sha256(data).digest()).digest()
 
-def header_boolean_state(header: bytes) -> tuple[bool, ...]:
-    """Encode the exact 80-byte header as 640 MSB-first Boolean coordinates."""
+HEADER_CHUNKS = (
+    ("version", 0, 4),
+    ("previous_block_hash", 4, 32),
+    ("merkle_root", 36, 32),
+    ("timestamp", 68, 4),
+    ("nBits", 72, 4),
+    ("nonce", 76, 4),
+)
+
+
+def encode_header_chunks(header: bytes) -> tuple[tuple[bool, ...], ...]:
+    """Encode canonical 80-byte header into six field-preserving MSB-first chunks."""
     if len(header) != 80:
         raise ValueError("Bitcoin block header must be exactly 80 bytes")
-    return tuple(bool((byte >> bit) & 1) for byte in header for bit in range(7, -1, -1))
+    chunks = []
+    for _name, offset, width in HEADER_CHUNKS:
+        field = header[offset:offset + width]
+        bits = tuple(bool((byte >> bit) & 1)
+                     for byte in field for bit in range(7, -1, -1))
+        chunks.append(bits)
+    return tuple(chunks)
+
+
+def decode_header_chunks(chunks: tuple[tuple[bool, ...], ...]) -> bytes:
+    """Reassemble six Boolean field chunks into the exact original 80 bytes."""
+    expected = (32, 256, 256, 32, 32, 32)
+    if len(chunks) != len(expected):
+        raise ValueError("expected exactly six Bitcoin header chunks")
+    out = bytearray()
+    for index, (chunk, bit_count) in enumerate(zip(chunks, expected)):
+        if len(chunk) != bit_count:
+            raise ValueError(f"header chunk {index} must contain {bit_count} bits")
+        if any(type(bit) is not bool for bit in chunk):
+            raise TypeError("header chunks must contain Boolean values only")
+        for start in range(0, bit_count, 8):
+            value = 0
+            for bit in chunk[start:start + 8]:
+                value = (value << 1) | int(bit)
+            out.append(value)
+    if len(out) != 80:
+        raise AssertionError("internal header chunk shape mismatch")
+    return bytes(out)
+
+
+def header_boolean_state(header: bytes) -> tuple[bool, ...]:
+    """Compatibility flat view: concatenate the six typed field chunks."""
+    return tuple(bit for chunk in encode_header_chunks(header) for bit in chunk)
 
 def varint(n: int) -> bytes:
     if n < 0: raise ValueError("negative CompactSize")
@@ -112,8 +154,17 @@ def self_test():
         "29ab5f49" + "ffff001d" + "1dac2b7c")
     assert len(genesis) == 80
     assert sha256d(genesis)[::-1].hex() == "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+    chunks = encode_header_chunks(genesis)
+    assert tuple(map(len, chunks)) == (32, 256, 256, 32, 32, 32)
     assert len(header_boolean_state(genesis)) == 640
-    print("PASS: SHA-256, Bitcoin genesis SHA256d, 80-byte header, 640 Boolean coordinates")
+    assert decode_header_chunks(chunks) == genesis
+    assert tuple(bit for chunk in chunks for bit in chunk) == header_boolean_state(genesis)
+    # Every byte position is exercised with a distinct one-bit pattern.
+    for byte_index in range(80):
+        probe = bytearray(80)
+        probe[byte_index] = 0x81
+        assert decode_header_chunks(encode_header_chunks(bytes(probe))) == bytes(probe)
+    print("PASS: SHA-256, Bitcoin genesis SHA256d, six typed Boolean chunks, exact 80-byte round trip, 640 coordinates")
 
 def main():
     ap = argparse.ArgumentParser(description="Ashlynn NSIS / M-311 Bitcoin Core solo miner")
