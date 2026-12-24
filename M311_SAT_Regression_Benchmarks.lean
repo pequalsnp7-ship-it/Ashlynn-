@@ -7,9 +7,6 @@ These fixtures exercise the existing independent Boolean witness checker.
 They are deliberately one-variable smoke tests, not performance benchmarks
 and not evidence of a polynomial-time solver. The SAT fixture has a concrete
 witness. The UNSAT fixture contains both polarities of the same variable.
-The small closed propositions below are discharged by Lean's kernel-checked
-decidable computation; generic checker soundness/completeness remains in
-M311_SAT_Witness_Verifier.
 -/
 
 namespace M311
@@ -36,11 +33,15 @@ theorem regressionSAT_witness_accepted :
 
 /-- The SAT fixture has a satisfying assignment. -/
 theorem regressionSAT_isSAT : IsSAT regressionSAT := by
+  refine ⟨fun _ => true, ?_⟩
   decide
 
 /-- No assignment is accepted for the contradictory fixture. -/
 theorem regressionUNSAT_no_witness : ¬ IsSAT regressionUNSAT := by
-  decide
+  intro h
+  rcases h with ⟨a, ha⟩
+  simp [checkWitness, evalCNF, evalClause, evalLiteral,
+    regressionUNSAT, regressionPositive, regressionNegative] at ha
 
 /-- The generic witness checker correctly characterizes the SAT fixture. -/
 theorem regressionSAT_semantics :
