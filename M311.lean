@@ -13,3 +13,4 @@ import M311_SAT_Symbolic_Population
 import M311_SAT_673_Plus_Certificate
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
+import M311_Channel37_Macro_Snap
