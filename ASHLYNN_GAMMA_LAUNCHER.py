@@ -103,7 +103,6 @@ def main() -> int:
         print("Could not parse discovery output; refusing to configure any device.")
         return 2
 
-    password = os.environ.get(args.password_env)
     failures = 0
     for device in devices:
         ip = device.get("ip")
@@ -112,12 +111,12 @@ def main() -> int:
             continue
         bridge_cmd = [sys.executable, str(BRIDGE),
                       "--device", str(ip),
-                      "--pool-host", args.pool_host or "127.0.0.1",
                       "--pool-port", str(args.pool_port),
+                      "--password-env", args.password_env]
                       "--worker", args.worker,
                       "--slot", str(args.slot)]
-        if password:
-            bridge_cmd += ["--password", password]
+        if args.pool_host:
+            bridge_cmd += ["--pool-host", args.pool_host]
         if args.apply:
             bridge_cmd += ["--btc-address", args.btc_address, "--apply"]
         result = run(bridge_cmd, timeout=60)
