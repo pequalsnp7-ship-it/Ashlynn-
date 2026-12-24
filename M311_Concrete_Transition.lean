@@ -17,6 +17,12 @@ abbrev Lit := Int
 abbrev Clause := List Lit
 abbrev Assignment := List (VarId × Bool)
 
+/-- Typed proof data stored by the engine; checked in Obs-2. -/
+inductive ProofStep : Type
+  | axiomClause (c : Clause)
+  | resolve (c1 c2 : Clause) (pivot : Lit) (resolvent : Clause)
+  deriving Repr, DecidableEq
+
 /-- Minimal formula representation for concrete semantic & structural checks. -/
 structure Formula where
   numVars : Nat
@@ -55,7 +61,7 @@ structure EngineState where
   tieBreakStep : Nat
   seb : SEBSnapshot
   satWitness : Option Assignment
-  unsatCertSteps : List String
+  unsatCertSteps : List ProofStep
   halted : Bool
   deriving Repr, DecidableEq
 
@@ -102,7 +108,7 @@ def applyEmitSATWitness (s : EngineState) : EngineState :=
 
 /-- Candidate UNSAT certificate step emission (appends a derivation step;
     soundness in a named proof system is proved in Obs-2). -/
-def applyEmitUNSATCert (s : EngineState) (stepDesc : String := "res_step") : EngineState :=
+def applyEmitUNSATCert (s : EngineState) (stepDesc : ProofStep := .axiomClause []) : EngineState :=
   { s with
       unsatCertSteps := s.unsatCertSteps ++ [stepDesc]
       halted := true
