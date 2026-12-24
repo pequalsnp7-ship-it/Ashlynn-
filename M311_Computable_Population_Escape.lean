@@ -102,7 +102,11 @@ theorem findImprovingMove_some
         injection hFind with hEq
         subst m
         exact ⟨by simp, (moveImprovesOrHitsBool_iff F a head).mp hGood⟩
-      · simp [hGood] at hFind
+      · have hFalse : moveImprovesOrHitsBool F a head = false := by
+          cases hb : moveImprovesOrHitsBool F a head with
+          | false => rfl
+          | true => exact False.elim (hGood hb)
+        simp [hFalse] at hFind
         obtain ⟨hMem, hImp⟩ := ih hFind
         exact ⟨by simp [hMem], hImp⟩
 
@@ -118,13 +122,17 @@ theorem findImprovingMove_none
       simp only [findImprovingMove] at hNone
       by_cases hGood : moveImprovesOrHitsBool F a head = true
       · simp [hGood] at hNone
-      · simp [hGood] at hNone
+      · have hFalse : moveImprovesOrHitsBool F a head = false := by
+          cases hb : moveImprovesOrHitsBool F a head with
+          | false => rfl
+          | true => exact False.elim (hGood hb)
+        simp [hFalse] at hNone
         intro m hm hImp
         simp only [List.mem_cons] at hm
         rcases hm with hHead | hTail
         · subst m
           have hBool := (moveImprovesOrHitsBool_iff F a head).mpr hImp
-          rw [hGood] at hBool
+          rw [hFalse] at hBool
           cases hBool
         · exact ih hNone m hTail hImp
 
