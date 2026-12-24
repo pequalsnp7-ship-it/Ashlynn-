@@ -30,6 +30,8 @@ import M311_CNF_Population_Response_Aggregation
 import M311_Global_Escape_Existence
 import M311_Global_Energy_Invariant
 import M311_Population_Spectral_SEB
+import M311_HTopo_Alignment
+import M311_HTopo_Population_Alignment
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
@@ -253,3 +255,12 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Complexity.SAT.Canonical.evalClause_normalize
 #print axioms M311.Complexity.SAT.Canonical.evalCNF_normalize
 #print axioms M311.Complexity.SAT.Canonical.modelCount_normalize
+
+
+-- Ashlynn NSIS: exact H_topo architecture and population-alignment roots.
+#print axioms M311.Alignment.consensusAlignmentScore_zero_degenerate
+#print axioms M311.Alignment.consensusAlignmentScore_exact
+#print axioms M311.Alignment.population_meets_iff
+#print axioms M311.Alignment.population_alignment_margin
+#print axioms M311.Alignment.consensusAlignmentNumerator
+#print axioms M311.Alignment.consensusAlignmentScore
