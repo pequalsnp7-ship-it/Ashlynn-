@@ -9,6 +9,12 @@ on:
       - 'proof-agent/test_sha256d_research.py'
       - 'SHA256D_RESEARCH_CAMPAIGN.md'
       - '.github/workflows/sha256d-research.yml'
+  pull_request:
+    paths:
+      - 'ASHLYNN_NSIS_M311_SOLO_BITCOIN.py'
+      - 'proof-agent/test_sha256d_research.py'
+      - 'SHA256D_RESEARCH_CAMPAIGN.md'
+      - '.github/workflows/sha256d-research.yml'
   workflow_dispatch:
 
 permissions:
