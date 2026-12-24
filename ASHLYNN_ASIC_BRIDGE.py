@@ -31,7 +31,7 @@ def request(url, method="GET", payload=None, password=None):
 def main():
     p = argparse.ArgumentParser(description="Configure/read Bitaxe AxeOS for a local solo CKPool")
     p.add_argument("--device", required=True, help="Bitaxe IP or hostname, e.g. bitaxe.local")
-    p.add_argument("--password", help="AxeOS admin password, if configured")
+    p.add_argument("--password", help="AxeOS admin password, if configured")\n    p.add_argument("--password-env", default="BITAXE_PASSWORD", help="environment variable holding AxeOS password")
     p.add_argument("--pool-host", help="CKPool LAN IP/hostname; required with --apply")
     p.add_argument("--pool-port", type=int, default=3333)
     p.add_argument("--btc-address", help="Bitcoin payout address; required with --apply")
