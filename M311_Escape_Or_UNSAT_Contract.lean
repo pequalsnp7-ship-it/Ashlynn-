@@ -64,7 +64,9 @@ def BreaksCycle {State : Type} (cycles : CycleSet State)
 /-- The three possible outcomes are disjoint by construction. -/
 inductive StepOutcome (n : ℕ) (f : CNF n)
     (measure : M311State n → ℕ)
-    (cycles : CycleSet (M311State n)) (X : M311State n) where
+    (cycles : CycleSet (M311State n))
+    (checkUnsatCert : CNF n → UnsatCert → Bool)
+    (X : M311State n) where
   | Witness
       (hWitness : checkWitness f (decode X) = true)
   | Advance
@@ -73,29 +75,24 @@ inductive StepOutcome (n : ℕ) (f : CNF n)
       (hProgress : measure next < measure X ∨ BreaksCycle cycles next)
   | Unsat
       (cert : UnsatCert)
-      (checkUnsatCert : CNF n → UnsatCert → Bool)
       (hAccepted : checkUnsatCert f cert = true)
-      (hSound : ∀ {g : CNF n} {π : UnsatCert},
-        checkUnsatCert g π = true → ¬ IsSAT g)
 
 /-- Reachability counts actual Advance outcomes of one engine. -/
 inductive ReachableIn {n : ℕ} {f : CNF n}
     (measure : M311State n → ℕ)
     (cycles : CycleSet (M311State n))
+    (checkUnsatCert : CNF n → UnsatCert → Bool)
     (step : (X : M311State n) →
-      StepOutcome n f measure cycles X) :
+      StepOutcome n f measure cycles checkUnsatCert X) :
     ℕ → M311State n → M311State n → Prop where
-  | refl (X : M311State n) : ReachableIn measure cycles step 0 X X
+  | refl (X : M311State n) :
+      ReachableIn measure cycles checkUnsatCert step 0 X X
   | advance {k : ℕ} {X Y Z : M311State n}
-      (hstep : step X = StepOutcome.Advance Y
-        (by
-          -- This constructor is not used to manufacture an engine.
-          exact False.elim (by contradiction))
-        (by
-          -- The indexed constructor's proofs are supplied by the engine.
-          exact Or.inr (by simp [BreaksCycle])))
-      (hreach : ReachableIn measure cycles step k Y Z) :
-      ReachableIn measure cycles step (k + 1) X Z
+      (hstep : ∃ hNot : checkWitness f (decode Y) = false,
+        ∃ hProgress : measure Y < measure X ∨ BreaksCycle cycles Y,
+          step X = StepOutcome.Advance Y hNot hProgress)
+      (hreach : ReachableIn measure cycles checkUnsatCert step k Y Z) :
+      ReachableIn measure cycles checkUnsatCert step (k + 1) X Z
 
 /-- Formula-derived initialization must be a function of the formula alone. -/
 abbrev Initializer (n : ℕ) := CNF n → M311State n
@@ -107,13 +104,13 @@ def NoSilentTrap {n : ℕ} (f : CNF n)
     (measure : M311State n → ℕ)
     (cycles : CycleSet (M311State n))
     (step : (X : M311State n) →
-      StepOutcome n f measure cycles X)
+      StepOutcome n f measure cycles checkUnsatCert X)
     (stepBudget : ℕ) : Prop :=
   ∀ X : M311State n,
     IsSAT f →
     checkWitness f (decode X) = false →
     ∃ k ≤ stepBudget, ∃ X',
-      ReachableIn measure cycles step k X X' ∧
+      ReachableIn measure cycles checkUnsatCert step k X X' ∧
       (measure X' < measure X ∨
         checkWitness f (decode X') = true)
 
@@ -139,7 +136,7 @@ structure EngineContract (n : ℕ) (f : CNF n) where
   stepBudget : ℕ
   unsatSound : ∀ {g : CNF n} {π : UnsatCert},
     checkUnsatCert g π = true → ¬ IsSAT g
-  noSilentTrap : NoSilentTrap f measure cycles step stepBudget
+  noSilentTrap : NoSilentTrap f measure cycles checkUnsatCert step stepBudget
   cost : BitCostObligations n
 
 /-- The theorem requested for a concrete engine, exposed as a named result
@@ -150,7 +147,7 @@ theorem escape_or_cert_of_non_witness
     (hSat : IsSAT f)
     (hNot : checkWitness f (decode X) = false) :
     ∃ k ≤ E.stepBudget, ∃ X',
-      ReachableIn E.measure E.cycles E.step k X X' ∧
+      ReachableIn E.measure E.cycles E.checkUnsatCert E.step k X X' ∧
       (E.measure X' < E.measure X ∨
         checkWitness f (decode X') = true) :=
   E.noSilentTrap X hSat hNot
