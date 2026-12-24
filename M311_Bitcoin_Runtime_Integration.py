@@ -182,8 +182,14 @@ def scan_nonce_batch(prefix, target, base_nonce, count, lane_count=1000,
     tasks = [(prefix, target, base_nonce, count, lane_count, lanes, controller, epoch)
              for lanes in lane_groups]
     started = time.monotonic()
-    with ProcessPoolExecutor(max_workers=worker_count) as pool:
-        results = list(pool.map(_scan_lane_group, tasks))
+    # Pydroid/Android: a single worker executes in-process. This avoids
+    # multiprocessing spawn/fork restrictions and child-process startup.
+    # Desktop multi-worker execution remains available when explicitly asked.
+    if worker_count == 1:
+        results = [_scan_lane_group(tasks[0])]
+    else:
+        with ProcessPoolExecutor(max_workers=worker_count) as pool:
+            results = list(pool.map(_scan_lane_group, tasks))
     hits = [hit for group, _ in results for hit in group]
     checked = sum(number for _, number in results)
     if checked != count:
