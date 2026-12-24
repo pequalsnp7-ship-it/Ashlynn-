@@ -102,6 +102,64 @@ theorem one_bit_and_pair_trap_regression :
     one_bit_trap_repaired_by_dependency_chain,
     pair_trap_repaired_by_dependency_chain⟩
 
+
+/-! ## Adversarial regression: a satisfiable two-state cycle
+
+The whole-CNF minimum-violation score is not a universal escape rule.
+This four-variable satisfiable CNF forces the recurrence into a two-state
+cycle from the displayed initial assignment. This is an explicit boundary
+test: the recurrence repairs the earlier one-bit/pair/triple fixture, but
+must not be promoted to a universal reachability controller.
+-/
+
+namespace GreedyCycleRegression
+
+private def v0 : Fin 4 := ⟨0, by decide⟩
+private def v1 : Fin 4 := ⟨1, by decide⟩
+private def v2 : Fin 4 := ⟨2, by decide⟩
+private def v3 : Fin 4 := ⟨3, by decide⟩
+
+private def pos (i : Fin 4) : Literal 4 := ⟨i, true⟩
+private def neg (i : Fin 4) : Literal 4 := ⟨i, false⟩
+
+def cycleFormula : CNF 4 :=
+  [ [neg v3, pos v1]
+  , [neg v3, neg v0, pos v2]
+  , [neg v3, neg v0]
+  , [pos v3] ]
+
+def initial : Assignment 4 :=
+  fun i => if i = v0 then true else false
+
+def afterOne : Assignment 4 :=
+  fun i => if i = v0 then true else if i = v3 then true else false
+
+def satisfying : Assignment 4 :=
+  fun i => if i = v0 then false else true
+
+theorem cycleFormula_is_sat : IsSAT cycleFormula := by
+  refine ⟨satisfying, ?_⟩
+  decide
+
+theorem first_repair_enters_cycle :
+    repairStep initial cycleFormula = afterOne := by
+  decide
+
+theorem second_repair_returns_to_start :
+    repairStep afterOne cycleFormula = initial := by
+  decide
+
+theorem greedy_recurrence_has_positive_energy_two_cycle :
+    evalCNF initial cycleFormula = false ∧
+    evalCNF afterOne cycleFormula = false ∧
+    repairStep initial cycleFormula = afterOne ∧
+    repairStep afterOne cycleFormula = initial ∧
+    cycleFormula_is_sat := by
+  exact ⟨by decide, by decide, first_repair_enters_cycle,
+    second_repair_returns_to_start, cycleFormula_is_sat⟩
+
+end GreedyCycleRegression
+
 end RepairDependency
 end SAT
 end Complexity
