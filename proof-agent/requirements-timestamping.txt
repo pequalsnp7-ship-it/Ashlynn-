@@ -1,0 +1,3 @@
+# Optional dependencies for encrypted, blockchain-timestamped execution receipts.
+cryptography>=42.0
+opentimestamps-client>=0.7
