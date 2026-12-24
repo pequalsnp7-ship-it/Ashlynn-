@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DISCOVERY = HERE / "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
 BRIDGE = HERE / "ASHLYNN_ASIC_BRIDGE.py"
+REFERENCE_MINER = HERE / "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
 
 
 def run(command: list[str], timeout: int = 180) -> subprocess.CompletedProcess[str]:
@@ -55,7 +56,7 @@ def main() -> int:
 
     if sys.version_info < (3, 9):
         p.error("Python 3.9 or newer is required.")
-    for path in (DISCOVERY, BRIDGE):
+    for path in (DISCOVERY, BRIDGE, REFERENCE_MINER):
         if not path.is_file():
             p.error(f"Required companion file missing: {path.name}")
     if args.apply and not (args.pool_host and args.btc_address):
@@ -68,6 +69,12 @@ def main() -> int:
     mode = "POOL CONFIGURATION" if args.apply else "READ-ONLY DISCOVERY + TELEMETRY"
     print(f"ASHLYNN NSIS — BITAXE GAMMA LAUNCHER ({mode})")
     print("No firmware, frequency, voltage, or firewall changes.")
+    selftest = run([sys.executable, str(REFERENCE_MINER), "--self-test"], timeout=60)
+    print(selftest.stdout)
+    if selftest.returncode:
+        print("Reference SHA-256d/Boolean codec self-test failed; refusing hardware setup.")
+        return selftest.returncode
+    print("Reference SHA-256d and chunked Boolean codec self-test passed.")
     command = [sys.executable, str(DISCOVERY), "--timeout", str(args.timeout),
                "--workers", str(args.workers)]
     if args.network:
