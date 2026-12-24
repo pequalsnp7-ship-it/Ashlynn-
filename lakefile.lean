@@ -71,3 +71,5 @@ lean_lib M311_Global_Energy_Invariant
 -- Exact SAT model-count and canonical finite-set bridge roots.
 lean_lib M311_SAT_Model_Count
 lean_lib M311_SAT_Canonical_Count_Bridge
+-- Exact rational H_topo architecture-alignment threshold.
+lean_lib M311_HTopo_Alignment
