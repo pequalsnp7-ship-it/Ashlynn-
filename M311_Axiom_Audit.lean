@@ -1,4 +1,5 @@
 import M311_SAT_Witness_Verifier
+import M311_NSIS_ThreeOutcome_Protocol
 import M311_SAT_Model_Count
 import M311_SAT_Canonical_Count_Bridge
 import M311_Plucker_Klein
@@ -46,6 +47,12 @@ Scope: this audit verifies the listed theorem roots and their dependencies.
 It does not turn semantic equivalence into an efficient search algorithm,
 and it does not prove SAT reachability or polynomial complexity.
 -/
+
+-- Ashlynn NSIS three-outcome evidence protocol.
+#print axioms M311.Complexity.SAT.NSISProtocol.report_sat_sound
+#print axioms M311.Complexity.SAT.NSISProtocol.report_unsat_sound
+#print axioms M311.Complexity.SAT.NSISProtocol.no_evidence_is_unresolved
+#print axioms M311.Complexity.SAT.NSISProtocol.unresolved_ne_unsat
 
 -- Independent SAT witness checker.
 #print axioms M311.Complexity.SAT.evalClause_correct
