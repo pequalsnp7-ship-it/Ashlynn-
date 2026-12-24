@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       logical_agents:
-        description: "Logical agent population (up to 1000)"
+        description: "Logical agent population; 100 distinct M-311 proof lanes"
         type: choice
-        default: "1000"
+        default: "100"
         options: ["100","250","500","750","1000"]
       max_parallel:
         description: "Concurrent model workers (quota-safe cap)"
@@ -44,7 +44,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
         run: |
-          python3 agents/m311_orchestrator.py --logical-agents "${{ inputs.logical_agents || '1000' }}" --max-parallel "${{ inputs.max_parallel || '32' }}" --budget "${{ inputs.budget || '128' }}"
+          python3 agents/m311_orchestrator.py --logical-agents "${{ inputs.logical_agents || '100' }}" --max-parallel "${{ inputs.max_parallel || '32' }}" --budget "${{ inputs.budget || '128' }}"
       - name: Upload proposals and routing checkpoint
         if: always()
         uses: actions/upload-artifact@v4
