@@ -89,4 +89,11 @@ class H(BaseHTTPRequestHandler):
    return self.sendj({"saved":True})
   return self.sendj({"error":"not found"},404)
  def log_message(self,*a):pass
-if __name__=="__main__":print("http://127.0.0.1:8787");ThreadingHTTPServer(("0.0.0.0",8787),H).serve_forever()
+if __name__=="__main__":
+ if os.environ.get("ASHLYNN_EXECUTION_RECEIPT_ENABLED")=="1":
+  try:
+   from execution_receipt import emit_execution_receipt
+   print("Execution receipt:",emit_execution_receipt("proof_agent_server_started"))
+  except Exception as exc:
+   log("receipt_error",str(exc));print("Execution receipt not completed:",exc)
+ print("http://127.0.0.1:8787");ThreadingHTTPServer(("0.0.0.0",8787),H).serve_forever()
