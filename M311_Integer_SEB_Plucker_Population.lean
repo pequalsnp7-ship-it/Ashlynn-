@@ -84,7 +84,7 @@ theorem integerModeUpdate_matches_rational
           (crossing_iff_integer_tick t).2 ht
         simp [integerModeUpdate, nextMode, ht, hq]
       · have hq : ¬ channelCrossing ≤ (t : ℚ) / 10000 := fun hq =>
-          ht (crossing_iff_integer_tick t).1 hq
+          ht ((crossing_iff_integer_tick t).1 hq)
         simp [integerModeUpdate, nextMode, ht, hq]
   | high =>
       by_cases ht : t < 5887500
@@ -92,7 +92,7 @@ theorem integerModeUpdate_matches_rational
           (release_iff_integer_tick t).2 ht
         simp [integerModeUpdate, nextMode, ht, hq]
       · have hq : ¬ (t : ℚ) / 10000 < releaseThreshold := fun hq =>
-          ht (release_iff_integer_tick t).1 hq
+          ht ((release_iff_integer_tick t).1 hq)
         simp [integerModeUpdate, nextMode, ht, hq]
 
 /-- One integer tick decodes to a valid SEB transition whenever the input
