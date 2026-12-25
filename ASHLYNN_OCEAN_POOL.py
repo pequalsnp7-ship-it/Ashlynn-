@@ -175,6 +175,115 @@ def telemetry_snapshot(info: dict) -> dict:
     snapshot["m311_boolean_space"] = boolean_header_space_report(info.get("hashRate"))
     return snapshot
 
+
+OCEAN_API = "https://api.ocean.xyz/v1"
+BTC_PRICE_API = "https://mempool.space/api/v1/prices"
+SATOSHIS_PER_BTC = 100_000_000
+
+
+def public_json(url: str) -> object:
+    req = urllib.request.Request(url, headers={"User-Agent": "Ashlynn-NSIS-M311/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            return json.loads(response.read())
+    except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Public API request failed for {url}: {exc}") from exc
+
+
+def _sum_api_rows(payload: object) -> dict:
+    """OCEAN may return one account object or a list of active worker snapshots."""
+    rows = payload if isinstance(payload, list) else [payload]
+    rows = [row for row in rows if isinstance(row, dict)]
+    if not rows:
+        raise RuntimeError("OCEAN statsnap returned no usable account/worker records")
+    summed = {}
+    additive = (
+        "shares_60s", "shares_300s", "shares_in_tides",
+        "estimated_earn_next_block", "estimated_total_earn_next_block",
+        "estimated_payout_next_block", "unpaid",
+    )
+    for key in additive:
+        values = [row.get(key) for row in rows if isinstance(row.get(key), (int, float))]
+        if values:
+            summed[key] = sum(values)
+    summed["snap_ts"] = max(
+        (row.get("snap_ts", 0) for row in rows if isinstance(row.get("snap_ts"), (int, float))),
+        default=0,
+    )
+    summed["lastest_share_ts"] = max(
+        (row.get("lastest_share_ts", 0) for row in rows
+         if isinstance(row.get("lastest_share_ts"), (int, float))),
+        default=0,
+    )
+    summed["worker_records"] = len(rows)
+    return summed
+
+
+def ocean_earnings_snapshot(address: str) -> dict:
+    if not valid_mainnet_address(address):
+        raise ValueError("monitor requires a valid Bitcoin mainnet payout address")
+    from urllib.parse import quote
+    account = quote(address, safe="")
+    raw = public_json(f"{OCEAN_API}/statsnap/{account}")
+    stats = _sum_api_rows(raw)
+    price = public_json(BTC_PRICE_API)
+    if not isinstance(price, dict) or not isinstance(price.get("USD"), (int, float)):
+        raise RuntimeError("BTC/USD price API did not return a numeric USD quote")
+    btc_usd = float(price["USD"])
+    unpaid_sats = float(stats.get("unpaid", 0))
+    next_block_sats = float(stats.get("estimated_earn_next_block",
+                                      stats.get("estimated_total_earn_next_block", 0)))
+    payout_if_next_block_sats = float(stats.get(
+        "estimated_payout_next_block", unpaid_sats + next_block_sats
+    ))
+    sats_to_btc = lambda sats: sats / SATOSHIS_PER_BTC
+    sats_to_usd = lambda sats: sats_to_btc(sats) * btc_usd
+    return {
+        "as_of_utc": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "ocean_snapshot_unix": stats.get("snap_ts"),
+        "payout_address": address,
+        "active_worker_records": stats.get("worker_records", 0),
+        "accepted_difficulty1_share_equivalents_last_60s": stats.get("shares_60s"),
+        "accepted_difficulty1_share_equivalents_last_300s": stats.get("shares_300s"),
+        "accepted_difficulty1_share_equivalents_in_tides_window": stats.get("shares_in_tides"),
+        "last_accepted_share_unix": stats.get("lastest_share_ts"),
+        "unpaid_accrued_sats": unpaid_sats,
+        "unpaid_accrued_btc": sats_to_btc(unpaid_sats),
+        "unpaid_accrued_usd_estimate": round(sats_to_usd(unpaid_sats), 8),
+        "conditional_next_block_reward_sats": next_block_sats,
+        "conditional_next_block_reward_usd_estimate": round(sats_to_usd(next_block_sats), 8),
+        "conditional_payout_if_pool_finds_block_now_sats": payout_if_next_block_sats,
+        "conditional_payout_if_pool_finds_block_now_usd_estimate": round(
+            sats_to_usd(payout_if_next_block_sats), 8
+        ),
+        "btc_usd_spot_quote": btc_usd,
+        "btc_usd_quote_source": BTC_PRICE_API,
+        "accounting_note": (
+            "Unpaid is OCEAN-reported accrued-but-unpaid satoshis. Next-block reward "
+            "is conditional, not guaranteed. USD values are estimates using the "
+            "current BTC/USD quote; payout timing and market price can change."
+        ),
+    }
+
+
+def monitor_ocean_earnings(address: str, interval: int) -> None:
+    if interval < 10:
+        raise ValueError("monitor interval must be at least 10 seconds")
+    print("OCEAN live earnings monitor — Ctrl+C to stop.", flush=True)
+    print("Only pool-reported accepted-share/accounting data is used; local ASIC hashrate is not earnings.", flush=True)
+    while True:
+        try:
+            print(json.dumps(ocean_earnings_snapshot(address), indent=2, sort_keys=True), flush=True)
+        except Exception as exc:
+            print(json.dumps({
+                "monitor_error": str(exc),
+                "note": "No new earnings value is inferred while the pool or price API is unavailable."
+            }), flush=True)
+        __import__("time").sleep(interval)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Configure/inspect a Bitaxe Gamma for OCEAN pooled Bitcoin mining"
@@ -189,6 +298,10 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true",
                         help="write OCEAN to the selected AxeOS pool slot")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--monitor", action="store_true",
+                        help="poll OCEAN accepted-share earnings and convert satoshis to USD")
+    parser.add_argument("--monitor-interval", type=int, default=30,
+                        help="seconds between OCEAN earnings snapshots (minimum 10)")
     args = parser.parse_args()
 
     if args.self_test:
@@ -200,6 +313,7 @@ def main() -> int:
         assert boolean_report["unconstrained_boolean_ambient_state_count"] == "2^640"
         assert boolean_report["boolean_coordinate_representation_rate"] == 1600.0
         assert boolean_report["m311_admissible_manifold_cardinality"] is None
+        assert SATOSHIS_PER_BTC == 100_000_000
         try:
             ocean_username("not-a-bitcoin-address", "test")
         except ValueError:
@@ -210,8 +324,14 @@ def main() -> int:
         if not args.device:
             return 0
 
+    if args.monitor:
+        if not args.btc_address:
+            parser.error("--monitor requires --btc-address")
+        monitor_ocean_earnings(args.btc_address.strip(), args.monitor_interval)
+        return 0
+
     if not args.device:
-        parser.error("--device is required unless --self-test is used alone")
+        parser.error("--device is required unless --self-test or --monitor is used")
     if not args.password:
         args.password = os.environ.get(args.password_env)
 
