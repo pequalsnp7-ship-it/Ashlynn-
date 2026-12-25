@@ -277,3 +277,10 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.Alignment.meets_iff_nonnegative_margin
 #print axioms M311.Alignment.h_topo_exact
 #print axioms M311.Alignment.meets_monotone
+
+-- Deterministic triple-resonance controller and input-polynomial fixed-point bound.
+#print axioms M311.CoupledPopulation.tripleCoupledStep_decreases
+#print axioms M311.CoupledPopulation.tripleCoupledStep_nonincreasing
+#print axioms M311.CoupledPopulation.tripleCoupledStep_drop_of_ne
+#print axioms M311.CoupledPopulation.tripleCoupledStep_reaches_fixed_point_bounded
+#print axioms M311.Complexity.InputPolynomialAudit.triple_controller_total_steps_to_fixed_point_input_polynomial_bound
