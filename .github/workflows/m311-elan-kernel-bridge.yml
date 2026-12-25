@@ -1,0 +1,53 @@
+name: M-311 Elan to Lean Kernel Bridge
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m311-kernel-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kernel:
+    name: Elan install, Lake build, trust-zero kernel check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Elan and pinned Lean 4.19.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lake" --version
+
+      - name: Resolve pinned Mathlib dependency
+        run: lake update
+
+      - name: Retrieve Mathlib cache
+        run: lake exe cache get
+
+      - name: Build project with Lake
+        run: lake build
+
+      - name: Direct Lean elaboration and kernel check at trust level zero
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean --trust=0 M311.lean
+          lake env lean --trust=0 M311_Axiom_Audit.lean 2>&1 | tee m311-axiom-audit.log
+
+      - name: Enforce axiom allowlist
+        run: python3 scripts/verify_m311_kernel_axioms.py m311-axiom-audit.log
