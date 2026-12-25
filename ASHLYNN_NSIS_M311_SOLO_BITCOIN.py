@@ -64,6 +64,26 @@ def header_boolean_state(header: bytes) -> tuple[bool, ...]:
     """Compatibility flat view: concatenate the six typed field chunks."""
     return tuple(bit for chunk in encode_header_chunks(header) for bit in chunk)
 
+
+def boolean_header_space_report(hash_rate_hs: float) -> dict:
+    """Separate Boolean-space accounting from consensus hash throughput."""
+    return {
+        "encoding": "six typed Boolean fields: version/previous-hash/merkle-root/time/nBits/nonce",
+        "boolean_coordinates_per_header": 640,
+        "unconstrained_boolean_ambient_state_count": "2^640",
+        "m311_admissible_manifold_cardinality": None,
+        "manifold_cardinality_status": (
+            "not established by the current Lean Entry11 bridge; no finite "
+            "admissible-header subset/cardinality is proved there"
+        ),
+        "consensus_hash_rate_hs": hash_rate_hs,
+        "boolean_coordinate_representation_rate_coordinates_per_second": hash_rate_hs * 640,
+        "rate_note": (
+            "640-coordinate representation throughput derived from measured exact "
+            "SHA256d hashes/s; not an additional hash rate or claimed M-311 speedup."
+        ),
+    }
+
 def varint(n: int) -> bytes:
     if n < 0: raise ValueError("negative CompactSize")
     if n < 0xfd: return bytes([n])
@@ -159,6 +179,12 @@ def self_test():
     assert len(header_boolean_state(genesis)) == 640
     assert decode_header_chunks(chunks) == genesis
     assert tuple(bit for chunk in chunks for bit in chunk) == header_boolean_state(genesis)
+    space_report = boolean_header_space_report(2.5)
+    assert space_report["boolean_coordinates_per_header"] == 640
+    assert space_report["unconstrained_boolean_ambient_state_count"] == "2^640"
+    assert space_report["consensus_hash_rate_hs"] == 2.5
+    assert space_report["boolean_coordinate_representation_rate_coordinates_per_second"] == 1600.0
+    assert space_report["m311_admissible_manifold_cardinality"] is None
     # Every byte position is exercised with a distinct one-bit pattern.
     for byte_index in range(80):
         probe = bytearray(80)
@@ -205,13 +231,16 @@ def main():
         if not 0 <= mintime <= maxtime <= 0xffffffff: raise RuntimeError("invalid GBT time bounds")
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}", flush=True)
         started = last_report = time.monotonic()
-        # Encode the template's initial 80-byte state once. Do not allocate 640
-        # Boolean objects per hash; that would needlessly throttle the scanner.
+        interval_hashes = 0
+        # Encode the canonical header as typed Boolean fields once per template.
+        # The consensus scanner retains byte serialization to avoid per-hash
+        # allocation; every tested digest remains exact Bitcoin SHA256d.
         initial_time = max(mintime, min(int(time.time()), maxtime))
         initial_header = (struct.pack("<I", version) + prev + root +
                           struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
         boolean_state = header_boolean_state(initial_header)
-        print(f"M-311 Boolean header state: {len(boolean_state)} bits", flush=True)
+        print(f"M-311 Boolean header state: {len(boolean_state)} coordinates; "
+              f"ambient Boolean space=2^640", flush=True)
         nonce = 0
         while nonce <= 0xffffffff:
             now = int(time.time())
@@ -222,6 +251,7 @@ def main():
             # independent, consensus-exact verifier for every candidate.
             digest = sha256d(header)
             total += 1
+            interval_hashes += 1
             if int.from_bytes(digest, "little") <= target:
                 block = header + varint(1 + len(txs)) + cb_full + b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result = rpc(args.rpcurl, user, password, "submitblock", [block.hex()])
@@ -232,8 +262,18 @@ def main():
             nonce += 1
             tick = time.monotonic()
             if tick - last_report >= args.report:
-                elapsed = max(tick - started, 1e-9)
-                print(f"hashes={total} rate={total/elapsed:.2f} H/s nonce={nonce}", flush=True)
+                elapsed = max(tick - last_report, 1e-9)
+                hash_rate = interval_hashes / elapsed
+                space = boolean_header_space_report(hash_rate)
+                print(
+                    f"session_hashes={total} interval_hashes={interval_hashes} "
+                    f"consensus_rate={hash_rate:.2f} H/s "
+                    f"boolean_coordinate_rate="
+                    f"{space['boolean_coordinate_representation_rate_coordinates_per_second']:.2f} "
+                    f"coordinates/s nonce={nonce}",
+                    flush=True,
+                )
+                interval_hashes = 0
                 last_report = tick
             if tick - started >= args.refresh: break
         # New GBT gives a fresh parent/transaction set; fresh coinbase extranonce
