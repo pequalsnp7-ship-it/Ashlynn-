@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_OCEAN_POOL.py"
       - "ASHLYNN_GAMMA_LAUNCHER.py"
       - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
       - "ASHLYNN_ASIC_BRIDGE.py"
@@ -21,7 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile miner components
-        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
-      - name: Run SHA-256d and Boolean chunk self-test
+      - name: Compile both mining entry points and hardware utilities
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_OCEAN_POOL.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
+      - name: Run solo SHA-256d and Boolean chunk self-test
         run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
+      - name: Run OCEAN endpoint and payout-address self-test
+        run: python ASHLYNN_OCEAN_POOL.py --self-test
