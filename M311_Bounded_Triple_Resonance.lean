@@ -64,6 +64,84 @@ theorem admissibleTripleMoves_length_le (X : Population n K)
   exact Nat.le_trans (List.length_filter_le _ _)
     candidateTripleMoves_length_le
 
+
+
+/-- Deterministic triple-resonance transition: select the first admissible
+three-coordinate move, or hold at the current state. -/
+def tripleCoupledStep (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) : Population n K :=
+  match admissibleTripleMoves X f with
+  | [] => X
+  | (r, i, j, k) :: _ => flipTripleMember X r i j k
+
+/-- Every selected triple-resonance transition strictly decreases the exact
+integer Information-Lagrangian. -/
+theorem tripleCoupledStep_decreases (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n)
+    (h : admissibleTripleMoves X f ≠ []) :
+    informationLagrangian (tripleCoupledStep X f) f <
+      informationLagrangian X f := by
+  unfold tripleCoupledStep at *
+  cases hm : admissibleTripleMoves X f with
+  | nil => exact False.elim (h hm)
+  | cons q qs =>
+      rcases q with ⟨r, i, j, k⟩
+      have hmem : (r, i, j, k) ∈ admissibleTripleMoves X f := by
+        simp [hm]
+      have hlt :
+          informationLagrangian (flipTripleMember X r i j k) f <
+            informationLagrangian X f :=
+        of_decide_eq_true (List.mem_filter.mp hmem).2
+      exact hlt
+
+/-- Triple-resonance never increases the exact integer potential. -/
+theorem tripleCoupledStep_nonincreasing (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) :
+    informationLagrangian (tripleCoupledStep X f) f ≤
+      informationLagrangian X f := by
+  cases hm : admissibleTripleMoves X f with
+  | nil => simp [tripleCoupledStep, hm]
+  | cons q qs =>
+      have hne : admissibleTripleMoves X f ≠ [] := by simp [hm]
+      have hlt := tripleCoupledStep_decreases X f hne
+      exact Nat.le_of_lt (by simpa [tripleCoupledStep, hm] using hlt)
+
+/-- If the triple controller changes the population, it selected an
+admissible triple and therefore strictly decreases the potential. -/
+theorem tripleCoupledStep_drop_of_ne (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n)
+    (hne : tripleCoupledStep X f ≠ X) :
+    informationLagrangian (tripleCoupledStep X f) f <
+      informationLagrangian X f := by
+  by_cases hnil : admissibleTripleMoves X f = []
+  · exact False.elim (hne (by simp [tripleCoupledStep, hnil]))
+  · exact tripleCoupledStep_decreases X f (by simpa using hnil)
+
+/-- Orbit of the deterministic bounded triple-resonance controller. -/
+def tripleCoupledOrbit (X : Population n K)
+    (f : M311.Complexity.SAT.CNF n) : ℕ → Population n K :=
+  M311.Complexity.SAT.PotentialBound.orbit
+    (fun Y => tripleCoupledStep Y f) X
+
+/-- The triple controller reaches a fixed point within at most its initial
+integer Information-Lagrangian value. This is a fixed-point theorem only;
+it does not assert that the fixed point satisfies the CNF. -/
+theorem tripleCoupledStep_reaches_fixed_point_bounded
+    (X : Population n K) (f : M311.Complexity.SAT.CNF n) :
+    ∃ t, t ≤ informationLagrangian X f ∧
+      tripleCoupledStep (tripleCoupledOrbit X f t) f =
+        tripleCoupledOrbit X f t := by
+  obtain ⟨t, ht, hfixed⟩ :=
+    M311.Complexity.SAT.PotentialBound.reaches_fixed_point_bounded
+      (step := fun Y => tripleCoupledStep Y f)
+      (potential := fun Y => informationLagrangian Y f)
+      X
+      (by
+        intro Y hne
+        exact tripleCoupledStep_drop_of_ne Y f hne)
+  refine ⟨t, ht, ?_⟩
+  simpa [tripleCoupledOrbit, M311.Complexity.SAT.PotentialBound.orbit] using hfixed
+
 end CoupledPopulation
 
 namespace Complexity.SAT.TripleResonanceRegression
