@@ -134,6 +134,47 @@ def request(url: str, method: str = "GET", payload: dict | None = None,
         raise RuntimeError(f"Could not reach AxeOS at {url}: {exc}") from exc
 
 
+
+def boolean_header_space_report(device_hash_rate) -> dict:
+    """Report the Bitcoin header's Boolean ambient space without inventing M-311 geometry."""
+    report = {
+        "encoding": "six typed Boolean fields: version/previous-hash/merkle-root/time/nBits/nonce",
+        "boolean_coordinates_per_header": 640,
+        "unconstrained_boolean_ambient_state_count": "2^640",
+        "m311_admissible_manifold_cardinality": None,
+        "manifold_cardinality_status": (
+            "not derivable from the current Entry11 bridge: it defines controller/spacetime "
+            "invariants but no finite admissible-header subset or cardinality"
+        ),
+        "device_hash_rate_reported_by_axeos": device_hash_rate,
+        "boolean_coordinate_representation_rate": None,
+        "rate_note": (
+            "Representation rate only; 640 Boolean coordinates per serialized header. "
+            "It is not an ASIC speedup, SHA operation count, or pool-accepted hash rate."
+        ),
+    }
+    # Preserve AxeOS units exactly; do not assume GH/s versus H/s.
+    try:
+        rate = float(device_hash_rate)
+        if rate >= 0:
+            report["boolean_coordinate_representation_rate"] = rate * 640
+    except (TypeError, ValueError):
+        pass
+    return report
+
+
+def telemetry_snapshot(info: dict) -> dict:
+    keys = (
+        "hashRate", "hashRate_1m", "hashRate_10m", "hashRate_1h",
+        "sharesAccepted", "sharesRejected", "bestDiff", "bestSessionDiff",
+        "networkDifficulty", "temp", "temp2", "vrTemp", "power", "voltage",
+        "current", "fanrpm", "fanspeed", "stratumURL", "stratumPort",
+        "stratumUser",
+    )
+    snapshot = {key: info.get(key) for key in keys if key in info}
+    snapshot["m311_boolean_space"] = boolean_header_space_report(info.get("hashRate"))
+    return snapshot
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Configure/inspect a Bitaxe Gamma for OCEAN pooled Bitcoin mining"
@@ -186,14 +227,7 @@ def main() -> int:
         "deviceModel": asic.get("deviceModel"),
         "ASICModel": asic.get("ASICModel"),
         "axeOSVersion": info.get("axeOSVersion"),
-        "hashRate": info.get("hashRate"),
-        "sharesAccepted": info.get("sharesAccepted"),
-        "sharesRejected": info.get("sharesRejected"),
-        "temp": info.get("temp"),
-        "power": info.get("power"),
-        "stratumURL": info.get("stratumURL"),
-        "stratumPort": info.get("stratumPort"),
-        "stratumUser": info.get("stratumUser"),
+        **telemetry_snapshot(info),
     }, indent=2, sort_keys=True))
 
     if not args.apply:
