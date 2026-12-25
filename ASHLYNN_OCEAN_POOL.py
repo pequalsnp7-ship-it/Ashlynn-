@@ -195,6 +195,11 @@ def main() -> int:
         assert OCEAN_HOST == "mine.ocean.xyz" and OCEAN_PORT == 3334
         assert valid_mainnet_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
         assert not valid_mainnet_address("not-a-bitcoin-address")
+        boolean_report = boolean_header_space_report(2.5)
+        assert boolean_report["boolean_coordinates_per_header"] == 640
+        assert boolean_report["unconstrained_boolean_ambient_state_count"] == "2^640"
+        assert boolean_report["boolean_coordinate_representation_rate"] == 1600.0
+        assert boolean_report["m311_admissible_manifold_cardinality"] is None
         try:
             ocean_username("not-a-bitcoin-address", "test")
         except ValueError:
