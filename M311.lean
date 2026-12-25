@@ -1,6 +1,7 @@
 import M311_Egan_Minkowski_Foundation
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_Bitcoin_Entry11_NSIS_Bridge
+import M311_Bitcoin_Header_Serialization
 import M311_Plucker_Klein
 import M311_SAT_Witness_Verifier
 import M311_SAT_Exhaustive_Decision
