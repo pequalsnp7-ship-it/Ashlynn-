@@ -36,6 +36,10 @@ This does not prove the open polynomial SAT obligations.
 #print axioms M311.Geometry.klein_relation_scale
 #print axioms M311.Geometry.zero_on_klein
 #print axioms M311.Geometry.basis12_on_klein
+#print axioms Ashlynn.M311.Bitcoin.wordLE_length
+#print axioms Ashlynn.M311.Bitcoin.serialize_length_80
+#print axioms Ashlynn.M311.Bitcoin.version_encoding_is_little_endian
+#print axioms Ashlynn.M311.Bitcoin.serialization_field_order
 #print axioms M311.Complexity.SAT.evalClause_correct
 #print axioms M311.Complexity.SAT.evalCNF_correct
 #print axioms M311.Complexity.SAT.witness_checker_sound
