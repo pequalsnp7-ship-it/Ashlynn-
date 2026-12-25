@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""
+ASHLYNN NSIS / M-311 — OCEAN pooled-mining configurator for Bitaxe Gamma.
+
+This is deliberately separate from ASHLYNN_NSIS_M311_SOLO_BITCOIN.py:
+  * SOLO uses Bitcoin Core GBT, constructs a block, checks SHA-256d and submits it.
+  * OCEAN sends ASIC work to OCEAN's hosted Stratum service. OCEAN supplies
+    templates and accounts for accepted shares under its pool reward system.
+
+Default mode is read-only. --apply is required to write AxeOS pool settings.
+This script does not change frequency, voltage, firmware, Wi-Fi or firewall.
+Python 3.9+, standard library only.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import urllib.error
+import urllib.request
+
+OCEAN_HOST = "mine.ocean.xyz"
+OCEAN_PORT = 3334
+OCEAN_PASSWORD = "x"
+
+
+def b58decode(text: str) -> bytes:
+    alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    number = 0
+    for char in text:
+        if char not in alphabet:
+            raise ValueError("invalid Base58 character")
+        number = number * 58 + alphabet.index(char)
+    raw = number.to_bytes((number.bit_length() + 7) // 8, "big") if number else b""
+    return b"\x00" * (len(text) - len(text.lstrip("1"))) + raw
+
+
+def valid_base58_address(address: str) -> bool:
+    try:
+        raw = b58decode(address)
+        if len(raw) != 25:
+            return False
+        payload, checksum = raw[:-4], raw[-4:]
+        return __import__("hashlib").sha256(
+            __import__("hashlib").sha256(payload).digest()
+        ).digest()[:4] == checksum and payload[0] in (0, 5)
+    except (ValueError, OverflowError):
+        return False
+
+
+def bech32_polymod(values: list[int]) -> int:
+    generators = (0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
+    chk = 1
+    for value in values:
+        top = chk >> 25
+        chk = ((chk & 0x1ffffff) << 5) ^ value
+        for i, generator in enumerate(generators):
+            if (top >> i) & 1:
+                chk ^= generator
+    return chk
+
+
+def valid_bech32_address(address: str) -> bool:
+    if not 8 <= len(address) <= 90 or address.lower() != address and address.upper() != address:
+        return False
+    address = address.lower()
+    pos = address.rfind("1")
+    if pos < 1 or pos + 7 > len(address):
+        return False
+    hrp, data = address[:pos], address[pos + 1:]
+    alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    try:
+        values = [alphabet.index(c) for c in data]
+    except ValueError:
+        return False
+    expanded = [ord(c) >> 5 for c in hrp] + [0] + [ord(c) & 31 for c in hrp]
+    check = bech32_polymod(expanded + values)
+    if not data or values[0] > 16:
+        return False
+    # Witness v0 uses Bech32; v1+ uses Bech32m.
+    if values[0] == 0:
+        if check != 1:
+            return False
+    elif check != 0x2bc830a3:
+        return False
+    return hrp == "bc" and 2 <= len(values) - 7 <= 40
+
+
+def valid_mainnet_address(address: str) -> bool:
+    return valid_base58_address(address) or valid_bech32_address(address)
+
+
+def ocean_username(address: str, worker: str) -> str:
+    if not valid_mainnet_address(address):
+        raise ValueError("payout address failed Bitcoin mainnet Base58Check/Bech32 checksum validation")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", worker):
+        raise ValueError("worker must be 1–32 letters, digits, underscore or hyphen")
+    return address + "." + worker
+
+
+def request(url: str, method: str = "GET", payload: dict | None = None,
+            password: str | None = None) -> dict:
+    data = None if payload is None else json.dumps(payload).encode()
+    req = urllib.request.Request(url, data=data, method=method)
+    if payload is not None:
+        req.add_header("Content-Type", "application/json")
+    if password:
+        token = base64.b64encode((":" + password).encode()).decode()
+        req.add_header("Authorization", "Basic " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read()
+            return json.loads(raw) if raw else {"ok": True}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")
+        raise RuntimeError(f"AxeOS HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Could not reach AxeOS at {url}: {exc}") from exc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Configure/inspect a Bitaxe Gamma for OCEAN pooled Bitcoin mining"
+    )
+    parser.add_argument("--device", required=True, help="Bitaxe Gamma IP or hostname")
+    parser.add_argument("--password", help="AxeOS admin password")
+    parser.add_argument("--password-env", default="BITAXE_PASSWORD",
+                        help="environment variable holding AxeOS password")
+    parser.add_argument("--btc-address", help="your own Bitcoin mainnet payout address")
+    parser.add_argument("--worker", default="ashlynn-gamma-01")
+    parser.add_argument("--slot", type=int, default=0, choices=range(8))
+    parser.add_argument("--apply", action="store_true",
+                        help="write OCEAN to the selected AxeOS pool slot")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+
+    if args.self_test:
+        assert OCEAN_HOST == "mine.ocean.xyz" and OCEAN_PORT == 3334
+        assert not valid_mainnet_address("not-a-bitcoin-address")
+        try:
+            ocean_username("not-a-bitcoin-address", "test")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid payout address was accepted")
+        print("PASS: OCEAN endpoint constants and payout-address rejection")
+        if not args.device:
+            return 0
+
+    if not args.password:
+        args.password = os.environ.get(args.password_env)
+
+    base = "http://" + args.device.strip().rstrip("/")
+    info = request(base + "/api/system/info", password=args.password)
+    asic = request(base + "/api/system/asic", password=args.password)
+
+    model = str(asic.get("ASICModel", "")).upper()
+    device_model = str(asic.get("deviceModel", "")).lower()
+    if model != "BM1370" or "gamma" not in device_model:
+        raise SystemExit(
+            f"Refusing Gamma setup: ASICModel={model!r}, "
+            f"deviceModel={asic.get('deviceModel')!r}; expected Gamma/BM1370."
+        )
+
+    print("BITAXE GAMMA:")
+    print(json.dumps({
+        "deviceModel": asic.get("deviceModel"),
+        "ASICModel": asic.get("ASICModel"),
+        "axeOSVersion": info.get("axeOSVersion"),
+        "hashRate": info.get("hashRate"),
+        "sharesAccepted": info.get("sharesAccepted"),
+        "sharesRejected": info.get("sharesRejected"),
+        "temp": info.get("temp"),
+        "power": info.get("power"),
+        "stratumURL": info.get("stratumURL"),
+        "stratumPort": info.get("stratumPort"),
+        "stratumUser": info.get("stratumUser"),
+    }, indent=2, sort_keys=True))
+
+    if not args.apply:
+        print("\nREAD-ONLY: no settings changed.")
+        print(f"OCEAN host: {OCEAN_HOST}")
+        print(f"OCEAN port: {OCEAN_PORT}")
+        print("Use --apply with --btc-address to configure the selected pool slot.")
+        return 0
+
+    if not args.btc_address:
+        parser.error("--apply requires --btc-address (a Bitcoin mainnet address you control)")
+    username = ocean_username(args.btc_address.strip(), args.worker)
+    config = {
+        "stratumProtocol": "SV1",
+        "stratumURL": OCEAN_HOST,
+        "stratumPort": OCEAN_PORT,
+        "stratumUser": username,
+        "stratumPassword": OCEAN_PASSWORD,
+        "stratumSuggestedDifficulty": 0,
+        "stratumExtranonceSubscribe": True,
+        "stratumTLS": 0,
+        "stratumDecodeCoinbase": True,
+    }
+    endpoint = f"{base}/api/system/pools/{args.slot}"
+    result = request(endpoint, method="PUT", payload=config, password=args.password)
+    print("\nOCEAN CONFIGURATION RESPONSE:")
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+    after = request(base + "/api/system/info", password=args.password)
+    actual = {
+        "stratumURL": after.get("stratumURL"),
+        "stratumPort": after.get("stratumPort"),
+        "stratumUser": after.get("stratumUser"),
+        "sharesAccepted": after.get("sharesAccepted"),
+        "sharesRejected": after.get("sharesRejected"),
+        "hashRate": after.get("hashRate"),
+    }
+    print("\nREAD-BACK:")
+    print(json.dumps(actual, indent=2, sort_keys=True))
+    if actual["stratumURL"] != OCEAN_HOST or int(actual["stratumPort"] or -1) != OCEAN_PORT:
+        raise SystemExit("AxeOS read-back does not match OCEAN host/port.")
+    if actual["stratumUser"] and actual["stratumUser"] != username:
+        raise SystemExit("AxeOS read-back username differs from requested payout identity.")
+    print("\nPool settings read back. Restart the miner if AxeOS has not done so.")
+    print("Then verify CONNECTED status and accepted shares in AxeOS and OCEAN stats.")
+    print("A configured pool is not proof that shares were accepted or paid.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
