@@ -8,6 +8,7 @@ on:
       - "ASHLYNN_GAMMA_LAUNCHER.py"
       - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
       - "ASHLYNN_ASIC_BRIDGE.py"
+      - "ASHLYNN_M311_DARWINIAN_1000_LANES.py"
       - ".github/workflows/ashlynn-miner-selftest.yml"
   workflow_dispatch:
 
@@ -28,3 +29,7 @@ jobs:
         run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
       - name: Run OCEAN endpoint and payout-address self-test
         run: python ASHLYNN_OCEAN_POOL.py --self-test
+      - name: Compile and test Darwinian 1,000-lane coordinator
+        run: |
+          python -m py_compile ASHLYNN_M311_DARWINIAN_1000_LANES.py
+          python ASHLYNN_M311_DARWINIAN_1000_LANES.py --self-test
