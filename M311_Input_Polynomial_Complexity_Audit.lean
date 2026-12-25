@@ -1,6 +1,7 @@
 import M311_Polynomial_Potential_Bound
 import M311_Input_Derived_Population_Capacity
 import M311_Bounded_Pair_Resonance
+import M311_Bounded_Triple_Resonance
 
 set_option maxHeartbeats 0
 
@@ -190,6 +191,27 @@ theorem pair_controller_total_steps_to_pair_stationarity_input_polynomial_bound
   refine ⟨t, Nat.le_trans ht
     (informationLagrangian_input_polynomial_bound n m X f hClauseCount),
     hstationary⟩
+
+
+
+/-- Input-polynomial bound for the triple controller's total transitions
+until it reaches a state with no admissible three-coordinate resonance move.
+The formula size m is explicitly its actual clause count. This is not a
+bound for reaching a satisfying assignment. -/
+theorem triple_controller_total_steps_to_fixed_point_input_polynomial_bound
+    (n m : ℕ)
+    (X : M311.CoupledPopulation.Population n (inputPopulationSize n m))
+    (f : M311.Complexity.SAT.CNF n) (hClauseCount : f.length = m) :
+    ∃ t, t ≤ inputRankBound n m ∧
+      M311.CoupledPopulation.tripleCoupledStep
+          (M311.CoupledPopulation.tripleCoupledOrbit X f t) f =
+        M311.CoupledPopulation.tripleCoupledOrbit X f t := by
+  obtain ⟨t, ht, hfixed⟩ :=
+    M311.CoupledPopulation.tripleCoupledStep_reaches_fixed_point_bounded X f
+  exact ⟨t,
+    Nat.le_trans ht
+      (informationLagrangian_input_polynomial_bound n m X f hClauseCount),
+    hfixed⟩
 
 end InputPolynomialAudit
 end Complexity
