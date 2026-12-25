@@ -65,7 +65,7 @@ EXPECTED = {
     "M311.Bitcoin.Entry11.no_strict_nat_rank_for_current_seb",
 }
 REPORT = re.compile(
-    r"^\s*'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]\s*$",
+    r"^\s*'([^']+)'(?:\s+depends on axioms:\s*\[([^\]]*)\]|\s+does not depend on any axioms)\s*$",
     re.MULTILINE,
 )
 
@@ -81,7 +81,8 @@ def main() -> int:
 
     reports = {}
     for match in REPORT.finditer(output):
-        name, raw = match.group(1), match.group(2).strip()
+        name = match.group(1)
+        raw = (match.group(2) or "").strip()
         axioms = {part.strip() for part in raw.split(",") if part.strip()}
         if name in reports:
             print(f"duplicate theorem report: {name}", file=sys.stderr)
