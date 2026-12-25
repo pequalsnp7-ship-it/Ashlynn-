@@ -33,19 +33,48 @@ def evalCNF {n : ℕ} (a : Assignment n) (f : CanonicalCNF n) : Bool :=
 theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
     evalClause a (normalizeClause c) =
       M311.Complexity.SAT.evalClause a c := by
-  cases h : M311.Complexity.SAT.evalClause a c <;>
-    simp [evalClause, normalizeClause, List.mem_toFinset,
-      List.any_eq_true, M311.Complexity.SAT.evalClause,
-      M311.Complexity.SAT.evalLiteral, h]
+  unfold evalClause normalizeClause
+  simp only [Finset.mem_toFinset]
+  have h :
+      (∃ l ∈ c, M311.Complexity.SAT.evalLiteral a l = true) ↔
+        M311.Complexity.SAT.evalClause a c = true := by
+    simpa [M311.Complexity.SAT.ClauseSatisfied] using
+      (M311.Complexity.SAT.evalClause_correct a c).symm
+  cases hval : M311.Complexity.SAT.evalClause a c <;> simp [h, hval]
 
 /-- Finite-set normalization preserves the truth value of the complete CNF. -/
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     evalCNF a (normalizeCNF f) =
       M311.Complexity.SAT.evalCNF a f := by
-  cases h : M311.Complexity.SAT.evalCNF a f <;>
-    simp [evalCNF, normalizeCNF, List.mem_toFinset,
-      evalClause_normalize, List.all_eq_true,
-      M311.Complexity.SAT.evalCNF, h]
+  change
+    decide (∀ c' ∈ (f.map normalizeClause).toFinset,
+      evalClause a c' = true) =
+      M311.Complexity.SAT.evalCNF a f
+  have hmem :
+      (∀ c' ∈ (f.map normalizeClause).toFinset,
+        evalClause a c' = true) ↔
+      (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true) := by
+    constructor
+    · intro h c hc
+      have hnormalized :
+          normalizeClause c ∈ (f.map normalizeClause).toFinset := by
+        simp [List.mem_toFinset, List.mem_map, hc]
+      rw [evalClause_normalize]
+      exact h (normalizeClause c) hnormalized
+    · intro h c' hc'
+      rcases (List.mem_map.mp (List.mem_toFinset.mp hc')) with
+        ⟨c, hc, rfl⟩
+      rw [evalClause_normalize]
+      exact h c hc
+  have htruth :
+      (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true) ↔
+        M311.Complexity.SAT.evalCNF a f = true := by
+    simpa [M311.Complexity.SAT.evalCNF, List.all_eq_true] using
+      (Iff.rfl :
+        (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true) ↔
+          (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true))
+  cases hval : M311.Complexity.SAT.evalCNF a f <;>
+    simp [hmem, htruth, hval]
 
 /-- Exact model count in the canonical finite-set representation. -/
 def modelCount {n : ℕ} (f : CanonicalCNF n) : ℕ :=
