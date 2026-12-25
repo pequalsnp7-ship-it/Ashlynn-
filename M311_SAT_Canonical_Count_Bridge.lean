@@ -59,8 +59,8 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
       have hnormalized :
           normalizeClause c ∈ (f.map normalizeClause).toFinset := by
         simp [List.mem_toFinset, List.mem_map, hc]
-      rw [evalClause_normalize]
-      exact h (normalizeClause c) hnormalized
+      simpa only [evalClause_normalize] using
+        h (normalizeClause c) hnormalized
     · intro h c' hc'
       rcases (List.mem_map.mp (List.mem_toFinset.mp hc')) with
         ⟨c, hc, rfl⟩
@@ -69,10 +69,14 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
   have htruth :
       (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true) ↔
         M311.Complexity.SAT.evalCNF a f = true := by
-    simpa [M311.Complexity.SAT.evalCNF, List.all_eq_true] using
-      (Iff.rfl :
-        (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true) ↔
-          (∀ c ∈ f, M311.Complexity.SAT.evalClause a c = true))
+    constructor
+    · intro h
+      apply M311.Complexity.SAT.evalCNF_correct.mpr
+      intro c hc
+      exact (M311.Complexity.SAT.evalClause_correct a c).mp (h c hc)
+    · intro h c hc
+      exact (M311.Complexity.SAT.evalClause_correct a c).mpr
+        ((M311.Complexity.SAT.evalCNF_correct a f).mp h c hc)
   cases hval : M311.Complexity.SAT.evalCNF a f <;>
     simp [hmem, htruth, hval]
 
