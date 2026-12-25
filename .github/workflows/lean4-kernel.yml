@@ -37,11 +37,15 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
+      - name: Clean build imported M-311 modules and run kernel checks
         run: |
+          lake clean
           lake build
           lake build M311
           lake env lean M311.lean
 
-      - name: Run exported theorem axiom audit
-        run: lake env lean M311_Axiom_Audit.lean
+      - name: Run complete exported theorem axiom audit and enforce allowlist
+        run: |
+          set -o pipefail
+          lake env lean M311_Axiom_Audit.lean 2>&1 | tee axiom-audit.log
+          python3 scripts/check_axioms.py axiom-audit.log
