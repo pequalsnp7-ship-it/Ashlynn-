@@ -215,7 +215,16 @@ def _sum_api_rows(payload: object) -> dict:
          if isinstance(row.get("lastest_share_ts"), (int, float))),
         default=0,
     )
+    unpaid_values = [row.get("unpaid") for row in rows
+                     if isinstance(row.get("unpaid"), (int, float))]
+    if unpaid_values:
+        summed["unpaid"] = unpaid_values[0] if len(rows) == 1 else max(unpaid_values)
     summed["worker_records"] = len(rows)
+    summed["aggregation_note"] = (
+        "single user snapshot" if len(rows) == 1 else
+        "multiple rows: rolling share/hashrate windows summed; unpaid balance uses max "
+        "to avoid double-counting potentially duplicated account totals"
+    )
     return summed
 
 
@@ -248,6 +257,8 @@ def ocean_earnings_snapshot(address: str) -> dict:
         "accepted_difficulty1_share_equivalents_last_60s": stats.get("shares_60s"),
         "accepted_difficulty1_share_equivalents_last_300s": stats.get("shares_300s"),
         "accepted_difficulty1_share_equivalents_in_tides_window": stats.get("shares_in_tides"),
+        "pool_reported_hashrate_60s_hs": stats.get("hashrate_60s"),
+        "pool_reported_hashrate_300s_hs": stats.get("hashrate_300s"),
         "last_accepted_share_unix": stats.get("lastest_share_ts"),
         "unpaid_accrued_sats": unpaid_sats,
         "unpaid_accrued_btc": sats_to_btc(unpaid_sats),
@@ -260,29 +271,86 @@ def ocean_earnings_snapshot(address: str) -> dict:
         ),
         "btc_usd_spot_quote": btc_usd,
         "btc_usd_quote_source": BTC_PRICE_API,
+        "m311_operating_model": {
+            "problem_encoding": "typed Boolean Bitcoin-header state (640 coordinates)",
+            "method": "manifold alignment/tuning concept; not brute-force search",
+            "current_implementation_status": (
+                "telemetry and state accounting only; no proved finite admissible-header "
+                "subset or verified candidate-selection speedup is connected to this pool miner"
+            ),
+            "search_space_reduction_claimed": False,
+            "consensus_sha256d_unchanged": True,
+        },
         "accounting_note": (
-            "Unpaid is OCEAN-reported accrued-but-unpaid satoshis. Next-block reward "
-            "is conditional, not guaranteed. USD values are estimates using the "
-            "current BTC/USD quote; payout timing and market price can change."
+            "Unpaid is OCEAN-reported accrued-but-unpaid satoshis. Shares are pool-accepted "
+            "difficulty-1 equivalents in rolling windows, not a cumulative counter. "
+            "Next-block reward is conditional, not guaranteed. USD values are estimates "
+            "using the current BTC/USD quote; payout timing and market price can change."
         ),
     }
 
 
-def monitor_ocean_earnings(address: str, interval: int) -> None:
+
+
+def append_earnings_ledger(snapshot: dict, ledger_path: str) -> dict:
+    """Append an immutable JSONL snapshot and calculate balance change since prior poll."""
+    import datetime
+    import pathlib
+    path = pathlib.Path(ledger_path).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    previous_unpaid = None
+    if path.exists():
+        try:
+            with path.open("rb") as stream:
+                stream.seek(0, 2)
+                size = stream.tell()
+                stream.seek(max(0, size - 8192))
+                lines = stream.read().decode("utf-8", errors="replace").splitlines()
+            for line in reversed(lines):
+                try:
+                    prior = json.loads(line)
+                    value = prior.get("unpaid_accrued_sats")
+                    if isinstance(value, (int, float)):
+                        previous_unpaid = float(value)
+                        break
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+        except OSError:
+            previous_unpaid = None
+    current_unpaid = float(snapshot.get("unpaid_accrued_sats", 0))
+    delta = None if previous_unpaid is None else current_unpaid - previous_unpaid
+    record = dict(snapshot)
+    record["ledger_recorded_utc"] = datetime.datetime.now(
+        datetime.timezone.utc
+    ).isoformat()
+    record["unpaid_balance_change_since_previous_snapshot_sats"] = delta
+    record["unpaid_balance_change_note"] = (
+        "negative change can indicate payout, correction, or pool accounting adjustment"
+        if delta is not None and delta < 0 else
+        "first snapshot; no prior balance for comparison" if delta is None else
+        "change in unpaid balance; not a separately confirmed payout"
+    )
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(record, sort_keys=True) + "\n")
+    return record
+
+
+def monitor_ocean_earnings(address: str, interval: int, ledger_path: str) -> None:
     if interval < 10:
         raise ValueError("monitor interval must be at least 10 seconds")
     print("OCEAN live earnings monitor — Ctrl+C to stop.", flush=True)
-    print("Only pool-reported accepted-share/accounting data is used; local ASIC hashrate is not earnings.", flush=True)
+    print("Pool-accepted share accounting only; local hashrate is not earnings.", flush=True)
     while True:
         try:
-            print(json.dumps(ocean_earnings_snapshot(address), indent=2, sort_keys=True), flush=True)
+            snapshot = ocean_earnings_snapshot(address)
+            record = append_earnings_ledger(snapshot, ledger_path)
+            print(json.dumps(record, indent=2, sort_keys=True), flush=True)
         except Exception as exc:
             print(json.dumps({
                 "monitor_error": str(exc),
-                "note": "No new earnings value is inferred while the pool or price API is unavailable."
+                "note": "No earnings are inferred while the pool or price API is unavailable."
             }), flush=True)
         __import__("time").sleep(interval)
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -302,6 +370,8 @@ def main() -> int:
                         help="poll OCEAN accepted-share earnings and convert satoshis to USD")
     parser.add_argument("--monitor-interval", type=int, default=30,
                         help="seconds between OCEAN earnings snapshots (minimum 10)")
+    parser.add_argument("--ledger", default="ashlynn_ocean_earnings.jsonl",
+                        help="append-only local JSONL earnings ledger")
     args = parser.parse_args()
 
     if args.self_test:
@@ -327,7 +397,7 @@ def main() -> int:
     if args.monitor:
         if not args.btc_address:
             parser.error("--monitor requires --btc-address")
-        monitor_ocean_earnings(args.btc_address.strip(), args.monitor_interval)
+        monitor_ocean_earnings(args.btc_address.strip(), args.monitor_interval, args.ledger)
         return 0
 
     if not args.device:
