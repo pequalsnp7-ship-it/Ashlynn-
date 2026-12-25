@@ -124,7 +124,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Configure/inspect a Bitaxe Gamma for OCEAN pooled Bitcoin mining"
     )
-    parser.add_argument("--device", required=True, help="Bitaxe Gamma IP or hostname")
+    parser.add_argument("--device", help="Bitaxe Gamma IP or hostname (not needed for --self-test)")
     parser.add_argument("--password", help="AxeOS admin password")
     parser.add_argument("--password-env", default="BITAXE_PASSWORD",
                         help="environment variable holding AxeOS password")
@@ -138,6 +138,7 @@ def main() -> int:
 
     if args.self_test:
         assert OCEAN_HOST == "mine.ocean.xyz" and OCEAN_PORT == 3334
+        assert valid_mainnet_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
         assert not valid_mainnet_address("not-a-bitcoin-address")
         try:
             ocean_username("not-a-bitcoin-address", "test")
@@ -149,6 +150,8 @@ def main() -> int:
         if not args.device:
             return 0
 
+    if not args.device:
+        parser.error("--device is required unless --self-test is used alone")
     if not args.password:
         args.password = os.environ.get(args.password_env)
 
