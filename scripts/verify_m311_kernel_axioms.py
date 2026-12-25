@@ -10,11 +10,11 @@ if len(sys.argv) != 2:
 
 log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
 
-if "sorryAx" in log or re.search(r"\\b(sorry|admit)\\b", log):
+if "sorryAx" in log or re.search(r"\b(sorry|admit)\b", log):
     raise SystemExit("FAIL: sorryAx/sorry/admit found in Lean audit output")
 
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-reports = re.findall(r"depends on axioms:\\s*\\[([^\\]]*)\\]", log, flags=re.MULTILINE)
+reports = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", log, flags=re.MULTILINE)
 
 if not reports:
     raise SystemExit("FAIL: no '#print axioms' dependency reports were parsed")
