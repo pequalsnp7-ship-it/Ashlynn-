@@ -6,10 +6,8 @@ import re
 import sys
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
-# One #print axioms result per line in Lean 4.19 output.
 REPORT_RE = re.compile(
-    r"^\\s*(.*?)\\s*depends on axioms:\\s*\\[([^\\]\\r\\n]*)\\]\\s*$",
-    re.MULTILINE,
+    r"^\s*(.*?)\s*depends on axioms:\s*\[([^\]\r\n]*)\]\s*$"
 )
 
 
@@ -49,7 +47,7 @@ def verify(log: str, expected_reports: int | None = None) -> None:
                 + ", ".join(sorted(unexpected))
             )
     if failures:
-        raise ValueError("Non-allowlisted axioms detected:\\n" + "\\n".join(failures))
+        raise ValueError("Non-allowlisted axioms detected:\n" + "\n".join(failures))
 
 
 def main() -> int:
