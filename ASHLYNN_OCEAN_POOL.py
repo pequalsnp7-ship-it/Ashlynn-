@@ -63,7 +63,7 @@ def bech32_polymod(values: list[int]) -> int:
 
 
 def valid_bech32_address(address: str) -> bool:
-    if not 8 <= len(address) <= 90 or address.lower() != address and address.upper() != address:
+    if not 8 <= len(address) <= 90 or (address.lower() != address and address.upper() != address):
         return False
     address = address.lower()
     pos = address.rfind("1")
@@ -75,17 +75,31 @@ def valid_bech32_address(address: str) -> bool:
         values = [alphabet.index(c) for c in data]
     except ValueError:
         return False
+    if hrp != "bc" or len(values) < 7 or values[0] > 16:
+        return False
     expanded = [ord(c) >> 5 for c in hrp] + [0] + [ord(c) & 31 for c in hrp]
     check = bech32_polymod(expanded + values)
-    if not data or values[0] > 16:
+    version = values[0]
+    # Witness v0 uses Bech32; witness v1+ uses Bech32m.
+    if (version == 0 and check != 1) or (version != 0 and check != 0x2bc830a3):
         return False
-    # Witness v0 uses Bech32; v1+ uses Bech32m.
-    if values[0] == 0:
-        if check != 1:
-            return False
-    elif check != 0x2bc830a3:
+    program5 = values[1:-6]
+    if not program5:
         return False
-    return hrp == "bc" and 2 <= len(values) - 7 <= 40
+    # Convert 5-bit symbols to bytes, rejecting excess or non-zero padding.
+    accumulator = bit_count = 0
+    program = bytearray()
+    for value in program5:
+        accumulator = ((accumulator << 5) | value) & 0xFFF
+        bit_count += 5
+        if bit_count >= 8:
+            bit_count -= 8
+            program.append((accumulator >> bit_count) & 0xFF)
+    if bit_count >= 5 or ((accumulator << (8 - bit_count)) & 0xFF):
+        return False
+    if version == 0:
+        return len(program) in (20, 32)
+    return 2 <= len(program) <= 40
 
 
 def valid_mainnet_address(address: str) -> bool:
