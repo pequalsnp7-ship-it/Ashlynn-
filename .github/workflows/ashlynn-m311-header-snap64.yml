@@ -1,0 +1,28 @@
+name: Ashlynn M-311 Bitcoin Header Snap64 Harness
+
+on:
+  push:
+    branches:
+      - ashlynn-solo-and-ocean-pool
+    paths:
+      - "ASHLYNN_M311_BTC_HEADER_SNAP64.py"
+      - ".github/workflows/ashlynn-m311-header-snap64.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  header-snap64-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile harness
+        run: python -m py_compile ASHLYNN_M311_BTC_HEADER_SNAP64.py
+      - name: Run Bitcoin genesis and 10,000-trial harness self-test
+        run: python ASHLYNN_M311_BTC_HEADER_SNAP64.py --self-test
