@@ -1,4 +1,5 @@
 import Mathlib
+import M311_Terminal_Aware_Progress_Closure
 
 /-!
 # M-311 polynomial rank and bit-cost closure
@@ -44,12 +45,7 @@ theorem polynomial_product
 def RuntimeEnvelope (rankBound stepBitCost : ℕ → ℕ) : ℕ → ℕ :=
   fun n => rankBound n * stepBitCost n
 
-/--
-If the number of nonterminal transitions and the bit cost of each transition
-are both polynomially bounded, their product is polynomially bounded.
-This is the composition step; the two application-specific bounds must be
-proved from the actual M-311 state and recurrence.
--/
+/-- The polynomial envelope follows once both application bounds are proved. -/
 theorem polynomial_runtime_from_rank_and_step_cost
     {rankBound stepBitCost : ℕ → ℕ}
     (hrank : IsPolynomiallyBounded rankBound)
@@ -58,9 +54,37 @@ theorem polynomial_runtime_from_rank_and_step_cost
   exact polynomial_product hrank hstep
 
 /--
+Connect the terminal-aware path theorem to the two measured bounds:
+the initial rank controls the number of nonterminal transitions, and the
+per-transition bit-cost bound controls the work on each transition.
+-/
+theorem path_total_bit_cost_le_product
+    {State : Type}
+    (terminal : State → Prop)
+    (step : State → State → Prop)
+    (rank : State → ℕ)
+    (hprogress :
+      M311.Complexity.TerminalProgress.ProgressBeforeTerminal
+        terminal step rank)
+    {start finish : State} {steps inputLength perStepCost : ℕ}
+    (path :
+      M311.Complexity.TerminalProgress.NonterminalPath
+        terminal step start steps finish)
+    (rankBound stepBitCost : ℕ → ℕ)
+    (hinitial : rank start ≤ rankBound inputLength)
+    (hstep : perStepCost ≤ stepBitCost inputLength) :
+    steps * perStepCost ≤
+      rankBound inputLength * stepBitCost inputLength := by
+  have hsteps :
+      steps ≤ rank start :=
+    M311.Complexity.TerminalProgress.path_length_le_initial_rank
+      terminal step rank hprogress path
+  exact Nat.mul_le_mul (Nat.le_trans hsteps hinitial) hstep
+
+/--
 A concrete application supplies the two functions measured against Boolean
-input length, together with proofs of their polynomial bounds. This structure
-does not turn assumptions into theorems: its fields are explicit obligations.
+input length, together with proofs of their polynomial bounds. These fields
+are proof obligations, not default assumptions about M-311.
 -/
 structure PolynomialRuntimeCertificate where
   initialRank : ℕ → ℕ
