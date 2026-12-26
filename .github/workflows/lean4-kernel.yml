@@ -17,7 +17,7 @@ jobs:
     name: Lean 4 elaboration and kernel checking
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout private repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Run exact multivector regression tests
@@ -37,11 +37,13 @@ jobs:
       - name: Retrieve Mathlib compiled cache
         run: lake exe cache get
 
-      - name: Build imported M-311 modules and run kernel checks
+      - name: Build M-311 modules and bug-bounty bridge
         run: |
           lake build
           lake build M311
+          lake build M311_Bounty_Verification
           lake env lean M311.lean
+          lake env lean M311_Bounty_Verification.lean
 
       - name: Run exported theorem axiom audit
         run: lake env lean M311_Axiom_Audit.lean
