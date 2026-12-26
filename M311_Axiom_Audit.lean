@@ -18,3 +18,13 @@ being executed is not an axiom audit.
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
 #print axioms M311.Bitcoin.Entry11.current_seb_does_not_force_strict_progress
 #print axioms M311.Bitcoin.Entry11.no_strict_nat_rank_for_current_seb
+
+#print axioms Ashlynn.M311.Bounty.encode_length
+#print axioms Ashlynn.M311.Bounty.eligible_requires_authorization
+#print axioms Ashlynn.M311.Bounty.eligible_requires_reproduction
+#print axioms Ashlynn.M311.Bounty.eligible_requires_complete_evidence
+#print axioms Ashlynn.M311.Bounty.eligible_requires_established_impact
+#print axioms Ashlynn.M311.Bounty.eligible_requires_matching_digest
+#print axioms Ashlynn.M311.Bounty.symbol_indicator_alone_is_insufficient
+#print axioms Ashlynn.M311.Bounty.out_of_scope_not_eligible
+#print axioms Ashlynn.M311.Bounty.classification_reportable_iff
