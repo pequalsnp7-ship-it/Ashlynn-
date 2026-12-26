@@ -77,15 +77,15 @@ theorem symbol_indicator_alone_is_insufficient :
       digestMatches := false },
     rfl, ?_⟩
   intro h
-  exact Bool.noConfusion h.2.1
+  simp [bountyEligible] at h
 
 /-- An out-of-scope result can never be bounty-eligible. -/
 theorem out_of_scope_not_eligible
     (f : Finding) (h : f.scopeAuthorized = false) :
     ¬ bountyEligible f := by
   intro eligible
-  rw [h] at eligible
-  cases eligible.2.1
+  rcases eligible with ⟨_, hs, _, _, _, _⟩
+  simp [h] at hs
 
 /-- A candidate is not promoted unless every gate is satisfied. -/
 def classification (f : Finding) : String :=
@@ -95,7 +95,7 @@ def classification (f : Finding) : String :=
 theorem classification_reportable_iff
     (f : Finding) :
     classification f = "REPORTABLE_CANDIDATE" ↔ bountyEligible f := by
-  simp [classification]
+  by_cases h : bountyEligible f <;> simp [classification, h]
 
 end Bounty
 end M311
