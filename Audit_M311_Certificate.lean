@@ -58,6 +58,9 @@ here. The gate rejects an empty or malformed axiom report.
 
 -- Exact rational IHO frequency and Plücker/Klein bridge.
 #print axioms M311.Geometry.wedge_coordinates_satisfy_klein
+#print axioms M311.Geometry.frameCoordinates_on_klein
+#print axioms M311.Geometry.actFrame4_preserves_klein
+#print axioms M311.Geometry.actFrame4_coordinates_are_wedge
 #print axioms M311.Geometry.kleinRat_scale
 #print axioms M311.Geometry.plucker_band_ordered
 #print axioms M311.Complexity.Rotor.iho_frequency_band_ordered
