@@ -66,6 +66,12 @@ structure IHOPhaseState where
   p : ℚ
   deriving Repr, DecidableEq
 
+@[ext] theorem IHOPhaseState.ext (x y : IHOPhaseState)
+    (hq : x.q = y.q) (hp : x.p = y.p) : x = y := by
+  cases x
+  cases y
+  simp_all
+
 /-- Continuous inverted-harmonic-oscillator vector field. -/
 def ihoVectorField (f : IHOFrequency) (z : IHOPhaseState) : ℚ × ℚ :=
   (z.p, f.omega ^ 2 * z.q)
@@ -74,11 +80,13 @@ theorem ihoVectorField_stable_eigenvector (f : IHOFrequency) :
     ihoVectorField f ⟨1, -f.omega⟩ =
       (-f.omega, (-f.omega) * (-f.omega)) := by
   simp [ihoVectorField]
+  <;> ring
 
 theorem ihoVectorField_unstable_eigenvector (f : IHOFrequency) :
     ihoVectorField f ⟨1, f.omega⟩ =
       (f.omega, f.omega * f.omega) := by
   simp [ihoVectorField]
+  <;> ring
 
 /-- Exact rational Cayley step; no floating-point eigensolver is involved. -/
 def ihoCayleyStep (f : IHOFrequency) (z : IHOPhaseState) : IHOPhaseState :=
