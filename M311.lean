@@ -9,6 +9,7 @@ import M311_SAT_Population_Bridge
 import M311_SAT_Symbolic_Population
 import M311_SAT_Rep_Transition
 import M311_SAT_Readout64
+import M311_SAT_Rotor_Readout64_Bridge
 import M311_SAT_Rotor_Bridge_Channel37
 import M311_SAT_3Var_Canonical_Bridge
 import M311_SAT_NSIS_Execution_Invariants
