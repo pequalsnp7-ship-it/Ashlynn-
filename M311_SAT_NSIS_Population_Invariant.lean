@@ -72,8 +72,6 @@ theorem eliteStep_dominates {n : Nat} (f : CNF n)
   refine ⟨elite lane, eliteStep_retains_each_elite old elite offspring lane, ?_⟩
   exact (hElite lane).2 candidate hCandidate
 
-/-- Dominance composes across successive generations. -/
-
 /-- Run-41 innovation is injected as the first non-elite offspring in every
     lane. The probe flips the scheduled free Boolean coordinate of that
     lane's best member; the ordinary genetic offspring remain behind it. -/
@@ -102,9 +100,7 @@ theorem innovationStep_injects_probe {n d : Nat}
 /-- The injected candidate differs from its parent at exactly the scheduled
     coordinate, while all other coordinates are unchanged. -/
 theorem innovationStep_flips_scheduled_coordinate {n d : Nat}
-    (old : Population n)
     (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
     (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
     (lane : Fin laneCount) :
     probeAssignment (elite lane) (scheduledCoordinate free hd generation)
@@ -115,14 +111,13 @@ theorem innovationStep_flips_scheduled_coordinate {n d : Nat}
 /-- Across one complete cyclic schedule, every designated free coordinate
     is selected for a deterministic innovation probe. -/
 theorem innovation_cycle_covers_each_free_coordinate {n d : Nat}
-    (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Fin laneCount → Assignment n)
     (free : Fin d → Fin n) (hd : 0 < d)
     (lane : Fin laneCount) (i : Fin d) :
     ∃ generation, generation < d ∧
-      probeAssignment (elite lane) (scheduledCoordinate free hd generation)
-        (free i) ≠ elite lane (free i) := by
+      probeAssignment (elite generation lane)
+        (scheduledCoordinate free hd generation) (free i) ≠
+        elite generation lane (free i) := by
   obtain ⟨generation, hgeneration, hcoordinate⟩ :=
     every_free_coordinate_is_scheduled free hd i
   refine ⟨generation, hgeneration, ?_⟩
@@ -203,7 +198,13 @@ theorem filter_length_le {α : Type} (p : α → Bool) (xs : List α) :
   induction xs with
   | nil => simp
   | cons x xs ih =>
-      cases hp : p x <;> simp [List.filter_cons, hp] at * <;> omega
+      cases hp : p x with
+      | false =>
+          simp only [List.filter_cons, hp, List.length_cons]
+          exact Nat.le_trans ih (Nat.le_succ _)
+      | true =>
+          simp only [List.filter_cons, hp, List.length_cons]
+          exact Nat.succ_le_succ ih
 
 /-- If every list element passes a Boolean predicate, filtering is identity. -/
 theorem filter_eq_self_of_forall {α : Type} (p : α → Bool)
@@ -234,10 +235,10 @@ theorem filter_length_eq_length_implies_forall {α : Type}
             have hle := filter_length_le p tail
             simp [List.filter_cons, hp] at h
             omega
-        | true => exact hp
+        | true => rfl
       have htail : (tail.filter p).length = tail.length := by
         simp [List.filter_cons, hhead] at h
-        omega
+        exact Nat.succ.inj h
       intro x hx
       simp only [List.mem_cons] at hx
       rcases hx with rfl | hx
