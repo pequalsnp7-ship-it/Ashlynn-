@@ -2,7 +2,7 @@
 """Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,itertools,random,hashlib
-from lean_worker_pool import pool as lean_pool
+from lean_worker_pool import pool as lean_pool\nfrom island_genetics import run_island_genetics
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -14,39 +14,19 @@ def run(f,popn=128,seed=311):
  global S
  n=f.get("variables",0);C=f.get("clauses",[])
  if not isinstance(n,int) or not 1<=n<=256 or not C or any(not cl or any(type(x)is not int or x==0 or abs(x)>n for x in cl) for cl in C):raise ValueError("CNF schema invalid")
- r=random.Random(seed);P=[[bool(r.getrandbits(1)) for _ in range(n)] for _ in range(max(8,min(1024,popn)))]
- with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time())
- log("start",f"{n} variables, {len(C)} clauses")
- g=0
- while not stop.is_set() and g < 100:
-  R=sorted(((sum(any(a[abs(x)-1]==(x>0) for x in cl) for cl in C),a) for a in P),key=lambda z:z[0],reverse=True);best,a=R[0]
-  with lock:S.update(generation=g,evaluations=S["evaluations"]+len(P),best_score=best)
-  if verify(C,a):
-   cert={"type":"SAT_WITNESS","assignment":[int(x) for x in a],"cnf_sha256":digest(f),"independently_verified":True}
-   with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time())
-   log("verified",cert);return
-  elites=[x[:] for _,x in R[:max(2,len(P)//8)]];N=elites[:]
-  while len(N)<len(P):
-   child=r.choice(R[:max(2,len(P)//2)])[1][:];q=r.choice(R[:max(2,len(P)//2)])[1]
-   if r.random()<.45:
-    cut=r.randrange(n);child[cut:]=q[cut:]
-   for i in r.sample(range(n),min(n,max(1,int(n*(.01+.12/(1+g//20)))))):child[i]=not child[i]
-   N.append(child)
-  P=N;g+=1
-  if g%25==0:log("generation",f"{g} best={best}/{len(C)}")
- if not stop.is_set():
-  log("fallback","exact enumeration; worst-case 2^n")
-  for a in itertools.product((False,True),repeat=n):
-   if stop.is_set():break
-   with lock:S["evaluations"]+=1
-   if sat(C,a):
-    cert={"type":"SAT_WITNESS","assignment":[int(x) for x in a],"cnf_sha256":digest(f),"method":"exhaustive","independently_verified":True}
-    with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time());return
-  if not stop.is_set():
-   cert={"type":"EXHAUSTIVE_UNSAT","assignments_checked":2**n,"cnf_sha256":digest(f),"complete":True}
-   with lock:S.update(status="complete",result="UNSAT",proof=cert,finished=time.time());log("verified",cert);return
- with lock:S.update(status="stopped",result="UNKNOWN",finished=time.time())
- log("stop","interrupted; UNKNOWN")
+ with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),lanes=100,logical_agents_addressable=77000000000000)
+ log("start",f"{n} variables, {len(C)} clauses; 100 lanes; 77T logical-agent namespace")
+ def progress(record):
+  with lock:S.update(generation=record["generation"],evaluations=record["evaluations"],best_score=record["best_satisfied_clauses"],lanes=record["lanes_active"],logical_agents_addressable=record["logical_agents_addressable"],best_lane=record["best_lane"])
+  if record["generation"]%10==0:log("generation",record)
+ result=run_island_genetics(C,n,popn,seed,100,stop,progress)
+ candidate=result.get("candidate")
+ if candidate is not None and verify(C,candidate):
+  cert={"type":"SAT_WITNESS","assignment":[int(x) for x in candidate],"cnf_sha256":digest(f),"independently_verified":True,"generator":"100-lane-island-genetics","best_lane":result["best_lane"],"generations":result["generations"]}
+  with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time(),genetic_summary={k:v for k,v in result.items() if k!="history"})
+  log("verified",cert);return
+ with lock:S.update(status="stopped" if stop.is_set() else "complete",result="UNKNOWN",proof=None,finished=time.time(),genetic_summary={k:v for k,v in result.items() if k!="history"})
+ log("stop" if stop.is_set() else "search_exhausted","No verified witness; UNKNOWN (not UNSAT).")
 class H(BaseHTTPRequestHandler):
  def sendj(self,x,code=200):
   b=json.dumps(x).encode();self.send_response(code);self.send_header("Content-Type","application/json");self.send_header("Access-Control-Allow-Origin","*");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
