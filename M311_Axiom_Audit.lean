@@ -33,3 +33,7 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.finiteWitnessP010_accepted
 #print axioms M311.Complexity.SAT.finiteWitnessP010_satisfies
 #print axioms M311.Complexity.SAT.finiteWitnessFixture_isSAT
+
+#print axioms M311.Complexity.SAT.tinySatWitnessP110_accepted
+#print axioms M311.Complexity.SAT.tinySatWitnessP110_satisfies
+#print axioms M311.Complexity.SAT.tinySatFixture_isSAT
