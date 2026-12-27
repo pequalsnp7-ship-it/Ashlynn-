@@ -95,7 +95,7 @@ def _evolve_one(
     # anchor in coordinate order. The probe is evaluated next generation.
     if island.probe_anchor is None or len(island.probe_anchor) != n:
         island.probe_anchor = best
-        island.probe_cursor = 0
+        island.probe_cursor = generation % n
     probe_coordinate = island.probe_cursor
     innovation_probe = _probe_assignment(island.probe_anchor, probe_coordinate)
     next_population[elite_count] = innovation_probe
