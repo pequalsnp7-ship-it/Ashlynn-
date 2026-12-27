@@ -67,12 +67,16 @@ theorem channel37RotorReadout64_accepts_decoded_candidate {Pop : Type}
         (toAssignment (readout64 r schedule init)) = true) :
     channel37RotorReadout64 r schedule init φ =
       .verifiedSat (toAssignment (readout64 r schedule init)) := by
+  have hAccepted' :
+      checkWitness (toFormula φ)
+        (toAssignment (r.decode (runRotor64 r schedule init))) = true := by
+    simpa [readout64] using hAccepted
   simp [channel37RotorReadout64, readoutAt64, readoutStep,
-    decodeRotorState, rotorStateAt64, hAccepted]
+    decodeRotorState, rotorStateAt64, hAccepted']
 
 /-- End-to-end conditional soundness: every candidate emitted as verified
     SAT by this rotor pipeline satisfies every clause of the original
-    translated 3-variable CNF. -/
+    translated three-variable CNF. -/
 theorem channel37RotorReadout64_sound {Pop : Type}
     (r : ParameterizedNewtonRotor Pop)
     (schedule : Fin 64 → Channel37Input) (init : Pop)
@@ -95,8 +99,12 @@ theorem channel37RotorReadout64_rejected_is_notEstablished {Pop : Type}
       checkWitness (toFormula φ)
         (toAssignment (readout64 r schedule init)) = false) :
     channel37RotorReadout64 r schedule init φ = .notEstablished := by
+  have hRejected' :
+      checkWitness (toFormula φ)
+        (toAssignment (r.decode (runRotor64 r schedule init))) = false := by
+    simpa [readout64] using hRejected
   simp [channel37RotorReadout64, readoutAt64, readoutStep,
-    decodeRotorState, rotorStateAt64, verifyCandidate, hRejected]
+    decodeRotorState, rotorStateAt64, verifyCandidate, hRejected']
 
 #print axioms channel37RotorReadout64_uses_actual_decode
 #print axioms channel37RotorReadout64_accepts_decoded_candidate
