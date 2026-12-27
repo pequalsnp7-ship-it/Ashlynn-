@@ -237,8 +237,7 @@ theorem filter_length_eq_length_implies_forall {α : Type}
             omega
         | true => rfl
       have htail : (tail.filter p).length = tail.length := by
-        simp [List.filter_cons, hhead] at h
-        exact Nat.succ.inj h
+        simpa [List.filter_cons, hhead] using h
       intro x hx
       simp only [List.mem_cons] at hx
       rcases hx with rfl | hx
