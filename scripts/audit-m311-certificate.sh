@@ -29,7 +29,7 @@ done
 
 if (("${#PRESENT_FILES[@]}" > 0)); then
   echo "Static declaration scan (review findings; not a substitute for kernel audit):"
-  rg -n '^\s*(axiom|opaque|constant)\b|\b(sorry|admit)\b' "${PRESENT_FILES[@]}" || true
+  grep -En '^[[:space:]]*(axiom|opaque|constant)\b|\b(sorry|admit)\b' "${PRESENT_FILES[@]}" || true
 fi
 
 if ! lake env lean "$AUDIT_FILE" 2>&1 | tee "$LOG_FILE"; then
@@ -37,7 +37,7 @@ if ! lake env lean "$AUDIT_FILE" 2>&1 | tee "$LOG_FILE"; then
   exit 1
 fi
 
-if rg -q 'sorryAx' "$LOG_FILE"; then
+if grep -Eq 'sorryAx' "$LOG_FILE"; then
   echo "FAIL: sorryAx detected in theorem dependency closure" >&2
   exit 1
 fi
