@@ -85,14 +85,18 @@ theorem channel37RotorReadout64_sound {Pop : Type}
     (decodeState := decodeRotorState r)
     (f := toFormula φ) a h
 
-/-- Failure to obtain an accepted candidate remains notEstablished; it is
-    never re-labelled as UNSAT by the step-64 pipeline. -/
-theorem channel37RotorReadout64_not_unsat {Pop : Type}
+/-- A rejected rotor candidate remains notEstablished; the readout never
+    converts verifier rejection into an UNSAT claim. -/
+theorem channel37RotorReadout64_rejected_is_notEstablished {Pop : Type}
     (r : ParameterizedNewtonRotor Pop)
     (schedule : Fin 64 → Channel37Input) (init : Pop)
-    (φ : Formula3) :
-    (channel37RotorReadout64 r schedule init φ).verifiedSat? = none := by
-  cases h : channel37RotorReadout64 r schedule init φ <;> simp [h]
+    (φ : Formula3)
+    (hRejected :
+      checkWitness (toFormula φ)
+        (toAssignment (readout64 r schedule init)) = false) :
+    channel37RotorReadout64 r schedule init φ = .notEstablished := by
+  simp [channel37RotorReadout64, readoutAt64, readoutStep,
+    decodeRotorState, rotorStateAt64, verifyCandidate, hRejected]
 
 #print axioms channel37RotorReadout64_uses_actual_decode
 #print axioms channel37RotorReadout64_accepts_decoded_candidate
