@@ -10,3 +10,5 @@ import M311_SAT_Rep_Transition
 import M311_SAT_Readout64
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
+
+import M311_SAT_FiniteWitness
