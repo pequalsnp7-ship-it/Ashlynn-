@@ -125,11 +125,12 @@ theorem repRun_reaches_terminal {n : ℕ} (r : Rep n) :
       simp [repRun, hp]
   | succ d ih =>
       have hlt : r.processed < r.source.length := by omega
-      have hnext : (repStep r).source.length - (repStep r).processed = d := by
+      have hsource : (repStep r).source = r.source := by
         simp [repStep, hlt]
+      have hnext : (repStep r).source.length - (repStep r).processed = d := by
+        rw [hsource, repStep_progress r hlt]
         omega
-      rw [hd]
-      exact ih (repStep r) hnext
+      simpa [repRun] using ih (repStep r) hnext
 
 /-- At the terminal cursor, exact filtering is full-CNF satisfaction. -/
 theorem decode_complete {n : ℕ} (r : Rep n)
