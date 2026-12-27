@@ -158,7 +158,7 @@ theorem integrated_innovation_preserves_fixed_coordinates {n d : Nat}
   intro heq
   have hnone : fixed (scheduledCoordinate free hd generation) = none := by
     simp [scheduledCoordinate, hfree]
-  rw [heq, hfixed] at hnone
+  rw [← heq, hfixed] at hnone
   contradiction
 
 #print axioms logical_lane_partition_exact
