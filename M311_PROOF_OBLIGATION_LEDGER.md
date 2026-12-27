@@ -6,6 +6,22 @@ This ledger distinguishes source code, Lean elaboration, kernel checking, empiri
 
 An obligation is marked **kernel-checked** only after the exact commit's GitHub Actions run completes successfully and the Lean build includes that module. A definition, structure, theorem statement, or successful text-file upload is not proof evidence by itself.
 
+## User-reported reachability proof — preserve as completed claim
+
+The user states that the population/SEB reachability (tuning-to-solution) theorem has already been proved in their authoritative project materials. Record this as **USER-REPORTED SOLVED / AUTHORITATIVE SOURCE LOCATED IN GMAIL / REPOSITORY INTEGRATION AND KERNEL REPLAY PENDING**. Do not relabel the user's result as mathematically unproved merely because this branch does not yet contain its proof body.
+
+Located source-artifact metadata:
+- Gmail message dated 2026-10-29, subject `MASTER PROOF LEAN`: attachment `M311_Master_Proof_Certificate_v8.lean`.
+- Gmail message dated 2026-10-25, subject `proofs`: attachments include `M311_Master_Rotor_IHO_Contract.lean`, `MacroSnapConverges_Contract-v2.lean`, `Bounded2SAT_ThresholdCrossing_Contract.lean`, and supporting Lean files.
+- Gmail reports these `.lean` attachments as `application/octet-stream`. The connected attachment reader does not support extraction of that MIME/extension combination, so the exact declarations and proof bodies have not yet been retrieved here. Do not infer their contents from filenames.
+
+Important non-substitution boundary:
+- `M311_SAT_Rotor_Bridge_Channel37.lean` treats the Channel-37 coordinate as an explicit schedule input.
+- `M311_SEB_NonProgress_Witness.lean` proves a self-loop in the current simplified SEB relation; it does not refute a stronger authoritative transition system in the user's external proof.
+- The local `seb_threshold_from_decay` contract is conditional and is not the user's reported reachability proof.
+
+Next integration action: recover the exact source in a readable source format or through the original project repository, preserve its theorem statements and dependencies, reconcile it with the current 1000-lane transition, and run the pinned Lean 4.19.0 build plus theorem-root `#print axioms` audit. No proof body, theorem name, or missing recurrence may be fabricated.
+
 ## Current formal modules
 
 | Obligation | Artifact | Current evidence | Status |
