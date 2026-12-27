@@ -189,6 +189,8 @@ theorem integrated_innovation_preserves_fixed_coordinates {n d : Nat}
 #print axioms logical_lane_partition_exact
 #print axioms lane_block_has_exact_size
 #print axioms last_lane_ends_at_namespace_limit
+#print axioms thousand_lane_partition_exact
+#print axioms every_logical_agent_has_a_lane
 #print axioms assignmentTransition_preserves_forced
 #print axioms every_free_coordinate_is_scheduled
 #print axioms integrated_innovation_flips_scheduled_coordinate
