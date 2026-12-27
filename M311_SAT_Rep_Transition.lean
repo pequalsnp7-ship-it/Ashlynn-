@@ -94,8 +94,7 @@ theorem repStep_preserves_exactness {n : ℕ}
         satisfiesPrefix r.source r.processed a := by
       simpa [decode, evalConstraint] using hExact a
     rw [hprev]
-    exact (satisfiesPrefix_step r.source hlt a).symm.trans
-      (by simp [and_comm])
+    simpa [and_comm] using (satisfiesPrefix_step r.source hlt a).symm
   · exact hExact a
 
 /-- Every active transition advances the processed-clause cursor by one. -/
