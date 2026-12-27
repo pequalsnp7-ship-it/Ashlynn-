@@ -70,6 +70,16 @@ structure IHOPhaseState where
 def ihoVectorField (f : IHOFrequency) (z : IHOPhaseState) : ℚ × ℚ :=
   (z.p, f.omega ^ 2 * z.q)
 
+theorem ihoVectorField_stable_eigenvector (f : IHOFrequency) :
+    ihoVectorField f ⟨1, -f.omega⟩ =
+      (-f.omega, (-f.omega) * (-f.omega)) := by
+  simp [ihoVectorField]
+
+theorem ihoVectorField_unstable_eigenvector (f : IHOFrequency) :
+    ihoVectorField f ⟨1, f.omega⟩ =
+      (f.omega, f.omega * f.omega) := by
+  simp [ihoVectorField]
+
 /-- Exact rational Cayley step; no floating-point eigensolver is involved. -/
 def ihoCayleyStep (f : IHOFrequency) (z : IHOPhaseState) : IHOPhaseState :=
   let a := cayleyA
@@ -77,17 +87,6 @@ def ihoCayleyStep (f : IHOFrequency) (z : IHOPhaseState) : IHOPhaseState :=
   { q := ((1 + a ^ 2) * z.q + f.step * z.p) / den
     p := (f.step * f.omega ^ 2 * z.q + (1 + a ^ 2) * z.p) / den }
 
-theorem ihoVectorField_stable_eigenvector (f : IHOFrequency) :
-    ihoVectorField f ⟨1, -f.omega⟩ =
-      (-f.omega) • (1, -f.omega) := by
-  ext <;> simp [ihoVectorField] <;> ring
-
-theorem ihoVectorField_unstable_eigenvector (f : IHOFrequency) :
-    ihoVectorField f ⟨1, f.omega⟩ =
-      f.omega • (1, f.omega) := by
-  ext <;> simp [ihoVectorField] <;> ring
-
-/-- The calibrated step-frequency product is the exact Cayley relation. -/
 theorem frequency_step_calibration (f : IHOFrequency) :
     f.step * f.omega = 2 * cayleyA := by
   rw [f.calibrated, ← cayley_parameter_exact]
@@ -96,8 +95,8 @@ theorem frequency_step_calibration (f : IHOFrequency) :
     by the exact calibrated multiplier 1787/2000. -/
 theorem ihoCayleyStep_stable_mode (f : IHOFrequency) :
     ihoCayleyStep f ⟨1, -f.omega⟩ =
-      stableModeMultiplier • (1, -f.omega) := by
-  apply Prod.ext
+      ⟨stableModeMultiplier, -stableModeMultiplier * f.omega⟩ := by
+  apply IHOPhaseState.ext
   · simp [ihoCayleyStep, stableModeMultiplier]
     rw [frequency_step_calibration f]
     field_simp [cayley_denominator_nonzero,
@@ -115,8 +114,8 @@ theorem ihoCayleyStep_stable_mode (f : IHOFrequency) :
     by the exact reciprocal multiplier 2000/1787. -/
 theorem ihoCayleyStep_unstable_mode (f : IHOFrequency) :
     ihoCayleyStep f ⟨1, f.omega⟩ =
-      unstableModeMultiplier • (1, f.omega) := by
-  apply Prod.ext
+      ⟨unstableModeMultiplier, unstableModeMultiplier * f.omega⟩ := by
+  apply IHOPhaseState.ext
   · simp [ihoCayleyStep, unstableModeMultiplier]
     rw [frequency_step_calibration f]
     field_simp [cayley_denominator_nonzero,
