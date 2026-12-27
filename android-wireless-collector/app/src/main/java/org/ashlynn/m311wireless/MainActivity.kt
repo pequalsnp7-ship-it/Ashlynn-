@@ -127,6 +127,7 @@ class MainActivity : Activity(), SensorEventListener {
         } else {
             permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
+        if (Build.VERSION.SDK_INT in 31..32) permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.NEARBY_WIFI_DEVICES)
         return permissions.toTypedArray()
     }
