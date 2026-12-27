@@ -63,7 +63,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
  <div id="m311-lane-rows"></div>
  <div class="controls" style="margin-top:12px"><button id="m311-lane-prev">Previous</button><button id="m311-lane-next">Next</button></div>
  <details style="margin-top:12px"><summary>Latest lane events</summary><pre id="m311-lane-events">Loading…</pre></details>
- <div class="small muted">Lane states are persisted in SQLite. On Render, set M311_LANE_DB to a path on a persistent disk if state must survive service replacement/deploys. Lane dispatch is currently a control-plane lease; domain-specific execution is not falsely marked as running.</div>
+ <div class="small muted">Lane states are persisted in SQLite. On Render, attach a persistent disk and set M311_LANE_DB to its mount path to preserve lane state across deploys. A bounded four-worker executor now runs the domain's actual Lake target; builds serialize against the shared Lake cache.</div>
 </section>
 <script>
 (()=> {
@@ -105,7 +105,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 <div id="m311-live-dock" data-state="idle" aria-live="polite">
  <div class="dock-top">
   <div class="dock-brand">ASHLYNN NSIS · M-311 LIVE REPORT</div>
-  <div class="dock-state"><i class="dock-dot"></i><strong id="m311-dock-state">Connecting…</strong><span id="m311-dock-checkpoint" class="dock-hide-mobile">Baseline: Run 43</span></div>
+  <div class="dock-state"><i class="dock-dot"></i><strong id="m311-dock-state">Connecting…</strong><span id="m311-dock-checkpoint" class="dock-hide-mobile">Branch baseline: current CI</span></div>
   <button id="m311-dock-toggle" type="button" aria-expanded="false">Details</button>
  </div>
  <div class="dock-progress"><i id="m311-dock-bar"></i></div>
@@ -129,11 +129,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
    const running=lean.running===true||agent.status==='running';
    dock.dataset.state=running?'running':(agent.status==='failed'?'error':'idle');
    $('m311-dock-state').textContent=running?'RUNNING':(agent.status==='complete'?'CAMPAIGN COMPLETE':(agent.status||'IDLE').toUpperCase());
-   $('m311-dock-summary').textContent=total?('Lean targets: '+verified+' verified · '+active+' active · '+Math.max(0,total-finished-active)+' queued'):'Run 43 baseline preserved · no active verification campaign';
+   $('m311-dock-summary').textContent=total?('Lean targets: '+verified+' verified · '+active+' active · '+Math.max(0,total-finished-active)+' queued'):'No active verification campaign';
    $('m311-dock-bar').style.width=(total?Math.round(finished/total*100):0)+'%';
    $('m311-dock-time').textContent='Updated '+stamp();
    const latest=Array.isArray(logs)&&logs.length?logs.slice(0,5).map(x=>new Date(x[0]*1000).toLocaleTimeString()+' · '+x[1]+' · '+x[2]).join('\n'):'No backend events recorded yet.';
-   $('m311-live-detail').textContent='Run 43 is the preserved project baseline. This footer reads live backend state; it does not invent a completion percentage for P=NP.\n'+latest+(agent.output?'\n\nAutonomous campaign output:\n'+agent.output:'');
+   $('m311-live-detail').textContent='This footer reads live backend state; it does not invent a completion percentage for P=NP.\n'+latest+(agent.output?'\n\nAutonomous campaign output:\n'+agent.output:'');
   }catch(e){
    dock.dataset.state='error';$('m311-dock-state').textContent='BACKEND OFFLINE';
    $('m311-dock-summary').textContent='Unable to read live verification events';
