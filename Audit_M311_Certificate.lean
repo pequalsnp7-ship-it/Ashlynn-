@@ -50,5 +50,7 @@ here. The gate rejects an empty or malformed axiom report.
 #print axioms M311.Complexity.Rotor.cayley_parameter_exact
 #print axioms M311.Complexity.Rotor.stable_mode_is_1787_over_2000
 #print axioms M311.Complexity.Rotor.unstable_mode_is_2000_over_1787
-#print axioms M311.Complexity.Rotor.ihoCayleyStep_stable_mode
-#print axioms M311.Complexity.Rotor.ihoCayleyStep_unstable_mode
+#print axioms M311.Complexity.Rotor.ihoCayleyStep_stable_mode_q
+#print axioms M311.Complexity.Rotor.ihoCayleyStep_stable_mode_p
+#print axioms M311.Complexity.Rotor.ihoCayleyStep_unstable_mode_q
+#print axioms M311.Complexity.Rotor.ihoCayleyStep_unstable_mode_p
