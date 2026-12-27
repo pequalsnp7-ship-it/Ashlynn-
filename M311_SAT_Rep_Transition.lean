@@ -69,20 +69,9 @@ private theorem satisfiesPrefix_step {n : ℕ}
       satisfiesPrefix φ k a ∧ evalClause a φ[k] = true := by
   unfold satisfiesPrefix evalCNF
   have htake : φ.take (k + 1) = φ.take k ++ [φ[k]] := by
-    simp [Nat.add_comm] using (List.take_add_one φ k hk)
-  rw [htake]
-  simp only [List.all_eq_true]
-  constructor
-  · intro h
-    constructor
-    · intro x hx
-      exact h x (List.mem_append.mpr (Or.inl hx))
-    · exact h _ (List.mem_append.mpr (Or.inr (by simp)))
-  · rintro ⟨hprefix, hclause⟩ x hx
-    rcases List.mem_append.mp hx with hx | hx
-    · exact hprefix x hx
-    · have hxEq : x = φ[k] := List.mem_singleton.mp hx
-      simpa [hxEq] using hclause
+    simpa [Nat.add_comm] using (List.take_add_one φ k hk)
+  rw [htake, List.all_append]
+  simp [Bool.and_eq_true, and_comm]
 
 /-- The initial representation satisfies the exact-prefix invariant. -/
 theorem initialRep_exact {n : ℕ} (φ : CNF n) :
@@ -193,8 +182,11 @@ theorem initialRep_run_exact {n : ℕ} (φ : CNF n) :
     dsimp [rfinal]
     exact repRun_source φ.length (initialRep φ)
   have hterminal : rfinal.processed = rfinal.source.length := by
+    change (repRun φ.length (initialRep φ)).processed =
+      (repRun φ.length (initialRep φ)).source.length
     have h := repRun_reaches_terminal (initialRep φ)
-    simpa [rfinal, initialRep] using h
+    rw [repRun_source] 
+    simpa [initialRep] using h
   simpa [hsource] using decode_complete rfinal hExact hterminal
 
 /-- A structural size measure for a stored clause constraint. -/
@@ -251,8 +243,11 @@ theorem initialRep_run_bitCost_quadratic {n : ℕ} (φ : CNF n) :
   have hlen : φ.length ≤ formulaBitSize φ := by
     simp [formulaBitSize]
     omega
-  simpa [initialRep, formulaBitSize] using
-    Nat.mul_le_mul_right (formulaBitSize φ) hlen
+  calc
+    φ.length * formulaBitSize φ ≤
+        formulaBitSize φ * formulaBitSize φ :=
+      Nat.mul_le_mul_right (formulaBitSize φ) hlen
+    _ = formulaBitSize φ ^ 2 := by simp [pow_two]
 
 /-- Decoder membership bit-cost hook, parameterized by stored encoding size. -/
 def decodeMembershipBitCost {n : ℕ} (r : Rep n) : ℕ :=
