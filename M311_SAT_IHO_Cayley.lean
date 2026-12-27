@@ -92,6 +92,44 @@ theorem frequency_step_calibration (f : IHOFrequency) :
     f.step * f.omega = 2 * cayleyA := by
   rw [f.calibrated, ← cayley_parameter_exact]
 
+/-- The discrete rational Cayley map acts on the stable IHO eigenmode
+    by the exact calibrated multiplier 1787/2000. -/
+theorem ihoCayleyStep_stable_mode (f : IHOFrequency) :
+    ihoCayleyStep f ⟨1, -f.omega⟩ =
+      stableModeMultiplier • (1, -f.omega) := by
+  apply Prod.ext
+  · simp [ihoCayleyStep, stableModeMultiplier]
+    rw [frequency_step_calibration f]
+    field_simp [cayley_denominator_nonzero,
+      show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
+    <;> ring
+  · simp [ihoCayleyStep, stableModeMultiplier]
+    rw [show f.step * f.omega ^ 2 =
+      (f.step * f.omega) * f.omega by ring,
+      frequency_step_calibration f]
+    field_simp [cayley_denominator_nonzero,
+      show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
+    <;> ring
+
+/-- The discrete rational Cayley map acts on the unstable IHO eigenmode
+    by the exact reciprocal multiplier 2000/1787. -/
+theorem ihoCayleyStep_unstable_mode (f : IHOFrequency) :
+    ihoCayleyStep f ⟨1, f.omega⟩ =
+      unstableModeMultiplier • (1, f.omega) := by
+  apply Prod.ext
+  · simp [ihoCayleyStep, unstableModeMultiplier]
+    rw [frequency_step_calibration f]
+    field_simp [cayley_denominator_nonzero,
+      show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
+    <;> ring
+  · simp [ihoCayleyStep, unstableModeMultiplier]
+    rw [show f.step * f.omega ^ 2 =
+      (f.step * f.omega) * f.omega by ring,
+      frequency_step_calibration f]
+    field_simp [cayley_denominator_nonzero,
+      show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
+    <;> ring
+
 #print axioms cayley_parameter_exact
 #print axioms stable_mode_is_1787_over_2000
 #print axioms unstable_mode_is_2000_over_1787
@@ -99,6 +137,8 @@ theorem frequency_step_calibration (f : IHOFrequency) :
 #print axioms ihoVectorField_stable_eigenvector
 #print axioms ihoVectorField_unstable_eigenvector
 #print axioms frequency_step_calibration
+#print axioms ihoCayleyStep_stable_mode
+#print axioms ihoCayleyStep_unstable_mode
 
 end Rotor
 end Complexity
