@@ -50,8 +50,11 @@ theorem evalClause_agrees (a : Assignment3) (c : Clause3) :
 theorem evalFormula_agrees (a : Assignment3) (φ : Formula3) :
     M311.Complexity.SAT.evalCNF (toAssignment a) (toFormula φ) =
       Ashlynn3SATRotorBridgeChannel37.verify φ a := by
-  simp [M311.Complexity.SAT.evalCNF, toFormula,
-    Ashlynn3SATRotorBridgeChannel37.verify, evalClause_agrees]
+  simp only [M311.Complexity.SAT.evalCNF, toFormula,
+    Ashlynn3SATRotorBridgeChannel37.verify, List.all_map]
+  congr 1
+  funext c
+  exact evalClause_agrees a c
 
 /-- Acceptance by the Channel-37 verifier is exactly acceptance by the
     independent repository-wide CNF witness checker. -/
