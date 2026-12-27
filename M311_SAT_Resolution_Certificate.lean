@@ -112,15 +112,15 @@ def unitContradictionRefutation {n : ℕ}
     (hpos : [positivePivot v] ∈ f)
     (hneg : [negativePivot v] ∈ f) :
     HasResolutionRefutation f := by
+  change ResolutionProof f
+    (resolveClause [positivePivot v] [negativePivot v] v)
   apply ResolutionProof.resolve
-    (v := v)
     (left := [positivePivot v])
     (right := [negativePivot v])
   · exact ResolutionProof.input hpos
   · exact ResolutionProof.input hneg
   · simp [positivePivot]
   · simp [negativePivot]
-  · simp [resolveClause, removeLiteral, positivePivot, negativePivot]
 
 #print axioms opposite_literals_conflict
 #print axioms resolveClause_sound
