@@ -21,9 +21,9 @@ abbrev SymConstraint (n : ℕ) := CNF n
 def evalConstraint {n : ℕ} (a : Assignment n) (s : SymConstraint n) : Bool :=
   evalCNF a s
 
-/-- The first k clauses of a formula, interpreted as a Boolean constraint. -/
-def satisfiesPrefix {n : ℕ} (φ : CNF n) (k : ℕ) (a : Assignment n) : Bool :=
-  evalCNF a (φ.take k)
+/-- The first k clauses of a formula, interpreted propositionally. -/
+def satisfiesPrefix {n : ℕ} (φ : CNF n) (k : ℕ) (a : Assignment n) : Prop :=
+  evalCNF a (φ.take k) = true
 
 /-- The compact authoritative state.  Only this object is changed by repStep. -/
 structure Rep (n : ℕ) where
@@ -65,8 +65,8 @@ def repStep {n : ℕ} (r : Rep n) : Rep n :=
 /-- Appending one clause to a prefix gives the next prefix. -/
 private theorem satisfiesPrefix_step {n : ℕ}
     (φ : CNF n) {k : ℕ} (hk : k < φ.length) (a : Assignment n) :
-    satisfiesPrefix φ (k + 1) a =
-      (satisfiesPrefix φ k a && evalClause a φ[k]) := by
+    satisfiesPrefix φ (k + 1) a ↔
+      satisfiesPrefix φ k a ∧ evalClause a φ[k] = true := by
   unfold satisfiesPrefix
   have htake : φ.take (k + 1) = φ.take k ++ [φ[k]] := by
     simpa [Nat.add_comm] using (List.take_add_one φ k hk)
@@ -89,9 +89,13 @@ theorem repStep_preserves_exactness {n : ℕ}
   · change
       (evalClause a r.source[r.processed] && evalCNF a r.constraint) = true ↔
         satisfiesPrefix r.source (r.processed + 1) a
-    rw [Bool.and_eq_true, hExact a]
-    have hstep := satisfiesPrefix_step r.source hlt a
-    simpa [and_comm] using hstep.symm
+    rw [Bool.and_eq_true]
+    have hprev : evalCNF a r.constraint = true ↔
+        satisfiesPrefix r.source r.processed a := by
+      simpa [decode, evalConstraint] using hExact a
+    rw [hprev]
+    exact (satisfiesPrefix_step r.source hlt a).symm.trans
+      (by simp [and_comm])
   · exact hExact a
 
 /-- Every active transition advances the processed-clause cursor by one. -/
@@ -100,20 +104,17 @@ theorem repStep_progress {n : ℕ} (r : Rep n)
     (repStep r).processed = r.processed + 1 := by
   simp [repStep, h]
 
-/-- At the terminal cursor, the decoded constraint is the complete CNF. -/
+/-- At the terminal cursor, exact filtering is full-CNF satisfaction. -/
 theorem decode_complete {n : ℕ} (r : Rep n)
-    (h : r.processed = r.source.length) :
+    (hExact : ExactFilter r) (h : r.processed = r.source.length) :
     ∀ a, a ∈ decode r ↔ evalCNF a r.source = true := by
   intro a
-  rw [ExactFilter] at *
-  have hexact := (repStep_preserves_exactness r) -- independent preservation lemma
-  have hprefix : satisfiesPrefix r.source r.processed a = evalCNF a r.source := by
-    simp [satisfiesPrefix, h]
-  change (evalConstraint a r.constraint = true) ↔ _
-  rw [hprefix]
-  exact rfl
+  calc
+    a ∈ decode r ↔ satisfiesPrefix r.source r.processed a := hExact a
+    _ ↔ evalCNF a r.source = true := by
+      simp [satisfiesPrefix, h]
 
-/-- A simple structural size measure for the stored clause constraint. -/
+/-- A structural size measure for the stored clause constraint. -/
 def constraintNodeCount {n : ℕ} (s : SymConstraint n) : ℕ :=
   s.foldl (fun count clause => count + clause.length + 1) 0
 
@@ -125,7 +126,7 @@ not a measured Lean runtime benchmark.
 def repStepBitCost {n : ℕ} (r : Rep n) : ℕ :=
   Nat.log2 (r.processed + 1) + 2
 
-/-- Decoder membership cost hook: inspect the stored clauses and their literals. -/
+/-- Decoder membership cost hook: inspect stored clauses and their literals. -/
 def decodeMembershipBitCost {n : ℕ} (r : Rep n) : ℕ :=
   constraintNodeCount r.constraint
 
