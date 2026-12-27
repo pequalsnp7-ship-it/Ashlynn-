@@ -58,3 +58,11 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.resolutionProof_sound
 #print axioms M311.Complexity.SAT.resolution_refutation_proves_unsat
 #print axioms M311.Complexity.SAT.unitContradictionRefutation
+
+#print axioms M311.Complexity.SAT.NSISExecution.logical_lane_partition_exact
+#print axioms M311.Complexity.SAT.NSISExecution.lane_block_has_exact_size
+#print axioms M311.Complexity.SAT.NSISExecution.last_lane_ends_at_namespace_limit
+#print axioms M311.Complexity.SAT.NSISExecution.assignmentTransition_preserves_forced
+#print axioms M311.Complexity.SAT.NSISExecution.every_free_coordinate_is_scheduled
+#print axioms M311.Complexity.SAT.NSISExecution.integrated_innovation_flips_scheduled_coordinate
+#print axioms M311.Complexity.SAT.NSISExecution.integrated_innovation_preserves_fixed_coordinates
