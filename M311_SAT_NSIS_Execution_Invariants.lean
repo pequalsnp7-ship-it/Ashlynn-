@@ -55,13 +55,13 @@ theorem every_logical_agent_has_a_lane (agent : Nat)
   · have hpositive : 0 < logicalAgentsPerLane := by
       norm_num [logicalAgentsPerLane]
     have hdiv : agent / logicalAgentsPerLane < laneCount := by
-      rw [← logical_lane_partition_exact]
-      exact (Nat.div_lt_iff_lt_mul hpositive).2 (by
-        simpa [logical_lane_partition_exact] using hagent)
+      apply (Nat.div_lt_iff_lt_mul hpositive).2
+      simpa [logical_lane_partition_exact] using hagent
     exact hdiv
   · simp [laneStart]
     exact Nat.div_mul_le_self agent logicalAgentsPerLane
   · simp [laneEnd]
+    norm_num [logicalAgentsPerLane]
     have hpositive : 0 < logicalAgentsPerLane := by
       norm_num [logicalAgentsPerLane]
     have hlt : agent % logicalAgentsPerLane < logicalAgentsPerLane :=
