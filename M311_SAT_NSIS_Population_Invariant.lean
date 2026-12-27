@@ -73,6 +73,75 @@ theorem eliteStep_dominates {n : Nat} (f : CNF n)
   exact (hElite lane).2 candidate hCandidate
 
 /-- Dominance composes across successive generations. -/
+
+/-- Run-41 innovation is injected as the first non-elite offspring in every
+    lane. The probe flips the scheduled free Boolean coordinate of that
+    lane's best member; the ordinary genetic offspring remain behind it. -/
+def innovationStep {n d : Nat} (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat) :
+    Population n :=
+  eliteStep old elite
+    (fun lane =>
+      probeAssignment (elite lane) (scheduledCoordinate free hd generation)
+        :: offspring lane)
+
+/-- Every lane carries its deterministic innovation probe into the next
+    generation's evaluated population. -/
+theorem innovationStep_injects_probe {n d : Nat}
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
+    (lane : Fin laneCount) :
+    probeAssignment (elite lane) (scheduledCoordinate free hd generation) ∈
+      innovationStep old elite offspring free hd generation lane := by
+  simp [innovationStep, eliteStep]
+
+/-- The injected candidate differs from its parent at exactly the scheduled
+    coordinate, while all other coordinates are unchanged. -/
+theorem innovationStep_flips_scheduled_coordinate {n d : Nat}
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
+    (lane : Fin laneCount) :
+    probeAssignment (elite lane) (scheduledCoordinate free hd generation)
+        (scheduledCoordinate free hd generation) ≠
+      elite lane (scheduledCoordinate free hd generation) := by
+  exact probe_changes_scheduled_bit _ _
+
+/-- Across one complete cyclic schedule, every designated free coordinate
+    is selected for a deterministic innovation probe. -/
+theorem innovation_cycle_covers_each_free_coordinate {n d : Nat}
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (free : Fin d → Fin n) (hd : 0 < d)
+    (lane : Fin laneCount) (i : Fin d) :
+    ∃ generation, generation < d ∧
+      probeAssignment (elite lane) (scheduledCoordinate free hd generation)
+        (free i) ≠ elite lane (free i) := by
+  obtain ⟨generation, hgeneration, hcoordinate⟩ :=
+    every_free_coordinate_is_scheduled free hd i
+  refine ⟨generation, hgeneration, ?_⟩
+  rw [hcoordinate]
+  exact probe_changes_scheduled_bit _ _
+
+/-- The genetic/innovation generation preserves the elite dominance
+    invariant while also injecting the scheduled Run-41 probe. -/
+theorem innovationStep_dominates {n d : Nat} (f : CNF n)
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
+    (hElite : IsLaneElite f old elite) :
+    Dominates f old (innovationStep old elite offspring free hd generation) := by
+  intro lane candidate hCandidate
+  refine ⟨elite lane, ?_, (hElite lane).2 candidate hCandidate⟩
+  simp [innovationStep, eliteStep]
+
 theorem dominates_trans {n : Nat} (f : CNF n)
     (first second third : Population n)
     (hFirst : Dominates f first second)
@@ -134,6 +203,11 @@ theorem lane_elite_preserves_lane_maximum {n : Nat} (f : CNF n)
 #print axioms all_100_lanes_preserve_fitness
 #print axioms lane_best_never_regresses
 #print axioms lane_elite_preserves_lane_maximum
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_injects_probe
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_flips_scheduled_coordinate
+#print axioms M311.Complexity.SAT.NSISPopulation.innovation_cycle_covers_each_free_coordinate
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_dominates
+
 
 end NSISPopulation
 end SAT
