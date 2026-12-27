@@ -5,6 +5,7 @@ import M311_SAT_Resolution_Certificate
 import M311_SAT_NSIS_Execution_Invariants
 import M311_SAT_NSIS_Population_Invariant
 import M311_SAT_IHO_Cayley
+import M311_IHO_Frequency_Plucker
 
 /-!
 The authoritative Gmail master certificate and companion contract sources
@@ -54,3 +55,12 @@ here. The gate rejects an empty or malformed axiom report.
 #print axioms M311.Complexity.Rotor.ihoCayleyStep_stable_mode_p
 #print axioms M311.Complexity.Rotor.ihoCayleyStep_unstable_mode_q
 #print axioms M311.Complexity.Rotor.ihoCayleyStep_unstable_mode_p
+
+-- Exact rational IHO frequency and Plücker/Klein bridge.
+#print axioms M311.Geometry.wedge_coordinates_satisfy_klein
+#print axioms M311.Geometry.kleinRat_scale
+#print axioms M311.Geometry.plucker_band_ordered
+#print axioms M311.Complexity.Rotor.iho_frequency_band_ordered
+#print axioms M311.Complexity.Rotor.joint_state_has_banded_frequency
+#print axioms M311.Complexity.Rotor.joint_state_has_klein_point
+#print axioms M311.Complexity.Rotor.joint_state_band_coordinate_admissible
