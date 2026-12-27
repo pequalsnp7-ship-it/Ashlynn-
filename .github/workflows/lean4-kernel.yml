@@ -45,3 +45,6 @@ jobs:
 
       - name: Run exported theorem axiom audit
         run: lake env lean M311_Axiom_Audit.lean
+
+      - name: Run scratch certificate axiom gate
+        run: bash scripts/audit-m311-certificate.sh
