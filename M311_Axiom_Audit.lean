@@ -46,3 +46,9 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.Rotor.ihoVectorField_stable_eigenvector
 #print axioms M311.Complexity.Rotor.ihoVectorField_unstable_eigenvector
 #print axioms M311.Complexity.Rotor.frequency_step_calibration
+
+#print axioms Ashlynn3SATCanonicalBridge.evalLiteral_agrees
+#print axioms Ashlynn3SATCanonicalBridge.evalClause_agrees
+#print axioms Ashlynn3SATCanonicalBridge.evalFormula_agrees
+#print axioms Ashlynn3SATCanonicalBridge.verifier_agrees_with_canonical_checker
+#print axioms Ashlynn3SATCanonicalBridge.channel37_readout_is_canonical_sat_witness
