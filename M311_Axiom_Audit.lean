@@ -52,3 +52,9 @@ being executed is not an axiom audit.
 #print axioms Ashlynn3SATCanonicalBridge.evalFormula_agrees
 #print axioms Ashlynn3SATCanonicalBridge.verifier_agrees_with_canonical_checker
 #print axioms Ashlynn3SATCanonicalBridge.channel37_readout_is_canonical_sat_witness
+
+#print axioms M311.Complexity.SAT.opposite_literals_conflict
+#print axioms M311.Complexity.SAT.resolveClause_sound
+#print axioms M311.Complexity.SAT.resolutionProof_sound
+#print axioms M311.Complexity.SAT.resolution_refutation_proves_unsat
+#print axioms M311.Complexity.SAT.unitContradictionRefutation
