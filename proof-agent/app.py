@@ -80,4 +80,5 @@ class H(BaseHTTPRequestHandler):
    return self.sendj({"saved":True})
   return self.sendj({"error":"not found"},404)
  def log_message(self,*a):pass
-if __name__=="__main__":print("http://127.0.0.1:8787");ThreadingHTTPServer(("0.0.0.0",8787),H).serve_forever()
+if __name__=="__main__":
+ port=int(os.environ.get("PORT","8787"));print(f"http://127.0.0.1:{port}");ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()
