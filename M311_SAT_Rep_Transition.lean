@@ -70,8 +70,11 @@ private theorem satisfiesPrefix_step {n : ℕ}
   unfold satisfiesPrefix
   have htake : φ.take (k + 1) = φ.take k ++ [φ[k]] := by
     simpa [Nat.add_comm] using (List.take_add_one φ k hk)
-  rw [htake]
-  simp [evalCNF, List.all_append, Bool.and_eq_true, and_assoc, and_left_comm, and_comm]
+  have hAll : evalCNF a (φ.take k ++ [φ[k]]) =
+      (evalCNF a (φ.take k) && evalClause a φ[k]) := by
+    simp [evalCNF, List.all_append]
+  rw [htake, hAll]
+  simp [Bool.and_eq_true, and_comm]
 
 /-- The initial representation satisfies the exact-prefix invariant. -/
 theorem initialRep_exact {n : ℕ} (φ : CNF n) :
@@ -121,6 +124,7 @@ theorem repRun_reaches_terminal {n : ℕ} (r : Rep n) :
   generalize hd : r.source.length - r.processed = d
   induction d generalizing r with
   | zero =>
+      have hbound := r.bound
       have hp : r.processed = r.source.length := by omega
       simp [repRun, hp]
   | succ d ih =>
