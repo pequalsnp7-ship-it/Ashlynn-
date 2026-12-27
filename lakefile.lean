@@ -23,6 +23,7 @@ lean_lib M311_SAT_Symbolic_Population
 lean_lib M311_SAT_Rep_Transition
 lean_lib M311_SAT_Readout64
 lean_lib M311_SAT_Rotor_Bridge_Channel37
+lean_lib M311_SAT_3Var_Canonical_Bridge
 lean_lib M311_SAT_IHO_Cayley
 lean_lib M311
 
