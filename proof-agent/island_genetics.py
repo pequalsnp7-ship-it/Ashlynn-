@@ -42,6 +42,14 @@ def _fitness(clauses: Sequence[Sequence[int]], bits: tuple[bool, ...]) -> int:
     )
 
 
+def _probe_assignment(bits: tuple[bool, ...], coordinate: int) -> tuple[bool, ...]:
+    """Run-41 deterministic innovation: flip exactly one scheduled free bit."""
+    if not bits or not 0 <= coordinate < len(bits):
+        raise ValueError("innovation coordinate must index a nonempty assignment")
+    return tuple(not bit if index == coordinate else bit
+                 for index, bit in enumerate(bits))
+
+
 def _make_island(lane: int, n: int, size: int, seed: int) -> Island:
     rng = random.Random(seed + lane * 0x9E3779B1)
     start, end = logical_agent_range(lane)
@@ -78,12 +86,19 @@ def _evolve_one(
                 child[i] = not child[i]
         next_population.append(tuple(child))
 
+    # Run-41 deterministic innovation is injected once per lane/generation.
+    # Every free Boolean coordinate is visited cyclically; the probe is kept
+    # in the next population so it is evaluated by the following generation.
+    probe_coordinate = generation % n
+    innovation_probe = _probe_assignment(best, probe_coordinate)
+    next_population[elite_count] = innovation_probe
+
     # Diversity repair / resampling: replace duplicate-heavy tail with fresh
-    # individuals, without touching the elite set.
+    # individuals, without touching elites or the scheduled innovation probe.
     unique = set(next_population)
     diversity_floor = max(2, len(next_population) // 3)
     if len(unique) < diversity_floor:
-        for index in range(len(next_population) - 1, elite_count - 1, -1):
+        for index in range(len(next_population) - 1, elite_count, -1):
             if len(unique) >= diversity_floor:
                 break
             candidate = tuple(bool(island.rng.getrandbits(1)) for _ in range(n))
