@@ -31,6 +31,7 @@ lean_lib M311_SAT_NSIS_Population_Invariant
 lean_lib M311_SAT_IHO_Cayley
 lean_lib M311_IHO_Frequency_Plucker
 lean_lib M311_Plucker_Frame_Action
+lean_lib M311_IHO_Cayley_Gr24
 lean_lib M311
 
 lean_lib M311_SAT_FiniteWitness
