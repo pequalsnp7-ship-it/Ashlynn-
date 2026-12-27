@@ -103,10 +103,8 @@ theorem frequency_step_calibration (f : IHOFrequency) :
 theorem ihoCayleyStep_stable_mode_q (f : IHOFrequency) :
     (ihoCayleyStep f ⟨1, -f.omega⟩).q = stableModeMultiplier := by
   simp [ihoCayleyStep]
-  rw [show f.step * f.omega ^ 2 = (2 * cayleyA) * f.omega by
-    calc
-      f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
-      _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
+  rw [show f.step * f.omega = 2 * cayleyA by
+    exact frequency_step_calibration f]
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
@@ -118,8 +116,10 @@ theorem ihoCayleyStep_stable_mode_p (f : IHOFrequency) :
     (ihoCayleyStep f ⟨1, -f.omega⟩).p =
       -stableModeMultiplier * f.omega := by
   simp [ihoCayleyStep]
-  rw [show f.step * f.omega = 2 * cayleyA by
-    exact frequency_step_calibration f]
+  rw [show f.step * f.omega ^ 2 = (2 * cayleyA) * f.omega by
+    calc
+      f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
+      _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
@@ -130,10 +130,8 @@ theorem ihoCayleyStep_stable_mode_p (f : IHOFrequency) :
 theorem ihoCayleyStep_unstable_mode_q (f : IHOFrequency) :
     (ihoCayleyStep f ⟨1, f.omega⟩).q = unstableModeMultiplier := by
   simp [ihoCayleyStep]
-  rw [show f.step * f.omega ^ 2 = (2 * cayleyA) * f.omega by
-    calc
-      f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
-      _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
+  rw [show f.step * f.omega = 2 * cayleyA by
+    exact frequency_step_calibration f]
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
@@ -145,8 +143,10 @@ theorem ihoCayleyStep_unstable_mode_p (f : IHOFrequency) :
     (ihoCayleyStep f ⟨1, f.omega⟩).p =
       unstableModeMultiplier * f.omega := by
   simp [ihoCayleyStep]
-  rw [show f.step * f.omega = 2 * cayleyA by
-    exact frequency_step_calibration f]
+  rw [show f.step * f.omega ^ 2 = (2 * cayleyA) * f.omega by
+    calc
+      f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
+      _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
