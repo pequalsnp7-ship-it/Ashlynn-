@@ -67,14 +67,22 @@ private theorem satisfiesPrefix_step {n : ℕ}
     (φ : CNF n) {k : ℕ} (hk : k < φ.length) (a : Assignment n) :
     satisfiesPrefix φ (k + 1) a ↔
       satisfiesPrefix φ k a ∧ evalClause a φ[k] = true := by
-  unfold satisfiesPrefix
+  unfold satisfiesPrefix evalCNF
   have htake : φ.take (k + 1) = φ.take k ++ [φ[k]] := by
     simpa [Nat.add_comm] using (List.take_add_one φ k hk)
-  have hAll : evalCNF a (φ.take k ++ [φ[k]]) =
-      (evalCNF a (φ.take k) && evalClause a φ[k]) := by
-    simp [evalCNF, List.all_append]
-  rw [htake, hAll]
-  simp [Bool.and_eq_true, and_comm]
+  rw [htake]
+  simp only [List.all_eq_true]
+  constructor
+  · intro h
+    constructor
+    · intro x hx
+      exact h x (List.mem_append.mpr (Or.inl hx))
+    · exact h _ (List.mem_append.mpr (Or.inr (by simp)))
+  · rintro ⟨hprefix, hclause⟩ x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact hprefix x hx
+    · have hxEq : x = φ[k] := List.mem_singleton.mp hx
+      simpa [hxEq] using hclause
 
 /-- The initial representation satisfies the exact-prefix invariant. -/
 theorem initialRep_exact {n : ℕ} (φ : CNF n) :
