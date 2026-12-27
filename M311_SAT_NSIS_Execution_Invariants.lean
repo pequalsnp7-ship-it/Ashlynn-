@@ -33,7 +33,7 @@ def laneEnd (lane : Fin laneCount) : Nat :=
 
 theorem lane_block_has_exact_size (lane : Fin laneCount) :
     laneEnd lane - laneStart lane = logicalAgentsPerLane := by
-  simp [laneStart, laneEnd]
+  simp [laneStart, laneEnd, Nat.add_mul]
   omega
 
 theorem first_lane_starts_at_zero :
