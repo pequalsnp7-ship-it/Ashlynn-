@@ -103,6 +103,34 @@ theorem repStep_progress {n : ℕ} (r : Rep n)
     (repStep r).processed = r.processed + 1 := by
   simp [repStep, h]
 
+/-- Repeatedly apply the concrete one-clause transition. -/
+def repRun {n : ℕ} : ℕ → Rep n → Rep n
+  | 0, r => r
+  | k + 1, r => repRun k (repStep r)
+
+/-- The remaining-clause rank strictly decreases on every active step. -/
+theorem repStep_remaining_decreases {n : ℕ} (r : Rep n)
+    (h : r.processed < r.source.length) :
+    r.source.length - (repStep r).processed < r.source.length - r.processed := by
+  rw [repStep_progress r h]
+  omega
+
+/-- Exactly the remaining-clause count of steps reaches the terminal cursor. -/
+theorem repRun_reaches_terminal {n : ℕ} (r : Rep n) :
+    (repRun (r.source.length - r.processed) r).processed = r.source.length := by
+  generalize hd : r.source.length - r.processed = d
+  induction d generalizing r with
+  | zero =>
+      have hp : r.processed = r.source.length := by omega
+      simp [repRun, hp]
+  | succ d ih =>
+      have hlt : r.processed < r.source.length := by omega
+      have hnext : (repStep r).source.length - (repStep r).processed = d := by
+        simp [repStep, hlt]
+        omega
+      rw [hd]
+      exact ih (repStep r) hnext
+
 /-- At the terminal cursor, exact filtering is full-CNF satisfaction. -/
 theorem decode_complete {n : ℕ} (r : Rep n)
     (hExact : ExactFilter r) (h : r.processed = r.source.length) :
@@ -125,9 +153,18 @@ not a measured Lean runtime benchmark.
 def repStepBitCost {n : ℕ} (r : Rep n) : ℕ :=
   Nat.log2 (r.processed + 1) + 2
 
-/-- Decoder membership cost hook: inspect stored clauses and their literals. -/
+/-- Bit length of a literal's variable index, polarity, and fixed encoding overhead. -/
+def literalBitSize {n : ℕ} (l : Literal n) : ℕ :=
+  Nat.log2 (l.varIndex.val + 1) + 2
+
+/-- Encoded bit size of the symbolic clause constraint. -/
+def constraintBitSize {n : ℕ} (s : SymConstraint n) : ℕ :=
+  s.foldl (fun total clause =>
+    total + 1 + clause.foldl (fun bits lit => bits + literalBitSize lit) 0) 0
+
+/-- Decoder membership bit-cost hook, parameterized by the stored encoding size. -/
 def decodeMembershipBitCost {n : ℕ} (r : Rep n) : ℕ :=
-  constraintNodeCount r.constraint
+  constraintBitSize r.constraint
 
 /-- No runtime emptiness-query implementation exists in this baseline. -/
 def emptinessQueryBitCost {n : ℕ} (_r : Rep n) : Option ℕ := none
