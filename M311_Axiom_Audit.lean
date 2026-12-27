@@ -39,3 +39,10 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.tinySatWitnessP110_accepted
 #print axioms M311.Complexity.SAT.tinySatWitnessP110_satisfies
 #print axioms M311.Complexity.SAT.tinySatFixture_isSAT
+#print axioms M311.Complexity.Rotor.cayley_parameter_exact
+#print axioms M311.Complexity.Rotor.stable_mode_is_1787_over_2000
+#print axioms M311.Complexity.Rotor.unstable_mode_is_2000_over_1787
+#print axioms M311.Complexity.Rotor.stable_unstable_modes_reciprocal
+#print axioms M311.Complexity.Rotor.ihoVectorField_stable_eigenvector
+#print axioms M311.Complexity.Rotor.ihoVectorField_unstable_eigenvector
+#print axioms M311.Complexity.Rotor.frequency_step_calibration
