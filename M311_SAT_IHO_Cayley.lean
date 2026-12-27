@@ -105,11 +105,11 @@ theorem ihoCayleyStep_stable_mode_q (f : IHOFrequency) :
   simp [ihoCayleyStep]
   rw [show f.step * f.omega = 2 * cayleyA by
     exact frequency_step_calibration f]
+  unfold stableModeMultiplier
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
-  unfold stableModeMultiplier
-  <;> ring_nf
+  <;> ring
 
 /-- Stable eigenmode: exact p-coordinate multiplier. -/
 theorem ihoCayleyStep_stable_mode_p (f : IHOFrequency) :
@@ -120,11 +120,11 @@ theorem ihoCayleyStep_stable_mode_p (f : IHOFrequency) :
     calc
       f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
       _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
+  unfold stableModeMultiplier
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
-  unfold stableModeMultiplier
-  <;> ring_nf
+  <;> ring
 
 /-- Unstable eigenmode: exact q-coordinate multiplier. -/
 theorem ihoCayleyStep_unstable_mode_q (f : IHOFrequency) :
@@ -132,11 +132,11 @@ theorem ihoCayleyStep_unstable_mode_q (f : IHOFrequency) :
   simp [ihoCayleyStep]
   rw [show f.step * f.omega = 2 * cayleyA by
     exact frequency_step_calibration f]
+  unfold unstableModeMultiplier
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
-  unfold unstableModeMultiplier
-  <;> ring_nf
+  <;> ring
 
 /-- Unstable eigenmode: exact p-coordinate multiplier. -/
 theorem ihoCayleyStep_unstable_mode_p (f : IHOFrequency) :
@@ -147,11 +147,11 @@ theorem ihoCayleyStep_unstable_mode_p (f : IHOFrequency) :
     calc
       f.step * f.omega ^ 2 = (f.step * f.omega) * f.omega := by ring
       _ = (2 * cayleyA) * f.omega := by rw [frequency_step_calibration]]
+  unfold unstableModeMultiplier
   field_simp [cayley_denominator_nonzero,
     show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA],
     show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
-  unfold unstableModeMultiplier
-  <;> ring_nf
+  <;> ring
 
 #print axioms cayley_parameter_exact
 #print axioms stable_mode_is_1787_over_2000
