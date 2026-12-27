@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 LANE_COUNT = 1000
-DEFAULT_WORKERS = max(1, min(32, os.cpu_count() or 4))
+DEFAULT_WORKERS = max(1, min(4, os.cpu_count() or 2))
 DB_PATH = os.environ.get("M311_LANE_DB", str(Path(__file__).with_name("lanes.sqlite3")))
 _LOCK = threading.RLock()
 
