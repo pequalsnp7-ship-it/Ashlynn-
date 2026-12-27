@@ -103,7 +103,7 @@ def set_lane(lane_id, action, payload=None):
                         (now, now, lane_id))
             _event(con, lane_id, "queued", "Lane queued for bounded worker dispatch.")
         elif action == "stop":
-            if row["status"] not in ("running", "queued"):
+            if row["status"] not in ("running", "leased", "queued"):
                 return {"accepted": False, "lane": dict(row)}
             con.execute("UPDATE lanes SET status='stopped',worker_id=NULL,finished=?,updated=? WHERE lane_id=?",
                         (now, now, lane_id))
@@ -139,13 +139,13 @@ def dispatch(worker_limit=None):
     """
     cap = max(1, min(DEFAULT_WORKERS, int(worker_limit or DEFAULT_WORKERS)))
     with _LOCK, _connect() as con:
-        active = con.execute("SELECT COUNT(*) FROM lanes WHERE status='running'").fetchone()[0]
+        active = con.execute("SELECT COUNT(*) FROM lanes WHERE status IN ('running','leased')").fetchone()[0]
         slots = max(0, cap - active)
         rows = con.execute("SELECT lane_id FROM lanes WHERE status='queued' ORDER BY lane_index LIMIT ?",
                            (slots,)).fetchall()
         for row in rows:
             lid = row["lane_id"]
-            con.execute("UPDATE lanes SET status='running',worker_id=?,updated=? WHERE lane_id=? AND status='queued'",
+            con.execute("UPDATE lanes SET status='leased',worker_id=?,updated=? WHERE lane_id=? AND status='queued'",
                         (f"m311-worker-{active + 1}", time.time(), lid))
             _event(con, lid, "leased", "Assigned to bounded worker pool.")
         con.commit()
