@@ -8,6 +8,7 @@ import M311_SAT_Population_Bridge
 import M311_SAT_Symbolic_Population
 import M311_SAT_Rep_Transition
 import M311_SAT_Readout64
+import M311_SAT_Rotor_Bridge_Channel37
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 
