@@ -6,7 +6,7 @@ from lean_worker_pool import pool as lean_pool
 from island_genetics import run_island_genetics, DEFAULT_GENERATIONS
 from task_workspaces import snapshot as workspace_snapshot, start as workspace_start, stop as workspace_stop
 from urllib.parse import urlparse, parse_qs
-from lane_registry import snapshot as lane_snapshot, set_lane as lane_set, dispatch as lane_dispatch
+from lane_registry import snapshot as lane_snapshot, set_lane as lane_set, dispatch as lane_dispatch\nfrom lane_executor import start as lane_workers_start
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
