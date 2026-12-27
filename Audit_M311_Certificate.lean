@@ -6,6 +6,7 @@ import M311_SAT_NSIS_Execution_Invariants
 import M311_SAT_NSIS_Population_Invariant
 import M311_SAT_IHO_Cayley
 import M311_IHO_Frequency_Plucker
+import M311_Plucker_Frame_Action
 
 /-!
 The authoritative Gmail master certificate and companion contract sources
