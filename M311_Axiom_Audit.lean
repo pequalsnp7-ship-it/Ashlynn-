@@ -13,6 +13,12 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.exhaustiveDecision_correct
 #print axioms M311.Complexity.SAT.populationDecision_correct
 #print axioms M311.Complexity.SAT.symbolicPopulationDecision_correct
+#print axioms M311.Complexity.SAT.initialRep_exact
+#print axioms M311.Complexity.SAT.repStep_preserves_exactness
+#print axioms M311.Complexity.SAT.repStep_progress
+#print axioms M311.Complexity.SAT.repStep_remaining_decreases
+#print axioms M311.Complexity.SAT.repRun_reaches_terminal
+#print axioms M311.Complexity.SAT.decode_complete
 #print axioms M311.Complexity.Progress.rank_relation_wellFounded
 #print axioms M311.Complexity.Progress.strict_progress_excludes_self_loop
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
