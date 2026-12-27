@@ -20,6 +20,7 @@ import M311_SAT_NSIS_Population_Invariant
 import M311_SAT_IHO_Cayley
 import M311_IHO_Frequency_Plucker
 import M311_Plucker_Frame_Action
+import M311_IHO_Cayley_Gr24
 import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 
