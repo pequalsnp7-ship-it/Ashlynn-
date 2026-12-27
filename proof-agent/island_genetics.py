@@ -1,4 +1,4 @@
-"""100-lane island genetic engine for Ashlynn M-311.
+"""100-lane island population engine for Ashlynn M-311.
 
 The 77T logical-agent namespace is partitioned arithmetically across lanes.
 It is an addressable logical population, NOT 77T instantiated processes or
@@ -33,6 +33,11 @@ class Island:
     rng: random.Random
     logical_start: int
     logical_end: int
+    # Hold one anchor fixed while the deterministic innovation sweep visits
+    # every Boolean coordinate. This makes the n probes a complete 1-flip
+    # neighborhood of that anchor, rather than n flips of moving best states.
+    probe_anchor: tuple[bool, ...] | None = None
+    probe_cursor: int = 0
 
 
 def _fitness(clauses: Sequence[Sequence[int]], bits: tuple[bool, ...]) -> int:
@@ -43,7 +48,7 @@ def _fitness(clauses: Sequence[Sequence[int]], bits: tuple[bool, ...]) -> int:
 
 
 def _probe_assignment(bits: tuple[bool, ...], coordinate: int) -> tuple[bool, ...]:
-    """Run-41 deterministic innovation: flip exactly one scheduled free bit."""
+    """Flip exactly one scheduled Boolean coordinate."""
     if not bits or not 0 <= coordinate < len(bits):
         raise ValueError("innovation coordinate must index a nonempty assignment")
     return tuple(not bit if index == coordinate else bit
@@ -86,12 +91,19 @@ def _evolve_one(
                 child[i] = not child[i]
         next_population.append(tuple(child))
 
-    # Run-41 deterministic innovation is injected once per lane/generation.
-    # Every free Boolean coordinate is visited cyclically; the probe is kept
-    # in the next population so it is evaluated by the following generation.
-    probe_coordinate = generation % n
-    innovation_probe = _probe_assignment(best, probe_coordinate)
+    # Deterministic M-311 innovation: visit every one-bit neighbor of a fixed
+    # anchor in coordinate order. The probe is evaluated next generation.
+    if island.probe_anchor is None or len(island.probe_anchor) != n:
+        island.probe_anchor = best
+        island.probe_cursor = 0
+    probe_coordinate = island.probe_cursor
+    innovation_probe = _probe_assignment(island.probe_anchor, probe_coordinate)
     next_population[elite_count] = innovation_probe
+    if probe_coordinate + 1 == n:
+        island.probe_anchor = best
+        island.probe_cursor = 0
+    else:
+        island.probe_cursor = probe_coordinate + 1
 
     # Diversity repair / resampling: replace duplicate-heavy tail with fresh
     # individuals, without touching elites or the scheduled innovation probe.
@@ -118,10 +130,13 @@ def run_island_genetics(
     stop_event: Event | None = None,
     on_generation: Callable[[dict], None] | None = None,
 ) -> dict:
-    """Run 100 bounded islands concurrently; returns SAT candidate or UNKNOWN.
+    """Run 100 bounded islands; returns a SAT candidate or UNKNOWN.
 
-    The independent caller must re-run the original-CNF verifier before
-    accepting a candidate. No exhaustive fallback and no UNSAT inference.
+    Each complete n-generation innovation cycle injects all n one-bit
+    neighbors of one fixed anchor per island. The independent caller must
+    re-run the original-CNF verifier before accepting a candidate. This
+    neighborhood sweep is not exhaustive SAT search and proves no UNSAT
+    result. No exhaustive fallback and no UNSAT inference are performed.
     """
     if variables < 1:
         raise ValueError("variables must be positive")
@@ -160,6 +175,7 @@ def run_island_genetics(
                 "diversity_min": min(item[4] for item in results),
                 "logical_agents_addressable": LOGICAL_AGENT_COUNT,
                 "logical_agents_per_lane": LOGICAL_AGENT_COUNT // LANE_COUNT,
+                "innovation_coordinates_next": min(island.probe_cursor for island in islands),
             }
             history.append(record)
             if on_generation is not None:

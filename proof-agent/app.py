@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Autonomous 100-lane gradient-free CNF worker using island genetic evolution."""
+"""Autonomous 100-lane Boolean CNF population engine for Ashlynn M-311."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
-from island_genetics import run_island_genetics
+from island_genetics import run_island_genetics, DEFAULT_GENERATIONS
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -14,20 +14,22 @@ def digest(f):return hashlib.sha256(json.dumps(f,sort_keys=True).encode()).hexdi
 def run(f,popn=128,seed=311):
  global S
  n=f.get("variables",0);C=f.get("clauses",[])
- if not isinstance(n,int) or not 1<=n<=256 or not C or any(not cl or any(type(x)is not int or x==0 or abs(x)>n for x in cl) for cl in C):raise ValueError("CNF schema invalid")
+ if type(n)is not int or not 1<=n<=256 or not isinstance(C,list) or any(not isinstance(cl,(list,tuple)) or any(type(x)is not int or x==0 or abs(x)>n for x in cl) for cl in C):raise ValueError("CNF schema invalid")
  with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),lanes=100,logical_agents_addressable=77000000000000)
  log("start",f"{n} variables, {len(C)} clauses; 100 lanes; 77T logical-agent namespace")
  def progress(record):
-  with lock:S.update(generation=record["generation"],evaluations=record["evaluations"],best_score=record["best_satisfied_clauses"],lanes=record["lanes_active"],logical_agents_addressable=record["logical_agents_addressable"],best_lane=record["best_lane"])
+  with lock:S.update(generation=record["generation"],evaluations=record["evaluations"],best_score=record["best_satisfied_clauses"],lanes=record["lanes_active"],logical_agents_addressable=record["logical_agents_addressable"],best_lane=record["best_lane"],innovation_coordinates_next=record["innovation_coordinates_next"])
   if record["generation"]%10==0:log("generation",record)
- result=run_island_genetics(C,n,popn,seed,100,stop,progress)
+ # One full coordinate sweep requires n innovation generations plus one
+ # generation to score the final injected neighbor.
+ result=run_island_genetics(C,n,popn,seed,max(DEFAULT_GENERATIONS,n+1),stop,progress)
  candidate=result.get("candidate")
- if candidate is not None and verify(C,candidate):
+ if candidate is not None and len(candidate)==n and verify(C,candidate):
   cert={"type":"SAT_WITNESS","assignment":[int(x) for x in candidate],"cnf_sha256":digest(f),"independently_verified":True,"generator":"100-lane-island-genetics","best_lane":result["best_lane"],"generations":result["generations"]}
   with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time(),genetic_summary={k:v for k,v in result.items() if k!="history"})
   log("verified",cert);return
  with lock:S.update(status="stopped" if stop.is_set() else "complete",result="UNKNOWN",proof=None,finished=time.time(),genetic_summary={k:v for k,v in result.items() if k!="history"})
- log("stop" if stop.is_set() else "search_exhausted","No verified witness; UNKNOWN (not UNSAT).")
+ log("stop" if stop.is_set() else "population_complete","No verified witness; UNKNOWN (not UNSAT).")
 class H(BaseHTTPRequestHandler):
  def sendj(self,x,code=200):
   b=json.dumps(x).encode();self.send_response(code);self.send_header("Content-Type","application/json");self.send_header("Access-Control-Allow-Origin","*");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
@@ -43,7 +45,7 @@ class H(BaseHTTPRequestHandler):
    with lock:return self.sendj(dict(S))
   if p=="/api/health":return self.sendj({"ok":True})
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
-  if p=="/api/tasks":return self.sendj(["population resonance","independent verifier","exhaustive fallback"])
+  if p=="/api/tasks":return self.sendj(["100-lane Boolean population evolution","deterministic one-bit neighborhood sweep","independent CNF witness verifier","Lean kernel verification","UNKNOWN when no witness is verified"])
   if p=="/api/proofs":
    with lock:return self.sendj(S["proof"])
   if p=="/api/logs":
