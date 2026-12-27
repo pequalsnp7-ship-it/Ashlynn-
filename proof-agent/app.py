@@ -5,6 +5,8 @@ import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
 from island_genetics import run_island_genetics, DEFAULT_GENERATIONS
 from task_workspaces import snapshot as workspace_snapshot, start as workspace_start, stop as workspace_stop
+from urllib.parse import urlparse, parse_qs
+from lane_registry import snapshot as lane_snapshot, set_lane as lane_set, dispatch as lane_dispatch
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -46,6 +48,10 @@ class H(BaseHTTPRequestHandler):
    with lock:return self.sendj(dict(S))
   if p=="/api/health":return self.sendj({"ok":True})
   if p=="/api/workspaces":return self.sendj(workspace_snapshot())
+  if p=="/api/lanes":
+   q=parse_qs(parsed.query)
+   try:return self.sendj(lane_snapshot(int(q.get("offset",["0"])[0]),int(q.get("limit",["50"])[0]),q.get("status",["all"])[0],q.get("domain",["all"])[0]))
+   except (ValueError,TypeError) as e:return self.sendj({"error":str(e)},400)
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
   if p=="/api/tasks":return self.sendj(["1000-lane Boolean population evolution","deterministic one-bit neighborhood sweep","independent CNF witness verifier","Lean kernel verification","UNKNOWN when no witness is verified"])
   if p=="/api/proofs":
@@ -57,6 +63,23 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global worker
   p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/lanes/start":
+   try:
+    result=lane_set(d.get("id",""),"start");result["dispatch"]=lane_dispatch();return self.sendj(result)
+   except KeyError as e:return self.sendj({"error":str(e)},404)
+   except ValueError as e:return self.sendj({"error":str(e)},400)
+  if p=="/api/lanes/stop":
+   try:return self.sendj(lane_set(d.get("id",""),"stop"))
+   except KeyError as e:return self.sendj({"error":str(e)},404)
+  if p=="/api/lanes/assign":
+   try:return self.sendj(lane_set(d.get("id",""),"assign",d))
+   except KeyError as e:return self.sendj({"error":str(e)},404)
+   except ValueError as e:return self.sendj({"error":str(e)},400)
+  if p=="/api/lanes/dispatch":
+   return self.sendj(lane_dispatch(d.get("workers")))
+  if p=="/api/lanes/checkpoint":
+   try:return self.sendj(lane_set(d.get("id",""),"checkpoint",d))
+   except KeyError as e:return self.sendj({"error":str(e)},404)
   if p=="/api/workspaces/start":
    try:return self.sendj(workspace_start(d.get("id",""),bool(d.get("resume",False))))
    except KeyError as e:return self.sendj({"error":str(e)},404)
