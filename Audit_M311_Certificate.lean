@@ -44,7 +44,7 @@ here. The gate rejects an empty or malformed axiom report.
 -- Population fitness dominance and verified-witness preservation.
 #print axioms M311.Complexity.SAT.NSISPopulation.eliteStep_dominates
 #print axioms M311.Complexity.SAT.NSISPopulation.dominates_trans
-#print axioms M311.Complexity.SAT.NSISPopulation.all_1000_lanes_preserve_fitness
+#print axioms M311.Complexity.SAT.NSISPopulation.all_100_lanes_preserve_fitness
 #print axioms M311.Complexity.SAT.NSISPopulation.clauseFitness_eq_length_iff
 #print axioms M311.Complexity.SAT.NSISPopulation.elite_preserves_verified_witness
 #print axioms M311.Complexity.SAT.NSISPopulation.verified_witness_survives_elite_generation
