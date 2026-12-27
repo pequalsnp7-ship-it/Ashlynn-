@@ -99,43 +99,48 @@ theorem frequency_step_calibration (f : IHOFrequency) :
     f.step * f.omega = 2 * cayleyA := by
   rw [f.calibrated, ← cayley_parameter_exact]
 
-/-- The discrete rational Cayley map acts on the stable IHO eigenmode
-    by the exact calibrated multiplier 1787/2000. -/
-theorem ihoCayleyStep_stable_mode (f : IHOFrequency) :
-    ihoCayleyStep f ⟨1, -f.omega⟩ =
-      ⟨stableModeMultiplier, -stableModeMultiplier * f.omega⟩ := by
-  apply IHOPhaseState.ext
-  · simp [ihoCayleyStep, stableModeMultiplier]
-    rw [frequency_step_calibration f]
-    field_simp [cayley_denominator_nonzero,
-      show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
-    <;> ring
-  · simp [ihoCayleyStep, stableModeMultiplier]
-    rw [show f.step * f.omega ^ 2 =
-      (f.step * f.omega) * f.omega by ring,
-      frequency_step_calibration f]
-    field_simp [cayley_denominator_nonzero,
-      show (1 : ℚ) + cayleyA ≠ 0 by norm_num [cayleyA]]
-    <;> ring
+/-- Stable eigenmode: exact q-coordinate multiplier. -/
+theorem ihoCayleyStep_stable_mode_q (f : IHOFrequency) :
+    (ihoCayleyStep f ⟨1, -f.omega⟩).q = stableModeMultiplier := by
+  simp [ihoCayleyStep]
+  rw [show f.step * (-f.omega) = -(2 * cayleyA) by
+    rw [← frequency_step_calibration f]
+    ring]
+  field_simp [cayley_denominator_nonzero]
+  <;> ring
 
-/-- The discrete rational Cayley map acts on the unstable IHO eigenmode
-    by the exact reciprocal multiplier 2000/1787. -/
-theorem ihoCayleyStep_unstable_mode (f : IHOFrequency) :
-    ihoCayleyStep f ⟨1, f.omega⟩ =
-      ⟨unstableModeMultiplier, unstableModeMultiplier * f.omega⟩ := by
-  apply IHOPhaseState.ext
-  · simp [ihoCayleyStep, unstableModeMultiplier]
-    rw [frequency_step_calibration f]
-    field_simp [cayley_denominator_nonzero,
-      show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
-    <;> ring
-  · simp [ihoCayleyStep, unstableModeMultiplier]
-    rw [show f.step * f.omega ^ 2 =
-      (f.step * f.omega) * f.omega by ring,
-      frequency_step_calibration f]
-    field_simp [cayley_denominator_nonzero,
-      show (1 : ℚ) - cayleyA ≠ 0 by norm_num [cayleyA]]
-    <;> ring
+/-- Stable eigenmode: exact p-coordinate multiplier. -/
+theorem ihoCayleyStep_stable_mode_p (f : IHOFrequency) :
+    (ihoCayleyStep f ⟨1, -f.omega⟩).p =
+      -stableModeMultiplier * f.omega := by
+  simp [ihoCayleyStep]
+  rw [show f.step * f.omega ^ 2 =
+      (2 * cayleyA) * f.omega by
+    rw [← frequency_step_calibration f]
+    ring]
+  field_simp [cayley_denominator_nonzero]
+  <;> ring
+
+/-- Unstable eigenmode: exact q-coordinate multiplier. -/
+theorem ihoCayleyStep_unstable_mode_q (f : IHOFrequency) :
+    (ihoCayleyStep f ⟨1, f.omega⟩).q = unstableModeMultiplier := by
+  simp [ihoCayleyStep]
+  rw [show f.step * f.omega = 2 * cayleyA by
+    exact frequency_step_calibration f]
+  field_simp [cayley_denominator_nonzero]
+  <;> ring
+
+/-- Unstable eigenmode: exact p-coordinate multiplier. -/
+theorem ihoCayleyStep_unstable_mode_p (f : IHOFrequency) :
+    (ihoCayleyStep f ⟨1, f.omega⟩).p =
+      unstableModeMultiplier * f.omega := by
+  simp [ihoCayleyStep]
+  rw [show f.step * f.omega ^ 2 =
+      (2 * cayleyA) * f.omega by
+    rw [← frequency_step_calibration f]
+    ring]
+  field_simp [cayley_denominator_nonzero]
+  <;> ring
 
 #print axioms cayley_parameter_exact
 #print axioms stable_mode_is_1787_over_2000
@@ -144,8 +149,10 @@ theorem ihoCayleyStep_unstable_mode (f : IHOFrequency) :
 #print axioms ihoVectorField_stable_eigenvector
 #print axioms ihoVectorField_unstable_eigenvector
 #print axioms frequency_step_calibration
-#print axioms ihoCayleyStep_stable_mode
-#print axioms ihoCayleyStep_unstable_mode
+#print axioms ihoCayleyStep_stable_mode_q
+#print axioms ihoCayleyStep_stable_mode_p
+#print axioms ihoCayleyStep_unstable_mode_q
+#print axioms ihoCayleyStep_unstable_mode_p
 
 end Rotor
 end Complexity
