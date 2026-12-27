@@ -115,6 +115,9 @@ def unitContradictionRefutation {n : ℕ}
   change ResolutionProof f []
   simpa [resolveClause, removeLiteral, positivePivot, negativePivot] using
     (ResolutionProof.resolve
+      (v := v)
+      (left := [positivePivot v])
+      (right := [negativePivot v])
       (ResolutionProof.input hpos)
       (ResolutionProof.input hneg)
       (by simp [positivePivot])
