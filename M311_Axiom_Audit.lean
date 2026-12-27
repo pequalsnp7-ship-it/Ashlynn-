@@ -66,3 +66,11 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.NSISExecution.every_free_coordinate_is_scheduled
 #print axioms M311.Complexity.SAT.NSISExecution.integrated_innovation_flips_scheduled_coordinate
 #print axioms M311.Complexity.SAT.NSISExecution.integrated_innovation_preserves_fixed_coordinates
+
+#print axioms M311.Complexity.SAT.NSISPopulation.eliteStep_retains_each_elite
+#print axioms M311.Complexity.SAT.NSISPopulation.eliteStep_dominates
+#print axioms M311.Complexity.SAT.NSISPopulation.dominates_trans
+#print axioms M311.Complexity.SAT.NSISPopulation.dominates_refl
+#print axioms M311.Complexity.SAT.NSISPopulation.all_100_lanes_preserve_fitness
+#print axioms M311.Complexity.SAT.NSISPopulation.lane_best_never_regresses
+#print axioms M311.Complexity.SAT.NSISPopulation.lane_elite_preserves_lane_maximum
