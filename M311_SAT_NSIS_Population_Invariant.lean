@@ -196,6 +196,115 @@ theorem lane_elite_preserves_lane_maximum {n : Nat} (f : CNF n)
     clauseFitness f candidate ≤ clauseFitness f (elite lane) :=
   (hElite lane).2 candidate hCandidate
 
+
+/-- Filtering cannot increase list length. -/
+theorem filter_length_le {α : Type} (p : α → Bool) (xs : List α) :
+    (xs.filter p).length ≤ xs.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+      cases hp : p x <;> simp [List.filter_cons, hp] at * <;> omega
+
+/-- If every list element passes a Boolean predicate, filtering is identity. -/
+theorem filter_eq_self_of_forall {α : Type} (p : α → Bool)
+    (xs : List α) (h : ∀ x, x ∈ xs → p x = true) :
+    xs.filter p = xs := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+      have hx : p x = true := h x (by simp)
+      have htail : ∀ y, y ∈ xs → p y = true := by
+        intro y hy
+        exact h y (by simp [hy])
+      simp [List.filter_cons, hx, ih htail]
+
+/-- If filtering keeps the full list length, every element passed. -/
+theorem filter_length_eq_length_implies_forall {α : Type}
+    (p : α → Bool) (xs : List α)
+    (h : (xs.filter p).length = xs.length) :
+    ∀ x, x ∈ xs → p x = true := by
+  induction xs with
+  | nil =>
+      intro x hx
+      simp at hx
+  | cons head tail ih =>
+      have hhead : p head = true := by
+        cases hp : p head with
+        | false =>
+            have hle := filter_length_le p tail
+            simp [List.filter_cons, hp] at h
+            omega
+        | true => exact hp
+      have htail : (tail.filter p).length = tail.length := by
+        simp [List.filter_cons, hhead] at h
+        omega
+      intro x hx
+      simp only [List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · exact hhead
+      · exact ih htail x hx
+
+/-- Original-clause fitness reaches the formula length exactly when the
+    independent original-CNF witness checker accepts the assignment. -/
+theorem clauseFitness_eq_length_iff {n : Nat}
+    (f : CNF n) (a : Assignment n) :
+    clauseFitness f a = f.length ↔ checkWitness f a = true := by
+  constructor
+  · intro hfull
+    have hall := filter_length_eq_length_implies_forall
+      (fun c => evalClause a c) f hfull
+    change evalCNF a f = true
+    exact List.all_eq_true.mpr hall
+  · intro haccepted
+    have hsemantic : CNFSatisfied a f :=
+      witness_checker_sound f a haccepted
+    have hall : ∀ c, c ∈ f → evalClause a c = true := by
+      intro c hc
+      exact (evalClause_correct a c).2 (hsemantic c hc)
+    have hfilter := filter_eq_self_of_forall
+      (fun c => evalClause a c) f hall
+    simp [clauseFitness, hfilter]
+
+/-- The fitness of any assignment is bounded by the number of source clauses. -/
+theorem clauseFitness_le_clause_count {n : Nat}
+    (f : CNF n) (a : Assignment n) :
+    clauseFitness f a ≤ f.length :=
+  filter_length_le (fun c => evalClause a c) f
+
+/-- Elitist selection cannot discard a verified SAT witness already present
+    in its lane: a maximum-fitness elite must itself pass the original checker. -/
+theorem elite_preserves_verified_witness {n : Nat} (f : CNF n)
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (hElite : IsLaneElite f old elite)
+    (lane : Fin laneCount) (candidate : Assignment n)
+    (hCandidate : candidate ∈ old lane)
+    (hVerified : checkWitness f candidate = true) :
+    checkWitness f (elite lane) = true := by
+  have hCandidateFull : clauseFitness f candidate = f.length :=
+    (clauseFitness_eq_length_iff f candidate).2 hVerified
+  have hEliteDominates :=
+    (hElite lane).2 candidate hCandidate
+  have hEliteBound := clauseFitness_le_clause_count f (elite lane)
+  have hEliteFull : clauseFitness f (elite lane) = f.length :=
+    Nat.le_antisymm hEliteBound (by omega)
+  exact (clauseFitness_eq_length_iff f (elite lane)).1 hEliteFull
+
+/-- The accepted elite is retained verbatim in the next generation. -/
+theorem verified_witness_survives_elite_generation {n : Nat}
+    (f : CNF n) (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (hElite : IsLaneElite f old elite)
+    (lane : Fin laneCount) (candidate : Assignment n)
+    (hCandidate : candidate ∈ old lane)
+    (hVerified : checkWitness f candidate = true) :
+    ∃ survivor, survivor ∈ eliteStep old elite offspring lane ∧
+      checkWitness f survivor = true := by
+  refine ⟨elite lane, eliteStep_retains_each_elite old elite offspring lane, ?_⟩
+  exact elite_preserves_verified_witness f old elite hElite lane
+    candidate hCandidate hVerified
+
 #print axioms eliteStep_retains_each_elite
 #print axioms eliteStep_dominates
 #print axioms dominates_trans
@@ -203,6 +312,15 @@ theorem lane_elite_preserves_lane_maximum {n : Nat} (f : CNF n)
 #print axioms all_100_lanes_preserve_fitness
 #print axioms lane_best_never_regresses
 #print axioms lane_elite_preserves_lane_maximum
+
+#print axioms filter_length_le
+#print axioms filter_eq_self_of_forall
+#print axioms filter_length_eq_length_implies_forall
+#print axioms clauseFitness_eq_length_iff
+#print axioms clauseFitness_le_clause_count
+#print axioms elite_preserves_verified_witness
+#print axioms verified_witness_survives_elite_generation
+
 #print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_injects_probe
 #print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_flips_scheduled_coordinate
 #print axioms M311.Complexity.SAT.NSISPopulation.innovation_cycle_covers_each_free_coordinate
