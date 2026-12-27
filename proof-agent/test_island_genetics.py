@@ -1,11 +1,15 @@
 """Regression tests for the 100-lane M-311 genetic population engine."""
 import unittest
+import random
 
 from island_genetics import (
     LANE_COUNT,
     LOGICAL_AGENT_COUNT,
     logical_agent_range,
     run_island_genetics,
+    Island,
+    _evolve_one,
+    _probe_assignment,
 )
 
 
@@ -25,6 +29,41 @@ class IslandGeneticsTests(unittest.TestCase):
         self.assertEqual(result["logical_agents_addressable"], 77_000_000_000_000)
         self.assertEqual(result["status"], "CANDIDATE_FOUND")
         self.assertEqual(result["candidate"], [True])
+
+
+    def test_run41_probe_flips_exactly_the_scheduled_coordinate(self):
+        parent = (False, True, False, True)
+        for coordinate in range(len(parent)):
+            probe = _probe_assignment(parent, coordinate)
+            self.assertNotEqual(probe[coordinate], parent[coordinate])
+            self.assertEqual(
+                [i for i in range(len(parent)) if probe[i] != parent[i]],
+                [coordinate],
+            )
+
+    def test_each_lane_injects_and_preserves_its_run41_probe(self):
+        parent = (False, False, False)
+        island = Island(
+            lane=0,
+            population=[parent] * 8,
+            rng=random.Random(311),
+            logical_start=0,
+            logical_end=770_000_000_000,
+        )
+        evolved, _, _, _, _ = _evolve_one(island, [[1]], generation=2)
+        self.assertIn(_probe_assignment(parent, 2), evolved.population)
+
+    def test_innovation_probe_survives_diversity_repair(self):
+        parent = (False,)
+        island = Island(
+            lane=0,
+            population=[parent] * 8,
+            rng=random.Random(7),
+            logical_start=0,
+            logical_end=770_000_000_000,
+        )
+        evolved, _, _, _, _ = _evolve_one(island, [[1]], generation=0)
+        self.assertIn((True,), evolved.population)
 
     def test_failure_to_find_witness_is_unknown_not_unsat(self):
         result = run_island_genetics([[1], [-1]], variables=1, population=128,
