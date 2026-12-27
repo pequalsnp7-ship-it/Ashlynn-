@@ -6,7 +6,8 @@ from lean_worker_pool import pool as lean_pool
 from island_genetics import run_island_genetics, DEFAULT_GENERATIONS
 from task_workspaces import snapshot as workspace_snapshot, start as workspace_start, stop as workspace_stop
 from urllib.parse import urlparse, parse_qs
-from lane_registry import snapshot as lane_snapshot, set_lane as lane_set, dispatch as lane_dispatch\nfrom lane_executor import start as lane_workers_start
+from lane_registry import snapshot as lane_snapshot, set_lane as lane_set, dispatch as lane_dispatch
+from lane_executor import start as lane_workers_start
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -104,4 +105,5 @@ class H(BaseHTTPRequestHandler):
   return self.sendj({"error":"not found"},404)
  def log_message(self,*a):pass
 if __name__=="__main__":
+ lane_workers_start()
  port=int(os.environ.get("PORT","8787"));print(f"http://127.0.0.1:{port}");ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()
