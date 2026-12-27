@@ -50,6 +50,58 @@ function App(){
  <div className="panel"><strong>Project authorship and credit</strong><div className="small">Dylan Lawrence and Ailene Holmes</div><div className="small muted">Ashlynn NSIS / M-311 · Please retain this attribution when referencing the project.</div></div><div className="small muted">Proof evidence is kept separate from research notes and heuristic experiments.</div></>}
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script></main>
+<section class="panel" id="m311-lane-panel">
+ <h2>1,000-lane control plane</h2>
+ <p class="muted">1,000 persistent logical lanes, each with an independent task shard, queue state, checkpoint, counters and event history. The dispatcher leases queued lanes to a bounded worker budget; a lease is not reported as completed work.</p>
+ <div class="statgrid" id="m311-lane-stats"></div>
+ <div class="controls" style="margin:12px 0">
+  <label>State <select id="m311-lane-status"><option value="all">All states</option><option>idle</option><option>queued</option><option>leased</option><option>running</option><option>stopped</option><option>complete</option><option>failed</option></select></label>
+  <label>Task <select id="m311-lane-domain"><option value="all">All task domains</option></select></label>
+  <button id="m311-lane-refresh">Refresh</button><button id="m311-lane-dispatch">Dispatch queued lanes</button>
+ </div>
+ <div class="small muted" id="m311-lane-page"></div>
+ <div id="m311-lane-rows"></div>
+ <div class="controls" style="margin-top:12px"><button id="m311-lane-prev">Previous</button><button id="m311-lane-next">Next</button></div>
+ <details style="margin-top:12px"><summary>Latest lane events</summary><pre id="m311-lane-events">Loading…</pre></details>
+ <div class="small muted">Lane states are persisted in SQLite. On Render, set M311_LANE_DB to a path on a persistent disk if state must survive service replacement/deploys. Lane dispatch is currently a control-plane lease; domain-specific execution is not falsely marked as running.</div>
+</section>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id); if(!$('m311-lane-panel')) return;
+ let offset=0,limit=50,total=1000,domains=[];
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function call(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Lane request failed');return j}
+ async function refresh(){
+  try{
+   const q=new URLSearchParams({offset,limit,status:$('m311-lane-status').value,domain:$('m311-lane-domain').value});
+   const d=await call('/api/lanes?'+q.toString()); total=d.total_filtered;
+   $('m311-lane-stats').innerHTML=Object.entries(d.totals).map(([k,v])=>'<div class="stat"><span class="muted">'+esc(k)+'</span><strong>'+v+'</strong></div>').join('')+
+    '<div class="stat"><span class="muted">Logical lanes</span><strong>'+d.lane_count+'</strong></div><div class="stat"><span class="muted">Worker budget</span><strong>'+d.worker_limit+'</strong></div>';
+   if(!domains.length){domains=d.domains||[];$('m311-lane-domain').innerHTML='<option value="all">All task domains</option>'+domains.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')}
+   $('m311-lane-page').textContent='Showing '+(total?offset+1:0)+'–'+Math.min(offset+limit,total)+' of '+total+' matching lanes · page size '+limit;
+   $('m311-lane-rows').innerHTML=d.lanes.map(x=>'<div class="item"><div class="controls" style="justify-content:space-between"><strong>'+esc(x.lane_id)+' · '+esc(x.title)+'</strong><span class="tag '+(x.status==='complete'?'good':(['queued','leased','running'].includes(x.status)?'work':(['failed'].includes(x.status)?'open':'')) )+'">'+esc(x.status)+'</span></div><div class="small muted">'+esc(x.task)+' · shard '+x.shard+'</div><div class="controls" style="margin-top:7px"><button data-start="'+esc(x.lane_id)+'" '+(['queued','leased','running'].includes(x.status)?'disabled':'')+'>Queue</button><button class="stop" data-stop="'+esc(x.lane_id)+'" '+(['queued','leased','running'].includes(x.status)?'':'disabled')+'>Pause</button><select data-domain="'+esc(x.lane_id)+'">'+domains.map(y=>'<option value="'+esc(y.id)+'" '+(y.id===x.domain?'selected':'')+'>'+esc(y.title)+'</option>').join('')+'</select><button data-assign="'+esc(x.lane_id)+'">Assign</button></div></div>').join('')||'<p class="muted">No lanes match this filter.</p>';
+   $('m311-lane-events').textContent=(d.events||[]).map(e=>new Date(e.ts*1000).toLocaleTimeString()+' · '+e.lane_id+' · '+e.kind+' · '+e.message).join('\n')||'No lane events yet.';
+   $('m311-lane-prev').disabled=offset===0;$('m311-lane-next').disabled=offset+limit>=total;
+  }catch(e){$('m311-lane-page').textContent='Lane API: '+e.message}
+ }
+ $('m311-lane-rows').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{
+   if(b.dataset.start)await call('/api/lanes/start',{id:b.dataset.start});
+   if(b.dataset.stop)await call('/api/lanes/stop',{id:b.dataset.stop});
+   if(b.dataset.assign){const sel=document.querySelector('[data-domain="'+b.dataset.assign+'"]');await call('/api/lanes/assign',{id:b.dataset.assign,domain:sel.value})}
+   await refresh();
+  }catch(err){$('m311-lane-page').textContent=err.message}
+ });
+ $('m311-lane-refresh').onclick=refresh;
+ $('m311-lane-dispatch').onclick=async()=>{try{const d=await call('/api/lanes/dispatch',{workers:undefined});$('m311-lane-page').textContent='Leased '+d.leased.length+' queued lanes · '+d.active+' of '+d.worker_limit+' worker slots reserved';await refresh()}catch(e){$('m311-lane-page').textContent=e.message}};
+ $('m311-lane-prev').onclick=()=>{offset=Math.max(0,offset-limit);refresh()};
+ $('m311-lane-next').onclick=()=>{offset=Math.min(Math.max(0,total-limit),offset+limit);refresh()};
+ $('m311-lane-status').onchange=()=>{offset=0;refresh()};
+ $('m311-lane-domain').onchange=()=>{offset=0;refresh()};
+ refresh();setInterval(refresh,5000);
+})();
+</script>
 <div id="m311-live-dock" data-state="idle" aria-live="polite">
  <div class="dock-top">
   <div class="dock-brand">ASHLYNN NSIS · M-311 LIVE REPORT</div>
