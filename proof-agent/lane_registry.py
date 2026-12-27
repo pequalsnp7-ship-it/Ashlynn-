@@ -43,15 +43,18 @@ def _connect():
         ts REAL NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL
     )""")
     # Idempotent bootstrap: never reset a lane's progress on service restart.
-    for i in range(LANE_COUNT):
-        domain, title, task = DOMAINS[i % len(DOMAINS)]
-        con.execute(
-            "INSERT OR IGNORE INTO lanes "
-            "(lane_id,lane_index,domain,title,task,shard,status,updated) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (f"lane-{i:04d}", i, domain, title, f"{task}; partition {i // len(DOMAINS):03d}",
-             i // len(DOMAINS), "idle", time.time()))
-    con.commit()
+    existing = con.execute("SELECT COUNT(*) FROM lanes").fetchone()[0]
+    if existing < LANE_COUNT:
+        for i in range(LANE_COUNT):
+            domain, title, task = DOMAINS[i % len(DOMAINS)]
+            con.execute(
+                "INSERT OR IGNORE INTO lanes "
+                "(lane_id,lane_index,domain,title,task,shard,status,updated) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (f"lane-{i:04d}", i, domain, title,
+                 f"{task}; partition {i // len(DOMAINS):03d}",
+                 i // len(DOMAINS), "idle", time.time()))
+        con.commit()
     return con
 
 
