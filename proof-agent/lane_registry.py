@@ -154,3 +154,34 @@ def dispatch(worker_limit=None):
         con.commit()
         return {"leased": [r["lane_id"] for r in rows], "active": active + len(rows),
                 "worker_limit": cap}
+
+
+def claim_next(worker_id):
+    """Atomically claim one queued/leased lane for an actual executor."""
+    with _LOCK, _connect() as con:
+        row = con.execute(
+            "SELECT * FROM lanes WHERE status IN ('queued','leased') ORDER BY lane_index LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return None
+        now = time.time()
+        con.execute(
+            "UPDATE lanes SET status='running',worker_id=?,started=COALESCE(started,?),updated=? WHERE lane_id=?",
+            (worker_id, now, now, row["lane_id"]))
+        _event(con, row["lane_id"], "running", f"Execution started by {worker_id}.")
+        con.commit()
+        out = con.execute("SELECT * FROM lanes WHERE lane_id=?", (row["lane_id"],)).fetchone()
+        return dict(out)
+
+
+def finish_lane(lane_id, status, checkpoint=None, error=None):
+    if status not in ("complete", "failed", "environment_blocked", "stopped"):
+        raise ValueError("Invalid terminal lane status")
+    with _LOCK, _connect() as con:
+        now = time.time()
+        con.execute(
+            "UPDATE lanes SET status=?,checkpoint=COALESCE(?,checkpoint),error=?,finished=?,updated=?,worker_id=NULL WHERE lane_id=?",
+            (status, json.dumps(checkpoint) if checkpoint is not None else None,
+             error, now, now, lane_id))
+        _event(con, lane_id, status, error or "Execution finished.")
+        con.commit()
