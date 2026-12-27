@@ -1,0 +1,141 @@
+import M311_SAT_Witness_Verifier
+import M311_SAT_NSIS_Execution_Invariants
+
+/-!
+# Ashlynn NSIS: 100-lane population survival invariant
+
+This is the formal selection contract implemented by the island engine:
+each lane retains its best-scoring member as an elite and fills the remaining
+slots with offspring/resampled candidates. The theorem is deliberately about
+fitness dominance, not a false claim that mutation guarantees a satisfying
+assignment. It is the invariant needed to compose selection across generations.
+
+The proof assumes only that the selected elite is a maximum-fitness member
+of its source lane. A separate Python-to-Lean refinement proof for the
+runtime sorting/selection code remains a distinct obligation.
+-/
+
+namespace M311
+namespace Complexity
+namespace SAT
+namespace NSISPopulation
+
+open NSISExecution
+
+/-- Number of original CNF clauses satisfied by an assignment. -/
+def clauseFitness {n : Nat} (f : CNF n) (a : Assignment n) : Nat :=
+  (f.filter (fun c => evalClause a c)).length
+
+/-- Exactly one list of live candidates per one of the 100 lanes. -/
+abbrev Population (n : Nat) := Fin laneCount → List (Assignment n)
+
+/-- Offspring and diversity-repaired candidates are supplied by each lane's
+    variation operators; elite retention is applied before those candidates. -/
+def eliteStep {n : Nat} (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n)) : Population n :=
+  fun lane => elite lane :: offspring lane
+
+/-- The selected elite belongs to its source lane and dominates every member
+    of that lane under the original-CNF clause fitness. -/
+def IsLaneElite {n : Nat} (f : CNF n) (old : Population n)
+    (elite : Fin laneCount → Assignment n) : Prop :=
+  ∀ lane, elite lane ∈ old lane ∧
+    ∀ candidate, candidate ∈ old lane →
+      clauseFitness f candidate ≤ clauseFitness f (elite lane)
+
+/-- A new population dominates an old one when every old candidate has a
+    survivor in the same lane with at least as much original-clause fitness. -/
+def Dominates {n : Nat} (f : CNF n)
+    (old new : Population n) : Prop :=
+  ∀ lane candidate, candidate ∈ old lane →
+    ∃ survivor, survivor ∈ new lane ∧
+      clauseFitness f candidate ≤ clauseFitness f survivor
+
+theorem eliteStep_retains_each_elite {n : Nat}
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (lane : Fin laneCount) :
+    elite lane ∈ eliteStep old elite offspring lane := by
+  simp [eliteStep]
+
+/-- Core one-generation theorem: a maximum-fitness elite preserves a
+    same-lane survivor at least as fit as every previous candidate. -/
+theorem eliteStep_dominates {n : Nat} (f : CNF n)
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (hElite : IsLaneElite f old elite) :
+    Dominates f old (eliteStep old elite offspring) := by
+  intro lane candidate hCandidate
+  refine ⟨elite lane, eliteStep_retains_each_elite old elite offspring lane, ?_⟩
+  exact (hElite lane).2 candidate hCandidate
+
+/-- Dominance composes across successive generations. -/
+theorem dominates_trans {n : Nat} (f : CNF n)
+    (first second third : Population n)
+    (hFirst : Dominates f first second)
+    (hSecond : Dominates f second third) :
+    Dominates f first third := by
+  intro lane candidate hCandidate
+  obtain ⟨middle, hMiddle, hScoreMiddle⟩ :=
+    hFirst lane candidate hCandidate
+  obtain ⟨last, hLast, hScoreLast⟩ :=
+    hSecond lane middle hMiddle
+  exact ⟨last, hLast, Nat.le_trans hScoreMiddle hScoreLast⟩
+
+/-- Reflexive dominance, useful for zero-generation execution. -/
+theorem dominates_refl {n : Nat} (f : CNF n)
+    (population : Population n) :
+    Dominates f population population := by
+  intro lane candidate hCandidate
+  exact ⟨candidate, hCandidate, Nat.le_refl _⟩
+
+/-- The 100-lane invariant: no candidate disappears without a same-lane
+    survivor whose original-CNF fitness is at least as high. -/
+theorem all_100_lanes_preserve_fitness {n : Nat} (f : CNF n)
+    (old new : Population n) (h : Dominates f old new)
+    (lane : Fin 100) (candidate : Assignment n)
+    (hCandidate : candidate ∈ old lane) :
+    ∃ survivor, survivor ∈ new lane ∧
+      clauseFitness f candidate ≤ clauseFitness f survivor :=
+  h lane candidate hCandidate
+
+/-- Any lane-local best score is nondecreasing after an elite generation:
+every old candidate has a dominating survivor in that same lane. -/
+theorem lane_best_never_regresses {n : Nat} (f : CNF n)
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (hElite : IsLaneElite f old elite)
+    (lane : Fin laneCount) (candidate : Assignment n)
+    (hCandidate : candidate ∈ old lane) :
+    ∃ survivor, survivor ∈ eliteStep old elite offspring lane ∧
+      clauseFitness f candidate ≤ clauseFitness f survivor :=
+  eliteStep_dominates f old elite offspring hElite lane candidate hCandidate
+
+/-- If a lane already contains a maximum-score candidate, the elite retained
+    by this selection contract has at least that score. -/
+theorem lane_elite_preserves_lane_maximum {n : Nat} (f : CNF n)
+    (old : Population n)
+    (elite : Fin laneCount → Assignment n)
+    (offspring : Fin laneCount → List (Assignment n))
+    (hElite : IsLaneElite f old elite)
+    (lane : Fin laneCount) (candidate : Assignment n)
+    (hCandidate : candidate ∈ old lane) :
+    clauseFitness f candidate ≤ clauseFitness f (elite lane) :=
+  (hElite lane).2 candidate hCandidate
+
+#print axioms eliteStep_retains_each_elite
+#print axioms eliteStep_dominates
+#print axioms dominates_trans
+#print axioms dominates_refl
+#print axioms all_100_lanes_preserve_fitness
+#print axioms lane_best_never_regresses
+#print axioms lane_elite_preserves_lane_maximum
+
+end NSISPopulation
+end SAT
+end Complexity
+end M311
