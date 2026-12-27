@@ -17,9 +17,9 @@ namespace SAT
 namespace NSISExecution
 
 /-- Logical namespace and parallel workstream dimensions. -/
-def laneCount : Nat := 100
+def laneCount : Nat := 1000
 def logicalAgentCount : Nat := 77_000_000_000_000
-def logicalAgentsPerLane : Nat := 770_000_000_000
+def logicalAgentsPerLane : Nat := 77_000_000_000
 
 theorem logical_lane_partition_exact :
     laneCount * logicalAgentsPerLane = logicalAgentCount := by
@@ -40,8 +40,34 @@ theorem first_lane_starts_at_zero :
   simp [laneStart]
 
 theorem last_lane_ends_at_namespace_limit :
-    laneEnd ⟨99, by norm_num [laneCount]⟩ = logicalAgentCount := by
+    laneEnd ⟨999, by norm_num [laneCount]⟩ = logicalAgentCount := by
   norm_num [laneEnd, laneCount, logicalAgentsPerLane, logicalAgentCount]
+
+theorem thousand_lane_partition_exact :
+    laneCount * logicalAgentsPerLane = logicalAgentCount :=
+  logical_lane_partition_exact
+
+theorem every_logical_agent_has_a_lane (agent : Nat)
+    (hagent : agent < logicalAgentCount) :
+    ∃ lane : Fin laneCount,
+      laneStart lane ≤ agent ∧ agent < laneEnd lane := by
+  refine ⟨⟨agent / logicalAgentsPerLane, ?_⟩, ?_, ?_⟩
+  · have hpositive : 0 < logicalAgentsPerLane := by
+      norm_num [logicalAgentsPerLane]
+    have hdiv : agent / logicalAgentsPerLane < laneCount := by
+      rw [← logical_lane_partition_exact]
+      exact (Nat.div_lt_iff_lt_mul hpositive).2 (by
+        simpa [logical_lane_partition_exact] using hagent)
+    exact hdiv
+  · simp [laneStart]
+    exact Nat.div_mul_le_self agent logicalAgentsPerLane
+  · simp [laneEnd]
+    have hpositive : 0 < logicalAgentsPerLane := by
+      norm_num [logicalAgentsPerLane]
+    have hlt : agent % logicalAgentsPerLane < logicalAgentsPerLane :=
+      Nat.mod_lt _ hpositive
+    have hdecomp := Nat.mod_add_div agent logicalAgentsPerLane
+    omega
 
 /-- Coordinate-wise crossover: true chooses the right parent. -/
 def crossover {n : Nat} (left right mask : Fin n → Bool) : Fin n → Bool :=
