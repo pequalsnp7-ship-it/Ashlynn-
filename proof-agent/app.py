@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Autonomous 100-lane Boolean CNF population engine for Ashlynn M-311."""
+"""Autonomous 1000-lane Boolean CNF population engine for Ashlynn M-311."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
@@ -15,8 +15,8 @@ def run(f,popn=128,seed=311):
  global S
  n=f.get("variables",0);C=f.get("clauses",[])
  if type(n)is not int or not 1<=n<=256 or not isinstance(C,list) or any(not isinstance(cl,(list,tuple)) or any(type(x)is not int or x==0 or abs(x)>n for x in cl) for cl in C):raise ValueError("CNF schema invalid")
- with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),lanes=100,logical_agents_addressable=77000000000000)
- log("start",f"{n} variables, {len(C)} clauses; 100 lanes; 77T logical-agent namespace")
+ with lock:S.update(status="running",result="UNKNOWN",formula=f,variables=n,generation=0,evaluations=0,best_score=0,proof=None,started=time.time(),lanes=1000,logical_agents_addressable=77000000000000)
+ log("start",f"{n} variables, {len(C)} clauses; 1000 lanes; 77T logical-agent namespace")
  def progress(record):
   with lock:S.update(generation=record["generation"],evaluations=record["evaluations"],best_score=record["best_satisfied_clauses"],lanes=record["lanes_active"],logical_agents_addressable=record["logical_agents_addressable"],best_lane=record["best_lane"],innovation_coordinates_next=record["innovation_coordinates_next"])
   if record["generation"]%10==0:log("generation",record)
@@ -45,7 +45,7 @@ class H(BaseHTTPRequestHandler):
    with lock:return self.sendj(dict(S))
   if p=="/api/health":return self.sendj({"ok":True})
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
-  if p=="/api/tasks":return self.sendj(["100-lane Boolean population evolution","deterministic one-bit neighborhood sweep","independent CNF witness verifier","Lean kernel verification","UNKNOWN when no witness is verified"])
+  if p=="/api/tasks":return self.sendj(["1000-lane Boolean population evolution","deterministic one-bit neighborhood sweep","independent CNF witness verifier","Lean kernel verification","UNKNOWN when no witness is verified"])
   if p=="/api/proofs":
    with lock:return self.sendj(S["proof"])
   if p=="/api/logs":

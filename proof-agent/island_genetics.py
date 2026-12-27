@@ -1,4 +1,4 @@
-"""100-lane island population engine for Ashlynn M-311.
+"""1000-lane island population engine for Ashlynn M-311.
 
 The 77T logical-agent namespace is partitioned arithmetically across lanes.
 It is an addressable logical population, NOT 77T instantiated processes or
@@ -13,14 +13,14 @@ import random
 from threading import Event
 from typing import Callable, Sequence
 
-LANE_COUNT = 100
+LANE_COUNT = 1000
 LOGICAL_AGENT_COUNT = 77_000_000_000_000
 DEFAULT_GENERATIONS = 100
 
 
 def logical_agent_range(lane: int) -> tuple[int, int]:
     if not 0 <= lane < LANE_COUNT:
-        raise ValueError("lane must be in [0, 99]")
+        raise ValueError("lane must be in [0, 999]")
     start = (lane * LOGICAL_AGENT_COUNT) // LANE_COUNT
     end = ((lane + 1) * LOGICAL_AGENT_COUNT) // LANE_COUNT
     return start, end  # half-open interval
@@ -150,7 +150,7 @@ def run_island_genetics(
     best_lane = -1
     history = []
 
-    with ThreadPoolExecutor(max_workers=LANE_COUNT, thread_name_prefix="m311-lane") as pool:
+    with ThreadPoolExecutor(max_workers=min(LANE_COUNT, 32), thread_name_prefix="m311-lane") as pool:
         for generation in range(generations):
             if stop_event is not None and stop_event.is_set():
                 break

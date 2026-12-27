@@ -60,7 +60,7 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.unitContradictionRefutation
 
 #print axioms M311.Complexity.SAT.NSISExecution.logical_lane_partition_exact
-#print axioms M311.Complexity.SAT.NSISExecution.hundred_lane_partition_exact
+#print axioms M311.Complexity.SAT.NSISExecution.thousand_lane_partition_exact
 #print axioms M311.Complexity.SAT.NSISExecution.every_logical_agent_has_a_lane
 #print axioms M311.Complexity.SAT.NSISExecution.lane_block_has_exact_size
 #print axioms M311.Complexity.SAT.NSISExecution.last_lane_ends_at_namespace_limit

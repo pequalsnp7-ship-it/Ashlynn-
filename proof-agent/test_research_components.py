@@ -41,6 +41,9 @@ class ResearchTests(unittest.TestCase):
                             for i in range(LANE_COUNT - 1)))
         self.assertEqual(sum(end - start for start, end in ranges),
                          LOGICAL_AGENT_COUNT)
+        self.assertEqual(LANE_COUNT, 1000)
+        self.assertEqual(ranges[0], (0, 77_000_000_000))
+        self.assertEqual(ranges[-1][1], 77_000_000_000_000)
 
     def test_innovation_visits_every_coordinate_of_fixed_anchor(self):
         n = 7
