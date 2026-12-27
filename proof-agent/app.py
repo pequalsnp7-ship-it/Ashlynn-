@@ -2,7 +2,8 @@
 """Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,itertools,random,hashlib
-from lean_worker_pool import pool as lean_pool\nfrom island_genetics import run_island_genetics
+from lean_worker_pool import pool as lean_pool
+from island_genetics import run_island_genetics
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
