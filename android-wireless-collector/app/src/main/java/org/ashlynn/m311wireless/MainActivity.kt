@@ -46,6 +46,7 @@ class MainActivity : Activity(), SensorEventListener {
     companion object {
         private val SERVICE_UUID: UUID = UUID.fromString("7a3b1c20-4d55-4e11-9a20-311000000001")
         private const val REQUEST_PERMISSIONS = 311
+        private const val REQUEST_CREATE_CSV = 312
     }
 
     private lateinit var status: TextView
@@ -331,19 +332,29 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     private fun shareCsv() {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            this,
-            packageName + ".fileprovider",
-            outputFile
-        )
-        val intent = Intent(Intent.ACTION_SEND).apply {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            putExtra(Intent.EXTRA_TITLE, outputFile.name)
         }
-        startActivity(Intent.createChooser(intent, "Share Ashlynn measurement CSV"))
+        startActivityForResult(intent, REQUEST_CREATE_CSV)
     }
 
+    @Deprecated("Use the document picker result to export the CSV")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CREATE_CSV && resultCode == RESULT_OK) {
+            val destination = data?.data ?: return
+            try {
+                contentResolver.openOutputStream(destination)?.use { output ->
+                    outputFile.inputStream().use { input -> input.copyTo(output) }
+                }
+                Toast.makeText(this, "CSV exported", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "CSV export failed: " + (e.message ?: "unknown"), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     override fun onDestroy() {
         stopMeasurement()
         wifiReceiver?.let {
