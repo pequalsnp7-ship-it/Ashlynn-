@@ -42,21 +42,21 @@ theorem evalLiteral_agrees (a : Assignment3) (l : Lit3) :
 
 theorem evalClause_agrees (a : Assignment3) (c : Clause3) :
     M311.Complexity.SAT.evalClause (toAssignment a) (toClause c) =
-      evalClause a c := by
-  simp [M311.Complexity.SAT.evalClause, toClause, evalClause,
-    evalLiteral_agrees]
+      Ashlynn3SATRotorBridgeChannel37.evalClause a c := by
+  simp [M311.Complexity.SAT.evalClause, toClause,
+    Ashlynn3SATRotorBridgeChannel37.evalClause, evalLiteral_agrees]
 
 theorem evalFormula_agrees (a : Assignment3) (φ : Formula3) :
     M311.Complexity.SAT.evalCNF (toAssignment a) (toFormula φ) =
-      verify φ a := by
-  simp [M311.Complexity.SAT.evalCNF, toFormula, verify,
-    evalClause_agrees]
+      Ashlynn3SATRotorBridgeChannel37.verify φ a := by
+  simp [M311.Complexity.SAT.evalCNF, toFormula,
+    Ashlynn3SATRotorBridgeChannel37.verify, evalClause_agrees]
 
 /-- Acceptance by the Channel-37 verifier is exactly acceptance by the
     independent repository-wide CNF witness checker. -/
 theorem verifier_agrees_with_canonical_checker
     (φ : Formula3) (a : Assignment3) :
-    verify φ a =
+    Ashlynn3SATRotorBridgeChannel37.verify φ a =
       M311.Complexity.SAT.checkWitness (toFormula φ) (toAssignment a) := by
   symm
   exact evalFormula_agrees a φ
