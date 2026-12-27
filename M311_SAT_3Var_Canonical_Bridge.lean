@@ -45,6 +45,7 @@ theorem evalClause_agrees (a : Assignment3) (c : Clause3) :
       Ashlynn3SATRotorBridgeChannel37.evalClause a c := by
   simp [M311.Complexity.SAT.evalClause, toClause,
     Ashlynn3SATRotorBridgeChannel37.evalClause, evalLiteral_agrees]
+  exact (Bool.or_assoc _ _ _).symm
 
 theorem evalFormula_agrees (a : Assignment3) (φ : Formula3) :
     M311.Complexity.SAT.evalCNF (toAssignment a) (toFormula φ) =
