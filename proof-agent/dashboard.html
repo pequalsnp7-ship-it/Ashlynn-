@@ -21,6 +21,21 @@ body{padding-bottom:126px!important}
 #m311-live-dock[data-expanded="true"] #m311-live-detail{display:block}
 @media(max-width:560px){#m311-live-dock{padding:9px 10px;font-size:12px}.dock-hide-mobile{display:none}body{padding-bottom:145px!important}}
 </style></head><body><main id="root"></main>
+<script>
+(()=> {
+ const nativeFetch=window.fetch.bind(window);
+ window.M311_AUTH_READY=(async()=>{
+  const status=await nativeFetch('/api/auth/status',{cache:'no-store'});
+  if(status.ok)return true;
+  const token=window.prompt('Enter the M-311 dashboard access token configured in Render.');
+  if(!token)throw new Error('M-311 dashboard login was cancelled.');
+  const login=await nativeFetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+  if(!login.ok){const detail=await login.json().catch(()=>({}));throw new Error(detail.error||'M-311 login failed.');}
+  return true;
+ })();
+ window.fetch=(...args)=>window.M311_AUTH_READY.then(()=>nativeFetch(...args));
+})();
+</script>
 <script type="text/babel">
 function App(){
  const [s,setS]=React.useState({}),[a,setA]=React.useState({}),[count,setCount]=React.useState(4),[busy,setBusy]=React.useState(false),[err,setErr]=React.useState(""),[workspaces,setWorkspaces]=React.useState([]);
