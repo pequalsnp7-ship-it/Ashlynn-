@@ -74,3 +74,15 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.NSISPopulation.all_100_lanes_preserve_fitness
 #print axioms M311.Complexity.SAT.NSISPopulation.lane_best_never_regresses
 #print axioms M311.Complexity.SAT.NSISPopulation.lane_elite_preserves_lane_maximum
+
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_injects_probe
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_flips_scheduled_coordinate
+#print axioms M311.Complexity.SAT.NSISPopulation.innovation_cycle_covers_each_free_coordinate
+#print axioms M311.Complexity.SAT.NSISPopulation.innovationStep_dominates
+#print axioms M311.Complexity.SAT.NSISPopulation.filter_length_le
+#print axioms M311.Complexity.SAT.NSISPopulation.filter_eq_self_of_forall
+#print axioms M311.Complexity.SAT.NSISPopulation.filter_length_eq_length_implies_forall
+#print axioms M311.Complexity.SAT.NSISPopulation.clauseFitness_eq_length_iff
+#print axioms M311.Complexity.SAT.NSISPopulation.clauseFitness_le_clause_count
+#print axioms M311.Complexity.SAT.NSISPopulation.elite_preserves_verified_witness
+#print axioms M311.Complexity.SAT.NSISPopulation.verified_witness_survives_elite_generation
