@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Autonomous 1000-lane Boolean CNF population engine for Ashlynn M-311."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
-import json,threading,time,sqlite3,os,random,hashlib
+import json,threading,time,sqlite3,os,random,hashlib,hmac
 from lean_worker_pool import pool as lean_pool
 from island_genetics import run_island_genetics, DEFAULT_GENERATIONS
 from task_workspaces import snapshot as workspace_snapshot, start as workspace_start, stop as workspace_stop
@@ -39,8 +39,19 @@ class H(BaseHTTPRequestHandler):
   b=json.dumps(x).encode();self.send_response(code);self.send_header("Content-Type","application/json");self.send_header("Access-Control-Allow-Origin","*");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
  def do_OPTIONS(self):
   self.send_response(204);self.send_header("Access-Control-Allow-Origin","*");self.send_header("Access-Control-Allow-Headers","Content-Type");self.send_header("Access-Control-Allow-Methods","GET,POST,OPTIONS");self.end_headers()
+ def authorized(self):
+  expected=os.environ.get("M311_API_TOKEN","")
+  cookie=self.headers.get("Cookie","")
+  supplied=""
+  for part in cookie.split(";"):
+   if part.strip().startswith("m311_session="):supplied=part.strip().split("=",1)[1]
+  return bool(expected) and hmac.compare_digest(supplied,expected)
  def do_GET(self):
   p=self.path.split("?")[0]
+  if p=="/api/auth/status":
+   return self.sendj({"authenticated":self.authorized()},200 if self.authorized() else 401)
+  if p not in ("/","/dashboard.html","/api/health") and not self.authorized():
+   return self.sendj({"error":"dashboard authentication required"},401)
   if p=="/" or p=="/dashboard.html":
    try:b=open(os.path.join(D,"dashboard.html"),"rb").read()
    except:return self.sendj({"error":"dashboard missing"},404)
@@ -63,7 +74,18 @@ class H(BaseHTTPRequestHandler):
   return self.sendj({"error":"not found"},404)
  def do_POST(self):
   global worker
-  p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  p=self.path
+  d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/auth":
+   expected=os.environ.get("M311_API_TOKEN","")
+   supplied=str(d.get("token",""))
+   if not expected:return self.sendj({"error":"M311_API_TOKEN is not configured on the server"},503)
+   if not hmac.compare_digest(supplied,expected):return self.sendj({"error":"invalid access token"},401)
+   secure="; Secure" if self.headers.get("X-Forwarded-Proto")=="https" else ""
+   self.send_response(200);self.send_header("Content-Type","application/json")
+   self.send_header("Set-Cookie",f"m311_session={expected}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"+secure)
+   self.send_header("Content-Length","2");self.end_headers();self.wfile.write(b"{}");return
+  if not self.authorized():return self.sendj({"error":"dashboard authentication required"},401)
   if p=="/api/lanes/start":
    try:
     result=lane_set(d.get("id",""),"start");result["dispatch"]=lane_dispatch();return self.sendj(result)
