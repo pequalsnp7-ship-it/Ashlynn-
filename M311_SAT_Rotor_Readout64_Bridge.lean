@@ -71,8 +71,10 @@ theorem channel37RotorReadout64_accepts_decoded_candidate {Pop : Type}
       checkWitness (toFormula φ)
         (toAssignment (r.decode (runRotor64 r schedule init))) = true := by
     simpa [readout64] using hAccepted
-  simp [channel37RotorReadout64, readoutAt64, readoutStep,
-    decodeRotorState, rotorStateAt64, hAccepted']
+  change verifyCandidate (toFormula φ)
+    (some (toAssignment (r.decode (runRotor64 r schedule init)))) =
+      .verifiedSat (toAssignment (r.decode (runRotor64 r schedule init)))
+  simp [verifyCandidate, hAccepted']
 
 /-- End-to-end conditional soundness: every candidate emitted as verified
     SAT by this rotor pipeline satisfies every clause of the original
