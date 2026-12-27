@@ -309,7 +309,7 @@ theorem verified_witness_survives_elite_generation {n : Nat}
 #print axioms eliteStep_dominates
 #print axioms dominates_trans
 #print axioms dominates_refl
-#print axioms all_100_lanes_preserve_fitness
+#print axioms all_1000_lanes_preserve_fitness
 #print axioms lane_best_never_regresses
 #print axioms lane_elite_preserves_lane_maximum
 
