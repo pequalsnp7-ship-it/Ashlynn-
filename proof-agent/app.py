@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
+"""Autonomous 100-lane gradient-free CNF worker using island genetic evolution."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
-import json,threading,time,sqlite3,os,itertools,random,hashlib
+import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
 from island_genetics import run_island_genetics
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
