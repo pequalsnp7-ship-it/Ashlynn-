@@ -13,6 +13,8 @@ import random
 from threading import Event
 from typing import Callable, Sequence
 
+from boolean_chunks import BooleanChunkedProblem, encode_boolean_problem
+
 LANE_COUNT = 1000
 LOGICAL_AGENT_COUNT = 77_000_000_000_000
 DEFAULT_GENERATIONS = 100
@@ -40,7 +42,10 @@ class Island:
     probe_cursor: int = 0
 
 
-def _fitness(clauses: Sequence[Sequence[int]], bits: tuple[bool, ...]) -> int:
+def _fitness(clauses: Sequence[Sequence[int]] | BooleanChunkedProblem,
+             bits: tuple[bool, ...]) -> int:
+    if isinstance(clauses, BooleanChunkedProblem):
+        return clauses.score(bits)
     return sum(
         any(bits[abs(lit) - 1] == (lit > 0) for lit in clause)
         for clause in clauses
@@ -142,6 +147,11 @@ def run_island_genetics(
         raise ValueError("variables must be positive")
     if generations < 1:
         raise ValueError("generations must be positive")
+    # Canonicalize once. All 1000 islands evaluate the same immutable,
+    # lossless chunked Boolean problem; no lane scores a different formula.
+    problem = encode_boolean_problem(clauses, variables)
+    if not problem.coverage_exact:
+        raise AssertionError("M-311 Boolean chunk coverage failed")
     lane_size = max(8, min(64, math.ceil(max(1, population) / LANE_COUNT)))
     islands = [_make_island(i, variables, lane_size, seed) for i in range(LANE_COUNT)]
     evaluations = 0
@@ -155,7 +165,7 @@ def run_island_genetics(
             if stop_event is not None and stop_event.is_set():
                 break
             futures = [
-                pool.submit(_evolve_one, island, clauses, generation)
+                pool.submit(_evolve_one, island, problem, generation)
                 for island in islands
             ]
             results = [future.result() for future in futures]
@@ -170,7 +180,8 @@ def run_island_genetics(
                 "lanes_active": LANE_COUNT,
                 "evaluations": evaluations,
                 "best_satisfied_clauses": best_score,
-                "total_clauses": len(clauses),
+                "total_clauses": problem.clause_count,
+                "boolean_encoding": problem.manifest(),
                 "best_lane": best_lane,
                 "diversity_min": min(item[4] for item in results),
                 "logical_agents_addressable": LOGICAL_AGENT_COUNT,
@@ -180,7 +191,7 @@ def run_island_genetics(
             history.append(record)
             if on_generation is not None:
                 on_generation(record)
-            if best_score == len(clauses):
+            if best_score == problem.clause_count:
                 return {
                     "status": "CANDIDATE_FOUND",
                     "candidate": list(best_candidate or ()),
@@ -192,6 +203,7 @@ def run_island_genetics(
                     "materialized_population": LANE_COUNT * lane_size,
                     "logical_agents_addressable": LOGICAL_AGENT_COUNT,
                     "logical_agents_per_lane": LOGICAL_AGENT_COUNT // LANE_COUNT,
+                    "boolean_encoding": problem.manifest(),
                     "history": history,
                 }
 
@@ -206,5 +218,6 @@ def run_island_genetics(
         "materialized_population": LANE_COUNT * lane_size,
         "logical_agents_addressable": LOGICAL_AGENT_COUNT,
         "logical_agents_per_lane": LOGICAL_AGENT_COUNT // LANE_COUNT,
+        "boolean_encoding": problem.manifest(),
         "history": history,
     }

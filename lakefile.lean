@@ -35,3 +35,5 @@ lean_lib M311_IHO_Cayley_Gr24
 lean_lib M311
 
 lean_lib M311_SAT_FiniteWitness
+
+lean_lib M311_SAT_Boolean_Chunks

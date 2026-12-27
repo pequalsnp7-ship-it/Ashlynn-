@@ -25,3 +25,5 @@ import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 
 import M311_SAT_FiniteWitness
+
+import M311_SAT_Boolean_Chunks
