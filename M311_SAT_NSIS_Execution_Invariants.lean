@@ -17,9 +17,9 @@ namespace SAT
 namespace NSISExecution
 
 /-- Logical namespace and parallel workstream dimensions. -/
-def laneCount : Nat := 1000
+def laneCount : Nat := 100
 def logicalAgentCount : Nat := 77_000_000_000_000
-def logicalAgentsPerLane : Nat := 77_000_000_000
+def logicalAgentsPerLane : Nat := 770_000_000_000
 
 theorem logical_lane_partition_exact :
     laneCount * logicalAgentsPerLane = logicalAgentCount := by
@@ -40,10 +40,10 @@ theorem first_lane_starts_at_zero :
   simp [laneStart]
 
 theorem last_lane_ends_at_namespace_limit :
-    laneEnd ⟨999, by norm_num [laneCount]⟩ = logicalAgentCount := by
+    laneEnd ⟨99, by norm_num [laneCount]⟩ = logicalAgentCount := by
   norm_num [laneEnd, laneCount, logicalAgentsPerLane, logicalAgentCount]
 
-theorem thousand_lane_partition_exact :
+theorem hundred_lane_partition_exact :
     laneCount * logicalAgentsPerLane = logicalAgentCount :=
   logical_lane_partition_exact
 

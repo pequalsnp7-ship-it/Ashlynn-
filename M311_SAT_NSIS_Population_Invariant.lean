@@ -2,7 +2,7 @@ import M311_SAT_Witness_Verifier
 import M311_SAT_NSIS_Execution_Invariants
 
 /-!
-# Ashlynn NSIS: 1000-lane population survival invariant
+# Ashlynn NSIS: 100-lane population survival invariant
 
 This is the formal selection contract implemented by the island engine:
 each lane retains its best-scoring member as an elite and fills the remaining
@@ -156,9 +156,9 @@ theorem dominates_refl {n : Nat} (f : CNF n)
   intro lane candidate hCandidate
   exact ⟨candidate, hCandidate, Nat.le_refl _⟩
 
-/-- The 1000-lane invariant: no candidate disappears without a same-lane
+/-- The 100-lane invariant: no candidate disappears without a same-lane
     survivor whose original-CNF fitness is at least as high. -/
-theorem all_1000_lanes_preserve_fitness {n : Nat} (f : CNF n)
+theorem all_100_lanes_preserve_fitness {n : Nat} (f : CNF n)
     (old new : Population n) (h : Dominates f old new)
     (lane : Fin laneCount) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane) :
@@ -309,7 +309,7 @@ theorem verified_witness_survives_elite_generation {n : Nat}
 #print axioms eliteStep_dominates
 #print axioms dominates_trans
 #print axioms dominates_refl
-#print axioms all_1000_lanes_preserve_fitness
+#print axioms all_100_lanes_preserve_fitness
 #print axioms lane_best_never_regresses
 #print axioms lane_elite_preserves_lane_maximum
 
