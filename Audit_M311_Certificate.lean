@@ -7,6 +7,7 @@ import M311_SAT_NSIS_Population_Invariant
 import M311_SAT_IHO_Cayley
 import M311_IHO_Frequency_Plucker
 import M311_Plucker_Frame_Action
+import M311_IHO_Cayley_Gr24
 
 /-!
 The authoritative Gmail master certificate and companion contract sources
@@ -68,3 +69,8 @@ here. The gate rejects an empty or malformed axiom report.
 #print axioms M311.Complexity.Rotor.joint_state_has_banded_frequency
 #print axioms M311.Complexity.Rotor.joint_state_has_klein_point
 #print axioms M311.Complexity.Rotor.joint_state_band_coordinate_admissible
+
+-- Specialized exact two-mode Cayley lift on Gr(2,4).
+#print axioms M311.Complexity.Rotor.twoModeIhoCayleyLift4_blocks
+#print axioms M311.Complexity.Rotor.twoModeIhoCayleyLift4_preserves_klein
+#print axioms M311.Complexity.Rotor.twoModeIhoCayleyLift4_coordinates_are_wedge
