@@ -19,6 +19,11 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.repStep_remaining_decreases
 #print axioms M311.Complexity.SAT.repRun_reaches_terminal
 #print axioms M311.Complexity.SAT.decode_complete
+#print axioms M311.Complexity.SAT.initialRep_run_exact
+#print axioms M311.Complexity.SAT.initialRep_run_bitCost_quadratic
+#print axioms M311.Complexity.SAT.verifyCandidate_sound
+#print axioms M311.Complexity.SAT.step64_verified_answer_sound
+#print axioms M311.Complexity.SAT.step64_readout_deterministic
 #print axioms M311.Complexity.Progress.rank_relation_wellFounded
 #print axioms M311.Complexity.Progress.strict_progress_excludes_self_loop
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
