@@ -130,7 +130,7 @@ theorem repRun_reaches_terminal {n : ℕ} (r : Rep n) :
       have hnext : (repStep r).source.length - (repStep r).processed = d := by
         rw [hsource, repStep_progress r hlt]
         omega
-      simpa [repRun] using ih (repStep r) hnext
+      simpa [repRun, hsource, hd] using ih (repStep r) hnext
 
 /-- At the terminal cursor, exact filtering is full-CNF satisfaction. -/
 theorem decode_complete {n : ℕ} (r : Rep n)
