@@ -20,4 +20,6 @@ lean_lib M311_Progress_Rank_Contract
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
 lean_lib M311_SAT_Symbolic_Population
+lean_lib M311_Straightening_Gr24
+lean_lib M311_SAT_Verifier_Cost
 lean_lib M311
