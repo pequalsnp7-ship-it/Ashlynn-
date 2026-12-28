@@ -47,30 +47,37 @@ def invPerm (workerId mapped : UInt32) : UInt32 :=
 
 theorem xor16_involutive (x : Word) :
     xorShiftRight (xorShiftRight x 16) 16 = x := by
+  unfold xorShiftRight
   bv_decide
 
 theorem undo15_left (x : Word) :
     undoXorShiftRight15 (xorShiftRight x 15) = x := by
+  unfold undoXorShiftRight15 xorShiftRight
   bv_decide
 
 theorem undo15_right (x : Word) :
     xorShiftRight (undoXorShiftRight15 x) 15 = x := by
+  unfold undoXorShiftRight15 xorShiftRight
   bv_decide
 
 theorem mulA_right_inverse (x : Word) :
     (x * mulA) * mulAInv = x := by
+  unfold mulA mulAInv
   bv_decide
 
 theorem mulB_right_inverse (x : Word) :
     (x * mulB) * mulBInv = x := by
+  unfold mulB mulBInv
   bv_decide
 
 theorem mulB_left_inverse (x : Word) :
     (x * mulBInv) * mulB = x := by
+  unfold mulBInv mulB
   bv_decide
 
 theorem mulA_left_inverse (x : Word) :
     (x * mulAInv) * mulA = x := by
+  unfold mulAInv mulA
   bv_decide
 
 /-- Applying the inverse after the concrete permutation recovers the nonce. -/
