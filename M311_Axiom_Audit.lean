@@ -116,3 +116,11 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.rawTransactionId_exact
 #print axioms Telemetry.V7.Verification.emitted_candidate_payload
 #print axioms Telemetry.V7.Verification.emitted_candidate_payload_nonce
+#print axioms Ashlynn.M311.Bitcoin.genesis_coinbase_candidate_header_exact
+#print axioms Ashlynn.M311.Bitcoin.genesis_coinbase_raw_candidate_valid
+#print axioms Ashlynn.M311.Bitcoin.genesis_coinbase_raw_candidate_accepted
+#print axioms Ashlynn.M311.Bitcoin.compactSize_one
+#print axioms Ashlynn.M311.Bitcoin.compactSize_253
+#print axioms Ashlynn.M311.Bitcoin.compactSize_65535
+#print axioms Ashlynn.M311.Bitcoin.compactSize_65536
+#print axioms Ashlynn.M311.Bitcoin.compactSize_4294967296
