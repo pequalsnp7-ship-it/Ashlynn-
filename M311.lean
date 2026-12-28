@@ -28,3 +28,6 @@ import M311_SAT_FiniteWitness
 
 import M311_SAT_Boolean_Chunks
 import M311_SAT_Boolean_Rep_Bridge
+
+import Telemetry.V7.Channel37
+import Telemetry.V7.Verification
