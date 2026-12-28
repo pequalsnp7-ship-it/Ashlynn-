@@ -131,7 +131,7 @@ theorem genesis_hash_below_compact_target :
     displayedHashValue genesisHeader < compactTarget genesisHeader.nBits := by
   unfold displayedHashValue bytesToNatBE
   rw [genesis_sha256d_exact]
-  norm_num [compactTarget, compactExponent, compactMantissa, genesisHeader]
+  norm_num [UInt8.toNat, compactTarget, compactExponent, compactMantissa, genesisHeader]
 
 /-- Genesis passes the explicit compact-target and hash comparison predicate. -/
 theorem genesis_valid_proof_of_work :
