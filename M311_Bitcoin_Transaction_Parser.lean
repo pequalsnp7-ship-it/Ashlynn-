@@ -461,7 +461,7 @@ theorem checkM311TransactionStreamCandidate_sound
   | none => simp [hparse] at accepted
   | some transactions =>
       simp [hparse] at accepted
-      exact ⟨transactions, hparse,
+      exact ⟨transactions, rfl,
         checkM311ParsedTransactionCandidate_sound template candidate transactions accepted⟩
 
 /-- Completeness for a structurally parsed and independently valid stream. -/
@@ -508,18 +508,18 @@ theorem truncatedLegacyTransaction_rejected :
 /-- CompactSize's 0xFD form rejects a noncanonical value below 253. -/
 theorem compactSize_parser_rejects_noncanonical_fd :
     decodeCompactSize [0xfd, 0x01, 0x00] = none := by
-  rfl
+  native_decide
 
 /-- A canonical 0xFD CompactSize value is decoded little-endian. -/
 theorem compactSize_parser_253 :
     decodeCompactSize [0xfd, 0xfd, 0x00] = some (253, []) := by
-  rfl
+  native_decide
 
 /-- A canonical 0xFE CompactSize value is decoded little-endian. -/
 theorem compactSize_parser_65536 :
     decodeCompactSize [0xfe, 0x00, 0x00, 0x01, 0x00] =
       some (65536, []) := by
-  rfl
+  native_decide
 
 /-- A block transaction section rejects unconsumed trailing bytes. -/
 theorem transactionBundle_rejects_trailing :
@@ -638,12 +638,12 @@ theorem compactSize_parser_rejects_truncated_ff :
 /-- The 0xFE form rejects a value that belongs in the 0xFD form. -/
 theorem compactSize_parser_rejects_noncanonical_fe :
     decodeCompactSize [0xfe, 0xff, 0xff, 0x00, 0x00] = none := by
-  rfl
+  native_decide
 
 /-- The 0xFF form rejects a value that belongs in the 0xFE form. -/
 theorem compactSize_parser_rejects_noncanonical_ff :
     decodeCompactSize [0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00] = none := by
-  rfl
+  native_decide
 
 /-- Unknown SegWit flag bits are rejected rather than silently ignored. -/
 theorem unknownSegwitFlag_rejected :
