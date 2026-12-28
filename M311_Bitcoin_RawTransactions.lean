@@ -158,6 +158,10 @@ def genesisCoinbaseTelemetry : Telemetry.V7.Channel37.RotorTelemetry where
   sebScale := 0
   channel37 := UInt32.ofNat 37
 
+theorem genesis_coinbase_nonce_exact :
+    (UInt32.ofNat 0x7c2bac1d).toNat = 0x7c2bac1d := by
+  native_decide
+
 /-- M-311 candidate fixture carrying the canonical genesis coinbase bundle. -/
 def genesisCoinbaseCandidate : Telemetry.V7.Verification.Candidate :=
   Telemetry.V7.Verification.emitCandidateWithPayload
@@ -183,7 +187,7 @@ theorem genesis_coinbase_candidate_header_exact :
   apply header_ext <;>
     simp [headerWithM311RawTransactions, headerWithM311Transactions,
       genesisCoinbaseCandidate, genesisCoinbaseTelemetry,
-      genesis_coinbase_merkle_root, genesisHeader]
+      genesis_coinbase_merkle_root, genesis_coinbase_nonce_exact, genesisHeader]
 
 /-- The genesis raw-transaction candidate passes the complete M-311/Bitcoin bridge. -/
 theorem genesis_coinbase_raw_candidate_valid :
@@ -191,7 +195,13 @@ theorem genesis_coinbase_raw_candidate_valid :
       [genesisCoinbaseRawTransaction] := by
   constructor
   · rfl
-  · rw [genesis_coinbase_candidate_header_exact]
+  · change
+      validTransactionIds (rawTransactionIds [genesisCoinbaseRawTransaction]) ∧
+      validHeaderShape (headerWithM311RawTransactions genesisHeader
+        genesisCoinbaseCandidate [genesisCoinbaseRawTransaction]) ∧
+      validMainnetProofOfWork (headerWithM311RawTransactions genesisHeader
+        genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
+    rw [genesis_coinbase_candidate_header_exact]
     constructor
     · simp [validTransactionIds, validTransactionIdsCheck,
         allTransactionIdsAre32Bytes, rawTransactionIds,
