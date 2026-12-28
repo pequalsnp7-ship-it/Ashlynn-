@@ -74,6 +74,19 @@ set_option autoImplicit false
 
 namespace LeanSha256
 
+/-- Proof-friendly byte concatenation, expressed over the underlying arrays.
+This avoids relying on ByteArray.append's runtime copySlice implementation. -/
+private def appendBytes (a b : ByteArray) : ByteArray :=
+  ByteArray.mk (a.data ++ b.data)
+
+private theorem appendBytes_size (a b : ByteArray) :
+    (appendBytes a b).size = a.size + b.size := by
+  simp [appendBytes, ByteArray.size, Array.size_append]
+
+private theorem byteArray_push_size (a : ByteArray) (b : UInt8) :
+    (a.push b).size = a.size + 1 := by
+  simp [ByteArray.push, ByteArray.size, Array.size_push]
+
 /-! ## FIPS 180-4 §4.2.2 round constants
 
 64 K constants (cube roots of the first 64 primes) and 8 initial
@@ -223,8 +236,8 @@ private def pad (input : ByteArray) : ByteArray :=
   -- Number of zero bytes to bring length ≡ 56 (mod 64).
   let modLen := withMark.size % 64
   let zeroBytes := if modLen ≤ 56 then 56 - modLen else 56 + 64 - modLen
-  let withZeros := withMark ++ ByteArray.mk (Array.replicate zeroBytes 0)
-  withZeros ++ uint64ToBytesBE bitLen
+  let withZeros := appendBytes withMark (ByteArray.mk (Array.replicate zeroBytes 0))
+  appendBytes withZeros (uint64ToBytesBE bitLen)
 
 /-! ## Byte/word conversions
 
@@ -260,13 +273,13 @@ private def extractBlock (padded : ByteArray) (blockIdx : Nat) :
       padded[off + 3]!)
 
 private def packState (state : Array (BitVec 32)) : ByteArray :=
-  state.foldl (fun acc w => acc ++ wordToBytesBE w) ByteArray.empty
+  state.foldl (fun acc w => appendBytes acc (wordToBytesBE w)) ByteArray.empty
 
 /-! ## Top-level digest
 
 `hash` runs the full SHA-256 over an arbitrary `ByteArray`:
 pad, parse blocks, fold compression across the blocks, pack the
-final state to 32 bytes. `combine` is `hash (left ++ right)` — same
+final state to 32 bytes. `combine` is `hash (appendBytes left right)` — same
 contract as a two-input concatenation primitive. -/
 
 /-- SHA-256 digest of an arbitrary-length `ByteArray`. Returns a
@@ -317,9 +330,9 @@ private def expectedFips56 : ByteArray := ByteArray.mk #[
   0xa3, 0x3c, 0xe4, 0x59, 0x64, 0xff, 0x21, 0x67,
   0xf6, 0xec, 0xed, 0xd4, 0x19, 0xdb, 0x06, 0xc1]
 
-example : hash ByteArray.empty = expectedEmpty := by native_decide
-example : hash (String.toUTF8 "abc") = expectedAbc := by native_decide
-example : hash fips56 = expectedFips56 := by native_decide
+example : (hash ByteArray.empty).data = expectedEmpty.data := by native_decide
+example : (hash (String.toUTF8 "abc")).data = expectedAbc.data := by native_decide
+example : (hash fips56).data = expectedFips56.data := by native_decide
 
 /-! ## Structural lemmas (FIPS 180-4 conformance)
 
@@ -444,7 +457,7 @@ private theorem byteArray_mk_size_eq {arr : Array UInt8} :
 theorem pad_size_multiple_of_64 (input : ByteArray) :
     (pad input).size % 64 = 0 := by
   unfold pad
-  simp only [ByteArray.size_append, ByteArray.size_push,
+  simp only [appendBytes_size, byteArray_push_size,
              byteArray_mk_size_eq, Array.size_replicate,
              uint64ToBytesBE_size]
   split <;> omega
@@ -464,7 +477,7 @@ theorem packState_size (state : Array (BitVec 32)) :
     (h0 := rfl)
     (hf := by
       intro i acc ih
-      simp [ByteArray.size_append, wordToBytesBE_size, ih]
+      simp [appendBytes_size, wordToBytesBE_size, ih]
       omega)
 
 /-! ### `hash` output is exactly 32 bytes
