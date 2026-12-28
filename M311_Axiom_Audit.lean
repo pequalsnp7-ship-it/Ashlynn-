@@ -111,3 +111,8 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.checkM311TransactionCandidate_complete
 #print axioms Ashlynn.M311.Bitcoin.headerWithM311Transactions_merkle_root
 #print axioms Ashlynn.M311.Bitcoin.headerWithM311Transactions_nonce
+#print axioms Ashlynn.M311.Bitcoin.checkM311RawTransactionCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311RawTransactionCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.rawTransactionId_exact
+#print axioms Telemetry.V7.Verification.emitted_candidate_payload
+#print axioms Telemetry.V7.Verification.emitted_candidate_payload_nonce
