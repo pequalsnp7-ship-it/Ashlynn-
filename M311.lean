@@ -2,7 +2,9 @@ import M311_Egan_Minkowski_Foundation
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_Bitcoin_Entry11_NSIS_Bridge
 import M311_Plucker_Klein
+import M311_Straightening_Gr24
 import M311_SAT_Witness_Verifier
+import M311_SAT_Verifier_Cost
 import M311_SAT_Exhaustive_Decision
 import M311_SAT_Population_Bridge
 import M311_SAT_Symbolic_Population
