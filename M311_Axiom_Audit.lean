@@ -177,3 +177,7 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseBundle_details_parse
 #print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseParsedCandidate_valid
 #print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseStreamCandidate_accepted
+
+-- Guard against the legacy raw-byte path misclassifying SegWit wtxids as txids.
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwit_isSegWitWireTransaction
+#print axioms Ashlynn.M311.Bitcoin.legacyRawBridge_rejects_segwit_wire
