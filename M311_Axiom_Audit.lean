@@ -90,3 +90,9 @@ being executed is not an axiom audit.
 #print axioms Telemetry.V7.Channel37.calibration_constants_reused
 #print axioms Telemetry.V7.Verification.independent_check_bridge
 #print axioms Telemetry.V7.Verification.emitted_candidate_nonce
+
+-- Bitcoin SHA-256d bridge: kernel-reducible SHA core and genesis known-answer.
+#print axioms LeanSha256.hash_size_eq_32
+#print axioms Ashlynn.M311.Bitcoin.sha256d_digest_size
+#print axioms Ashlynn.M311.Bitcoin.genesis_header_serializes_to_80_bytes
+#print axioms Ashlynn.M311.Bitcoin.genesis_sha256d_exact
