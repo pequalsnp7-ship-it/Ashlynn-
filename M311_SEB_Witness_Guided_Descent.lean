@@ -119,6 +119,61 @@ theorem completed_descent_semantics {n : ℕ}
   apply witness_checker_sound f s.current
   exact completed_descent_preserves_sat_witness f target htarget s hinv hempty
 
+
+/-- The witness-guided transition relation, oriented from current to next. -/
+def witnessDescentRelation {n : ℕ} (target : Assignment n) :
+    DescentState n → DescentState n → Prop :=
+  fun next current => WitnessDescentStep target current next
+
+/-- Every nonterminal state has at least one legal coordinate-alignment step. -/
+theorem witness_descent_step_exists {n : ℕ}
+    (target : Assignment n) (s : DescentState n)
+    (hnonempty : s.pending.Nonempty) :
+    ∃ t, WitnessDescentStep target s t := by
+  rcases hnonempty with ⟨i, hi⟩
+  refine ⟨⟨Function.update s.current i (target i),
+    s.pending.erase i⟩, ?_⟩
+  exact ⟨i, hi, rfl⟩
+
+/-- Every legal transition strictly decreases the finite pending-set rank. -/
+theorem witness_descent_strict_rank {n : ℕ}
+    {target : Assignment n} {s t : DescentState n}
+    (hstep : WitnessDescentStep target s t) :
+    t.pending.card < s.pending.card := by
+  have h := witness_descent_rank_decreases hstep
+  omega
+
+/-- The actual witness-guided transition relation is well-founded. -/
+theorem witness_descent_wellFounded {n : ℕ}
+    (target : Assignment n) :
+    WellFounded (witnessDescentRelation target) := by
+  apply InvImage.wf (fun s : DescentState n => s.pending.card)
+    Nat.lt_wfRel.wf
+  intro next current h
+  exact witness_descent_strict_rank h
+
+/-- A state has no outgoing transition exactly when its pending set is empty. -/
+theorem witness_descent_terminal_iff_empty {n : ℕ}
+    (target : Assignment n) (s : DescentState n) :
+    (¬ ∃ t, WitnessDescentStep target s t) ↔ s.pending = ∅ := by
+  constructor
+  · intro h
+    by_contra hne
+    have hnonempty : s.pending.Nonempty :=
+      Finset.nonempty_iff_ne_empty.mpr hne
+    rcases witness_descent_step_exists target s hnonempty with
+      ⟨t, ht⟩
+    exact h ⟨t, ht⟩
+  · intro hempty
+    rintro ⟨t, ⟨i, hi, _⟩⟩
+    simpa [hempty] using hi
+
+/-- The descent starts with at most n pending Boolean coordinates. -/
+theorem witness_descent_initial_rank {n : ℕ}
+    (a : Assignment n) :
+    (initialDescentState a).pending.card = n :=
+  initial_descent_rank_bound a
+
 end SAT
 end Complexity
 end M311
