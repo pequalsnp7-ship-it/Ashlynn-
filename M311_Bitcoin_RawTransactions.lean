@@ -204,12 +204,14 @@ theorem genesis_coinbase_raw_candidate_valid :
         genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
     rw [genesis_coinbase_candidate_header_exact]
     constructor
-    · change validTransactionIdsCheck
+    · have hrootSize :
+          (bitcoinMerkleRoot (rawTransactionIds [genesisCoinbaseRawTransaction])).size = 32 := by
+        rw [genesis_coinbase_merkle_root, ← genesis_coinbase_raw_txid]
+        exact sha256d_digest_size genesisCoinbaseRawTransaction
+      change validTransactionIdsCheck
         (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
-      unfold validTransactionIdsCheck
-      rw [genesis_coinbase_merkle_root]
-      simp [allTransactionIdsAre32Bytes, rawTransactionIds,
-        genesis_coinbase_raw_txid]
+      simp [validTransactionIdsCheck, allTransactionIdsAre32Bytes,
+        rawTransactionIds, genesis_coinbase_raw_txid, hrootSize]
     · constructor
       · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
       · exact genesis_valid_mainnet_proof_of_work
