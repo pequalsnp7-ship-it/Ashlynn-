@@ -98,8 +98,8 @@ theorem genesis_coinbase_merkle_root :
         0x7f, 0xc8, 0x1b, 0xc3, 0x88, 0x8a, 0x51, 0x32,
         0x3a, 0x9f, 0xb8, 0xaa, 0x4b, 0x1e, 0x5e, 0x4a
       ] := by
-  simp [bitcoinMerkleRoot, rawTransactionIds, merkleRootFuel,
-    rawTransactionId, genesis_coinbase_raw_txid]
+  simpa [bitcoinMerkleRoot, rawTransactionIds, merkleRootFuel] using
+    genesis_coinbase_raw_txid
 
 
 /-- Header with the M-311 nonce and Merkle root computed from raw transactions. -/
