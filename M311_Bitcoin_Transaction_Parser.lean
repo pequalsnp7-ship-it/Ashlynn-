@@ -568,6 +568,36 @@ def superfluousWitnessTransaction : ByteArray :=
     List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00]
     ).map UInt8.ofNat).toArray
 
+
+/-- Witness-stripped form of the SegWit fixture: marker, flag, and witness omitted. -/
+def minimalSegwitTxidPreimage : ByteArray :=
+  ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x01] ++
+    List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00]
+    ).map UInt8.ofNat).toArray
+
+/-- SegWit parsing keeps the witness bytes on wire but strips them for txid. -/
+theorem minimalSegwitTransaction_txid_preimage :
+    parseOneBitcoinTransactionDetails minimalSegwitTransaction.data.toList =
+      some ({ raw := minimalSegwitTransaction,
+              txidPreimage := minimalSegwitTxidPreimage }, []) := by
+  native_decide
+
+/-- Legacy serialization is its own txid preimage (no witness stripping). -/
+theorem minimalLegacyTransaction_txid_preimage :
+    parseOneBitcoinTransactionDetails minimalLegacyTransaction.data.toList =
+      some ({ raw := minimalLegacyTransaction,
+              txidPreimage := minimalLegacyTransaction }, []) := by
+  native_decide
+
+/-- The structural transaction-section parser retains the stripped SegWit txid input. -/
+theorem minimalSegwitBundle_details_parse :
+    parseTransactionBundleDetails
+      (ByteArray.mk (([0x01] ++ minimalSegwitTransaction.data.toList).toArray)) =
+      some [{ raw := minimalSegwitTransaction,
+              txidPreimage := minimalSegwitTxidPreimage }] := by
+  native_decide
+
 theorem superfluousWitnessTransaction_rejected :
     parseOneBitcoinTransaction superfluousWitnessTransaction.data.toList = none := by
   native_decide
@@ -603,15 +633,15 @@ def checkEmittedM311TransactionStream
   checkM311TransactionStreamCandidate template
     (emitM311TransactionStreamCandidate telemetry transactionSection)
 
-/-- Accepted emitted output has a structurally parsed tx list and independent validity. -/
+/-- Accepted emitted output has structurally parsed transactions and correct txid semantics. -/
 theorem checkEmittedM311TransactionStream_sound
     (template : Header)
     (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
     (transactionSection : ByteArray)
     (accepted : checkEmittedM311TransactionStream template telemetry transactionSection = true) :
     ∃ transactions,
-      parseTransactionBundleFromStream transactionSection = some transactions ∧
-      validM311RawTransactionCandidate template
+      parseTransactionBundleDetails transactionSection = some transactions ∧
+      validM311ParsedTransactionCandidate template
         (emitM311TransactionStreamCandidate telemetry transactionSection) transactions := by
   exact checkM311TransactionStreamCandidate_sound template
     (emitM311TransactionStreamCandidate telemetry transactionSection) accepted
