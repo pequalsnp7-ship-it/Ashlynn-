@@ -26,20 +26,20 @@ open NSISExecution
 def clauseFitness {n : Nat} (f : CNF n) (a : Assignment n) : Nat :=
   (f.filter (fun c => evalClause a c)).length
 
-/-- Exactly one list of live candidates per one of the 100 lanes. -/
+/-- Exactly one list of live candidates per one of the arbitrary lanes. -/
 abbrev Population (n : Nat) := Nat → List (Assignment n)
 
 /-- Offspring and diversity-repaired candidates are supplied by each lane's
     variation operators; elite retention is applied before those candidates. -/
 def eliteStep {n : Nat} (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n)) : Population n :=
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n)) : Population n :=
   fun lane => elite lane :: offspring lane
 
 /-- The selected elite belongs to its source lane and dominates every member
     of that lane under the original-CNF clause fitness. -/
 def IsLaneElite {n : Nat} (f : CNF n) (old : Population n)
-    (elite : Fin laneCount → Assignment n) : Prop :=
+    (elite : Nat → Assignment n) : Prop :=
   ∀ lane, elite lane ∈ old lane ∧
     ∀ candidate, candidate ∈ old lane →
       clauseFitness f candidate ≤ clauseFitness f (elite lane)
@@ -54,9 +54,9 @@ def Dominates {n : Nat} (f : CNF n)
 
 theorem eliteStep_retains_each_elite {n : Nat}
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
-    (lane : Fin laneCount) :
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
+    (lane : Nat) :
     elite lane ∈ eliteStep old elite offspring lane := by
   simp [eliteStep]
 
@@ -64,8 +64,8 @@ theorem eliteStep_retains_each_elite {n : Nat}
     same-lane survivor at least as fit as every previous candidate. -/
 theorem eliteStep_dominates {n : Nat} (f : CNF n)
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (hElite : IsLaneElite f old elite) :
     Dominates f old (eliteStep old elite offspring) := by
   intro lane candidate hCandidate
@@ -76,8 +76,8 @@ theorem eliteStep_dominates {n : Nat} (f : CNF n)
     lane. The probe flips the scheduled free Boolean coordinate of that
     lane's best member; the ordinary genetic offspring remain behind it. -/
 def innovationStep {n d : Nat} (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat) :
     Population n :=
   eliteStep old elite
@@ -89,10 +89,10 @@ def innovationStep {n d : Nat} (old : Population n)
     generation's evaluated population. -/
 theorem innovationStep_injects_probe {n d : Nat}
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
-    (lane : Fin laneCount) :
+    (lane : Nat) :
     probeAssignment (elite lane) (scheduledCoordinate free hd generation) ∈
       innovationStep old elite offspring free hd generation lane := by
   simp [innovationStep, eliteStep]
@@ -100,9 +100,9 @@ theorem innovationStep_injects_probe {n d : Nat}
 /-- The injected candidate differs from its parent at exactly the scheduled
     coordinate, while all other coordinates are unchanged. -/
 theorem innovationStep_flips_scheduled_coordinate {n d : Nat}
-    (elite : Fin laneCount → Assignment n)
+    (elite : Nat → Assignment n)
     (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
-    (lane : Fin laneCount) :
+    (lane : Nat) :
     probeAssignment (elite lane) (scheduledCoordinate free hd generation)
         (scheduledCoordinate free hd generation) ≠
       elite lane (scheduledCoordinate free hd generation) := by
@@ -111,9 +111,9 @@ theorem innovationStep_flips_scheduled_coordinate {n d : Nat}
 /-- Across one complete cyclic schedule, every designated free coordinate
     is selected for a deterministic innovation probe. -/
 theorem innovation_cycle_covers_each_free_coordinate {n d : Nat}
-    (elite : Nat → Fin laneCount → Assignment n)
+    (elite : Nat → Nat → Assignment n)
     (free : Fin d → Fin n) (hd : 0 < d)
-    (lane : Fin laneCount) (i : Fin d) :
+    (lane : Nat) (i : Fin d) :
     ∃ generation, generation < d ∧
       probeAssignment (elite generation lane)
         (scheduledCoordinate free hd generation) (free i) ≠
@@ -128,8 +128,8 @@ theorem innovation_cycle_covers_each_free_coordinate {n d : Nat}
     invariant while also injecting the scheduled Run-41 probe. -/
 theorem innovationStep_dominates {n d : Nat} (f : CNF n)
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (free : Fin d → Fin n) (hd : 0 < d) (generation : Nat)
     (hElite : IsLaneElite f old elite) :
     Dominates f old (innovationStep old elite offspring free hd generation) := by
@@ -160,7 +160,7 @@ theorem dominates_refl {n : Nat} (f : CNF n)
     survivor whose original-CNF fitness is at least as high. -/
 theorem all_lanes_preserve_fitness {n : Nat} (f : CNF n)
     (old new : Population n) (h : Dominates f old new)
-    (lane : Fin laneCount) (candidate : Assignment n)
+    (lane : Nat) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane) :
     ∃ survivor, survivor ∈ new lane ∧
       clauseFitness f candidate ≤ clauseFitness f survivor :=
@@ -170,10 +170,10 @@ theorem all_lanes_preserve_fitness {n : Nat} (f : CNF n)
 every old candidate has a dominating survivor in that same lane. -/
 theorem lane_best_never_regresses {n : Nat} (f : CNF n)
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (hElite : IsLaneElite f old elite)
-    (lane : Fin laneCount) (candidate : Assignment n)
+    (lane : Nat) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane) :
     ∃ survivor, survivor ∈ eliteStep old elite offspring lane ∧
       clauseFitness f candidate ≤ clauseFitness f survivor :=
@@ -183,10 +183,10 @@ theorem lane_best_never_regresses {n : Nat} (f : CNF n)
     by this selection contract has at least that score. -/
 theorem lane_elite_preserves_lane_maximum {n : Nat} (f : CNF n)
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (hElite : IsLaneElite f old elite)
-    (lane : Fin laneCount) (candidate : Assignment n)
+    (lane : Nat) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane) :
     clauseFitness f candidate ≤ clauseFitness f (elite lane) :=
   (hElite lane).2 candidate hCandidate
@@ -275,9 +275,9 @@ theorem clauseFitness_le_clause_count {n : Nat}
     in its lane: a maximum-fitness elite must itself pass the original checker. -/
 theorem elite_preserves_verified_witness {n : Nat} (f : CNF n)
     (old : Population n)
-    (elite : Fin laneCount → Assignment n)
+    (elite : Nat → Assignment n)
     (hElite : IsLaneElite f old elite)
-    (lane : Fin laneCount) (candidate : Assignment n)
+    (lane : Nat) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane)
     (hVerified : checkWitness f candidate = true) :
     checkWitness f (elite lane) = true := by
@@ -293,10 +293,10 @@ theorem elite_preserves_verified_witness {n : Nat} (f : CNF n)
 /-- The accepted elite is retained verbatim in the next generation. -/
 theorem verified_witness_survives_elite_generation {n : Nat}
     (f : CNF n) (old : Population n)
-    (elite : Fin laneCount → Assignment n)
-    (offspring : Fin laneCount → List (Assignment n))
+    (elite : Nat → Assignment n)
+    (offspring : Nat → List (Assignment n))
     (hElite : IsLaneElite f old elite)
-    (lane : Fin laneCount) (candidate : Assignment n)
+    (lane : Nat) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane)
     (hVerified : checkWitness f candidate = true) :
     ∃ survivor, survivor ∈ eliteStep old elite offspring lane ∧
@@ -309,7 +309,7 @@ theorem verified_witness_survives_elite_generation {n : Nat}
 #print axioms eliteStep_dominates
 #print axioms dominates_trans
 #print axioms dominates_refl
-#print axioms all_100_lanes_preserve_fitness
+#print axioms all_lanes_preserve_fitness
 #print axioms lane_best_never_regresses
 #print axioms lane_elite_preserves_lane_maximum
 
