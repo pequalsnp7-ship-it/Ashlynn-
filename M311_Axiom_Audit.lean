@@ -164,3 +164,10 @@ being executed is not an axiom audit.
 
 #print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_txid_exact
 #print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_wtxid_exact
+
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_truncated_fd
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_truncated_fe
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_truncated_ff
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_noncanonical_fe
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_noncanonical_ff
+#print axioms Ashlynn.M311.Bitcoin.unknownSegwitFlag_rejected
