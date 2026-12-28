@@ -61,11 +61,21 @@ theorem compactSize_4294967296 :
       [0xff, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00] := by
   native_decide
 
-/-- Bitcoin transaction ID in internal digest byte order. -/
+/-- Double-SHA256 of the supplied serialization in internal digest byte order.
+
+For a legacy transaction, the wire bytes are also its txid preimage. For a
+SegWit transaction, callers must supply the witness-stripped serialization
+for txid; hashing the full wire bytes yields the wtxid instead. The structural
+stream parser computes that stripped preimage before calling this function.
+-/
 def rawTransactionId (rawTransaction : ByteArray) : ByteArray :=
   LeanSha256.hash (LeanSha256.hash rawTransaction)
 
-/-- Compute ordered internal transaction IDs from serialized transactions. -/
+/-- Hash an ordered list of supplied transaction serializations/preimages.
+
+For SegWit wire transactions, use the parsed witness-stripped preimages rather
+than passing the full wire encodings directly.
+-/
 def rawTransactionIds (transactions : List ByteArray) : List ByteArray :=
   transactions.map rawTransactionId
 
