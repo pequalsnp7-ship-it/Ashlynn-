@@ -23,8 +23,8 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 reports = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", log)
-if len(reports) < 18:
-    print(f"FAIL: expected 18 V7 theorem axiom reports, found {len(reports)}", file=sys.stderr)
+if len(reports) < 23:
+    print(f"FAIL: expected 23 V7 theorem axiom reports, found {len(reports)}", file=sys.stderr)
     sys.exit(1)
 
 unexpected = set()
