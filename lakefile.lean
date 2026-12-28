@@ -41,3 +41,7 @@ lean_lib M311_SAT_Boolean_Rep_Bridge
 
 lean_lib «Telemetry.V7.Channel37»
 lean_lib «Telemetry.V7.Verification»
+
+lean_lib «Telemetry.V7.Permutation»
+lean_lib «Telemetry.V7.Channel37»
+lean_lib «Telemetry.V7.Verification»
