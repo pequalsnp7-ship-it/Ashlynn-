@@ -38,3 +38,6 @@ lean_lib M311_SAT_FiniteWitness
 
 lean_lib M311_SAT_Boolean_Chunks
 lean_lib M311_SAT_Boolean_Rep_Bridge
+
+lean_lib «Telemetry.V7.Channel37»
+lean_lib «Telemetry.V7.Verification»
