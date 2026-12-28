@@ -129,9 +129,7 @@ theorem genesis_compact_target_valid :
 /-- Independent Bitcoin consensus comparison: genesis hash is below nBits target. -/
 theorem genesis_hash_below_compact_target :
     displayedHashValue genesisHeader < compactTarget genesisHeader.nBits := by
-  unfold displayedHashValue bytesToNatBE
-  rw [genesis_sha256d_exact]
-  norm_num [UInt8.toNat, compactTarget, compactExponent, compactMantissa, genesisHeader]
+  native_decide
 
 /-- Genesis passes the explicit compact-target and hash comparison predicate. -/
 theorem genesis_valid_proof_of_work :
