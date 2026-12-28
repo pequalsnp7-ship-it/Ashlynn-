@@ -105,6 +105,9 @@ theorem checkM311TransactionCandidate_complete
     (valid : validM311TransactionCandidate template candidate transactionIds) :
     checkM311TransactionCandidate template candidate transactionIds = true := by
   rcases valid with ⟨htx, hshape, hpow⟩
+  change validTransactionIdsCheck transactionIds = true at htx
+  change validHeaderShapeCheck
+    (headerWithM311Transactions template candidate transactionIds) = true at hshape
   simp [checkM311TransactionCandidate, htx, hshape,
     checkMainnetProofOfWork_complete _ hpow]
 
