@@ -32,13 +32,14 @@ def invPerm (workerId mapped : UInt32) : UInt32 :=
 /-- The Boolean lane mask is self-inverse. -/
 theorem xor_mask_involutive (workerSeed nonce : Word) :
     inverseBits workerSeed (permuteBits workerSeed nonce) = nonce := by
-  simp [inverseBits, permuteBits]
+  simp only [inverseBits, permuteBits]
+  bv_decide
 
 theorem perm_left_inv (workerId nonce : UInt32) :
     invPerm workerId (perm workerId nonce) = nonce := by
   cases workerId
   cases nonce
-  simp [invPerm, perm, inverseBits, permuteBits, seed]
+  simp [invPerm, perm, inverseBits, permuteBits, seed] <;> bv_decide
 
 theorem perm_right_inv (workerId mapped : UInt32) :
     perm workerId (invPerm workerId mapped) = mapped := by
