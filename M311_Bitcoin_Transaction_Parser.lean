@@ -528,7 +528,7 @@ theorem transactionBundle_rejects_trailing :
       none := by
   native_decide
 
-/-- Structural parser audit roots. -/
+/- Structural parser audit roots. -/
 #print axioms checkM311TransactionStreamCandidate_sound
 #print axioms checkM311TransactionStreamCandidate_complete
 #print axioms minimalLegacyTransaction_parses
