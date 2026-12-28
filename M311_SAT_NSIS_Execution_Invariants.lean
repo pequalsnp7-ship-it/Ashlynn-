@@ -4,9 +4,9 @@ import M311_SAT_Rotor_Bridge_Channel37
 /-!
 # Ashlynn NSIS execution invariants
 
-This module ports the recovered Run-41 deterministic innovation contract
-and records the exact 100-lane partition of the 77-trillion logical-agent
-namespace. It proves coordinate-wise probing and forced-bit preservation.
+This module ports the recovered Run-41 deterministic innovation contract.
+It proves coordinate-wise probing and forced-bit preservation without
+introducing any proof-worker count into the SAT state or transition model.
 It does not claim that coordinate probes enumerate the Boolean cube or that
 they guarantee a satisfying assignment.
 -/
@@ -15,59 +15,6 @@ namespace M311
 namespace Complexity
 namespace SAT
 namespace NSISExecution
-
-/-- Logical namespace and parallel workstream dimensions. -/
-def laneCount : Nat := 100
-def logicalAgentCount : Nat := 77_000_000_000_000
-def logicalAgentsPerLane : Nat := 770_000_000_000
-
-theorem logical_lane_partition_exact :
-    laneCount * logicalAgentsPerLane = logicalAgentCount := by
-  norm_num [laneCount, logicalAgentsPerLane, logicalAgentCount]
-
-def laneStart (lane : Fin laneCount) : Nat :=
-  lane.val * logicalAgentsPerLane
-
-def laneEnd (lane : Fin laneCount) : Nat :=
-  (lane.val + 1) * logicalAgentsPerLane
-
-theorem lane_block_has_exact_size (lane : Fin laneCount) :
-    laneEnd lane - laneStart lane = logicalAgentsPerLane := by
-  simp [laneStart, laneEnd, Nat.add_mul]
-
-theorem first_lane_starts_at_zero :
-    laneStart ⟨0, by norm_num [laneCount]⟩ = 0 := by
-  simp [laneStart]
-
-theorem last_lane_ends_at_namespace_limit :
-    laneEnd ⟨99, by norm_num [laneCount]⟩ = logicalAgentCount := by
-  norm_num [laneEnd, laneCount, logicalAgentsPerLane, logicalAgentCount]
-
-theorem hundred_lane_partition_exact :
-    laneCount * logicalAgentsPerLane = logicalAgentCount :=
-  logical_lane_partition_exact
-
-theorem every_logical_agent_has_a_lane (agent : Nat)
-    (hagent : agent < logicalAgentCount) :
-    ∃ lane : Fin laneCount,
-      laneStart lane ≤ agent ∧ agent < laneEnd lane := by
-  refine ⟨⟨agent / logicalAgentsPerLane, ?_⟩, ?_, ?_⟩
-  · have hpositive : 0 < logicalAgentsPerLane := by
-      norm_num [logicalAgentsPerLane]
-    have hdiv : agent / logicalAgentsPerLane < laneCount := by
-      apply (Nat.div_lt_iff_lt_mul hpositive).2
-      simpa [logical_lane_partition_exact] using hagent
-    exact hdiv
-  · simp [laneStart]
-    exact Nat.div_mul_le_self agent logicalAgentsPerLane
-  · simp [laneEnd]
-    norm_num [logicalAgentsPerLane]
-    have hpositive : 0 < logicalAgentsPerLane := by
-      norm_num [logicalAgentsPerLane]
-    have hlt : agent % logicalAgentsPerLane < logicalAgentsPerLane :=
-      Nat.mod_lt _ hpositive
-    have hdecomp := Nat.mod_add_div agent logicalAgentsPerLane
-    omega
 
 /-- Coordinate-wise crossover: true chooses the right parent. -/
 def crossover {n : Nat} (left right mask : Fin n → Bool) : Fin n → Bool :=
