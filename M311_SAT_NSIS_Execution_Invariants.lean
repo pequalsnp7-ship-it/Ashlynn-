@@ -5,7 +5,7 @@ import M311_SAT_Rotor_Bridge_Channel37
 # Ashlynn NSIS execution invariants
 
 This module ports the recovered Run-41 deterministic innovation contract
-and records the exact 1000-lane partition of the 77-trillion logical-agent
+and records the exact 100-lane partition of the 77-trillion logical-agent
 namespace. It proves coordinate-wise probing and forced-bit preservation.
 It does not claim that coordinate probes enumerate the Boolean cube or that
 they guarantee a satisfying assignment.
@@ -17,9 +17,9 @@ namespace SAT
 namespace NSISExecution
 
 /-- Logical namespace and parallel workstream dimensions. -/
-def laneCount : Nat := 1000
+def laneCount : Nat := 100
 def logicalAgentCount : Nat := 77_000_000_000_000
-def logicalAgentsPerLane : Nat := 77_000_000_000
+def logicalAgentsPerLane : Nat := 770_000_000_000
 
 theorem logical_lane_partition_exact :
     laneCount * logicalAgentsPerLane = logicalAgentCount := by
@@ -40,10 +40,10 @@ theorem first_lane_starts_at_zero :
   simp [laneStart]
 
 theorem last_lane_ends_at_namespace_limit :
-    laneEnd ⟨999, by norm_num [laneCount]⟩ = logicalAgentCount := by
+    laneEnd ⟨99, by norm_num [laneCount]⟩ = logicalAgentCount := by
   norm_num [laneEnd, laneCount, logicalAgentsPerLane, logicalAgentCount]
 
-theorem thousand_lane_partition_exact :
+theorem hundred_lane_partition_exact :
     laneCount * logicalAgentsPerLane = logicalAgentCount :=
   logical_lane_partition_exact
 
@@ -189,7 +189,7 @@ theorem integrated_innovation_preserves_fixed_coordinates {n d : Nat}
 #print axioms logical_lane_partition_exact
 #print axioms lane_block_has_exact_size
 #print axioms last_lane_ends_at_namespace_limit
-#print axioms M311.Complexity.SAT.NSISExecution.thousand_lane_partition_exact
+#print axioms M311.Complexity.SAT.NSISExecution.hundred_lane_partition_exact
 #print axioms every_logical_agent_has_a_lane
 #print axioms assignmentTransition_preserves_forced
 #print axioms every_free_coordinate_is_scheduled
