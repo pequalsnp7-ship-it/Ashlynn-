@@ -15,6 +15,7 @@ lean_lib LeanSha256
 lean_lib M311_Bitcoin_SHA256d
 lean_lib M311_Bitcoin_Candidate_Bridge
 lean_lib M311_Bitcoin_Merkle_Bridge
+lean_lib M311_Bitcoin_RawTransactions
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
 lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Plucker_Klein
