@@ -7,8 +7,6 @@ package «ashlynn-m311» where
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4" @ "v4.19.0"
 
--- Each top-level source file is a Lake library root. Registering every
--- imported root lets Lake compile dependency oleans before the aggregate.
 lean_lib M311_Egan_Minkowski_Foundation
 lean_lib M311_Bitcoin_Header_Serialization
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
@@ -17,6 +15,7 @@ lean_lib M311_Plucker_Klein
 lean_lib M311_SAT_Witness_Verifier
 lean_lib M311_SEB_NonProgress_Witness
 lean_lib M311_SEB_Hysteresis_Stability
+lean_lib M311_SEB_Witness_Guided_Descent
 lean_lib M311_Progress_Rank_Contract
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
