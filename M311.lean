@@ -28,7 +28,6 @@ import M311_SEB_NonProgress_Witness
 import M311_Progress_Rank_Contract
 
 import M311_SAT_FiniteWitness
-
 import M311_SAT_Boolean_Chunks
 import M311_SAT_Boolean_Rep_Bridge
 
@@ -37,5 +36,6 @@ import Telemetry.V7.Verification
 import M311_Bitcoin_Candidate_Bridge
 import M311_Bitcoin_Merkle_Bridge
 import M311_Bitcoin_RawTransactions
+import M311_Bitcoin_Transaction_Parser
 
 import Telemetry.V7.Permutation
