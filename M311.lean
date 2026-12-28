@@ -12,3 +12,4 @@ import M311_SEB_NonProgress_Witness
 import M311_SEB_Hysteresis_Stability
 import M311_SEB_Witness_Guided_Descent
 import M311_Progress_Rank_Contract
+import M311_Entropy_Scale_Verifier
