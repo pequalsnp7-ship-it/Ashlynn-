@@ -88,3 +88,10 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.NSISPopulation.clauseFitness_le_clause_count
 #print axioms M311.Complexity.SAT.NSISPopulation.elite_preserves_verified_witness
 #print axioms M311.Complexity.SAT.NSISPopulation.verified_witness_survives_elite_generation
+
+#print axioms Telemetry.V7.Channel37.channel_ratio_exact
+#print axioms Telemetry.V7.Channel37.channel37_det
+#print axioms Telemetry.V7.Channel37.channel37_preserves_nonce
+#print axioms Telemetry.V7.Channel37.calibration_constants_reused
+#print axioms Telemetry.V7.Verification.independent_check_bridge
+#print axioms Telemetry.V7.Verification.emitted_candidate_nonce
