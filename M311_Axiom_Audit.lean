@@ -96,3 +96,8 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.sha256d_digest_size
 #print axioms Ashlynn.M311.Bitcoin.genesis_header_serializes_to_80_bytes
 #print axioms Ashlynn.M311.Bitcoin.genesis_sha256d_exact
+
+#print axioms Ashlynn.M311.Bitcoin.genesis_compact_target_exact
+#print axioms Ashlynn.M311.Bitcoin.genesis_compact_target_valid
+#print axioms Ashlynn.M311.Bitcoin.genesis_hash_below_compact_target
+#print axioms Ashlynn.M311.Bitcoin.genesis_valid_proof_of_work
