@@ -16,6 +16,7 @@ jobs:
   verify:
     name: Lean 4 elaboration and kernel checking
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout private repository
         uses: actions/checkout@v4
@@ -31,10 +32,39 @@ jobs:
           "$HOME/.elan/bin/lean" --version
           "$HOME/.elan/bin/lake" --version
 
+      - name: Cache Lake package sources
+        uses: actions/cache@v4
+        with:
+          path: .lake/packages
+          key: lake-packages-${{ runner.os }}-${{ hashFiles('lakefile.lean', 'lean-toolchain') }}
+          restore-keys: |
+            lake-packages-${{ runner.os }}-
+
       - name: Resolve Mathlib dependency and generate manifest
-        run: lake update
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "Mathlib dependency resolution attempt ${attempt}/3"
+            if timeout --signal=TERM --kill-after=30s 12m lake --verbose update; then
+              echo "Mathlib dependency resolution completed."
+              test -s lake-manifest.json
+              echo "Generated lake-manifest.json:"
+              sed -n '1,100p' lake-manifest.json
+              exit 0
+            fi
+            status=$?
+            echo "lake update attempt ${attempt} failed or timed out (exit ${status})."
+            if [ "${attempt}" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "Mathlib dependency resolution failed after three bounded attempts."
+          exit 1
 
       - name: Retrieve Mathlib compiled cache
+        timeout-minutes: 25
         run: lake exe cache get
 
       - name: Build imported M-311 modules and run kernel checks
