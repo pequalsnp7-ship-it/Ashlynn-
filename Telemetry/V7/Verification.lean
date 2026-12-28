@@ -8,7 +8,7 @@ open Telemetry.V7.Channel37
 structure Candidate where
   nonce : UInt32
   payload : ByteArray
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Emission only packages supplied telemetry; it performs no SAT search. -/
 def emitCandidate (t : RotorTelemetry) : Candidate :=
