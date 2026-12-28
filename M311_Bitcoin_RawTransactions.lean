@@ -296,7 +296,7 @@ theorem validM311RawTransactionCandidate_payload
     (transactions : List ByteArray)
     (valid : validM311RawTransactionCandidate template candidate transactions) :
     candidate.payload.data = (encodeTransactionBundle transactions).data :=
-  valid.1
+  valid.2.1
 
 #print axioms compactSize_one
 #print axioms compactSize_253
