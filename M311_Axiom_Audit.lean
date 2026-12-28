@@ -143,3 +143,11 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.compactSize_parser_253
 #print axioms Ashlynn.M311.Bitcoin.compactSize_parser_65536
 #print axioms Ashlynn.M311.Bitcoin.transactionBundle_rejects_trailing
+
+-- SegWit structural parser and direct M-311 telemetry output adapter.
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_parses
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitBundle_parses
+#print axioms Ashlynn.M311.Bitcoin.superfluousWitnessTransaction_rejected
+#print axioms Ashlynn.M311.Bitcoin.emitM311TransactionStreamCandidate_nonce
+#print axioms Ashlynn.M311.Bitcoin.emitM311TransactionStreamCandidate_payload
+#print axioms Ashlynn.M311.Bitcoin.checkEmittedM311TransactionStream_sound
