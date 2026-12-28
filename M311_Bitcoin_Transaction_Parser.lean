@@ -479,7 +479,7 @@ theorem checkM311TransactionStreamCandidate_complete
 def minimalLegacyTransaction : ByteArray :=
   ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x01] ++
     List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
-    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00]).map UInt8.ofNat).toArray
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00]).map UInt8.ofNat).toArray
 
 /-- The minimal legacy transaction is exactly 60 bytes. -/
 theorem minimalLegacyTransaction_length :
@@ -573,7 +573,7 @@ def superfluousWitnessTransaction : ByteArray :=
 def minimalSegwitTxidPreimage : ByteArray :=
   ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x01] ++
     List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
-    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00]
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00]
     ).map UInt8.ofNat).toArray
 
 /-- SegWit parsing keeps the witness bytes on wire but strips them for txid. -/
@@ -596,6 +596,27 @@ theorem minimalSegwitBundle_details_parse :
       (ByteArray.mk (([0x01] ++ minimalSegwitTransaction.data.toList).toArray)) =
       some [{ raw := minimalSegwitTransaction,
               txidPreimage := minimalSegwitTxidPreimage }] := by
+  native_decide
+
+
+/-- Known-answer txid from the stripped 60-byte SegWit transaction encoding. -/
+theorem minimalSegwitTransaction_txid_exact :
+    rawTransactionId minimalSegwitTxidPreimage = ByteArray.mk #[
+      0x89, 0xd3, 0xfe, 0x04, 0xe0, 0xab, 0xfd, 0x50,
+      0x38, 0xd4, 0xc2, 0x6d, 0x89, 0x35, 0xe3, 0xfe,
+      0xff, 0x11, 0x22, 0xb4, 0x29, 0xc5, 0xf8, 0xfb,
+      0x4e, 0xfb, 0x74, 0xd1, 0x2f, 0x4d, 0xe7, 0x3d
+    ] := by
+  native_decide
+
+/-- Known-answer wtxid from the full 65-byte SegWit wire serialization. -/
+theorem minimalSegwitTransaction_wtxid_exact :
+    rawTransactionId minimalSegwitTransaction = ByteArray.mk #[
+      0x43, 0xed, 0xda, 0x90, 0x5d, 0x06, 0xa0, 0xec,
+      0xcd, 0x7e, 0x88, 0x66, 0x96, 0x94, 0x07, 0x74,
+      0x36, 0x76, 0xb4, 0xc0, 0x8d, 0x99, 0x89, 0x1b,
+      0x0f, 0xaa, 0x05, 0x07, 0xd5, 0xa8, 0x3b, 0xfb
+    ] := by
   native_decide
 
 theorem superfluousWitnessTransaction_rejected :
