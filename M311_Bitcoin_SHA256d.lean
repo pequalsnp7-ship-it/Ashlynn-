@@ -131,19 +131,28 @@ def validMainnetProofOfWork (h : Header) : Prop :=
 
 /-- Executable independent mainnet PoW check for a supplied 80-byte header model. -/
 def checkMainnetProofOfWork (h : Header) : Bool :=
-  decide (validMainnetProofOfWork h)
+  decide (h.nBits < 2^32) &&
+  decide (compactMantissa h.nBits > 0) &&
+  !compactNegative h.nBits &&
+  !compactOverflow h.nBits &&
+  decide (compactTarget h.nBits ≤ mainnetPowLimit) &&
+  decide (displayedHashValue h < compactTarget h.nBits)
 
 /-- Soundness: a positive Boolean result implies the consensus predicate. -/
 theorem checkMainnetProofOfWork_sound (h : Header)
     (accepted : checkMainnetProofOfWork h = true) :
     validMainnetProofOfWork h := by
-  exact of_decide_eq_true accepted
+  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
+    validMainnetCompactTarget, validCompactTarget] at accepted ⊢
+  exact accepted
 
 /-- Completeness: a header satisfying the predicate is accepted by the checker. -/
 theorem checkMainnetProofOfWork_complete (h : Header)
     (valid : validMainnetProofOfWork h) :
     checkMainnetProofOfWork h = true := by
-  simp [checkMainnetProofOfWork, valid]
+  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
+    validMainnetCompactTarget, validCompactTarget] at valid ⊢
+  exact valid
 
 /-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
 theorem genesis_compact_target_exact :
