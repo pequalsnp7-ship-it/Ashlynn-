@@ -74,8 +74,9 @@ def validM311TransactionCandidate
 def checkM311TransactionCandidate
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
-    (transactionIds : List ByteArray) : Bool :=
-  decide (validM311TransactionCandidate template candidate transactionIds)
+    (transactionIds : List ByteArray) : Bool := by
+  classical
+  exact decide (validM311TransactionCandidate template candidate transactionIds)
 
 /-- A successful transaction bridge check implies the complete predicate. -/
 theorem checkM311TransactionCandidate_sound
@@ -84,6 +85,7 @@ theorem checkM311TransactionCandidate_sound
     (transactionIds : List ByteArray)
     (accepted : checkM311TransactionCandidate template candidate transactionIds = true) :
     validM311TransactionCandidate template candidate transactionIds := by
+  classical
   exact of_decide_eq_true accepted
 
 /-- Every candidate satisfying the complete predicate is accepted. -/
@@ -93,6 +95,7 @@ theorem checkM311TransactionCandidate_complete
     (transactionIds : List ByteArray)
     (valid : validM311TransactionCandidate template candidate transactionIds) :
     checkM311TransactionCandidate template candidate transactionIds = true := by
+  classical
   simp [checkM311TransactionCandidate, valid]
 
 /-- The transaction bridge always installs the computed Merkle-root bytes. -/
