@@ -2,7 +2,7 @@ import M311_SAT_Witness_Verifier
 import M311_SAT_NSIS_Execution_Invariants
 
 /-!
-# Ashlynn NSIS: 100-lane population survival invariant
+# Ashlynn NSIS: lane-generic population survival invariant
 
 This is the formal selection contract implemented by the island engine:
 each lane retains its best-scoring member as an elite and fills the remaining
@@ -27,7 +27,7 @@ def clauseFitness {n : Nat} (f : CNF n) (a : Assignment n) : Nat :=
   (f.filter (fun c => evalClause a c)).length
 
 /-- Exactly one list of live candidates per one of the 100 lanes. -/
-abbrev Population (n : Nat) := Fin laneCount → List (Assignment n)
+abbrev Population (n : Nat) := Nat → List (Assignment n)
 
 /-- Offspring and diversity-repaired candidates are supplied by each lane's
     variation operators; elite retention is applied before those candidates. -/
@@ -156,9 +156,9 @@ theorem dominates_refl {n : Nat} (f : CNF n)
   intro lane candidate hCandidate
   exact ⟨candidate, hCandidate, Nat.le_refl _⟩
 
-/-- The 1000-lane invariant: no candidate disappears without a same-lane
+/-- The lane-generic invariant: no candidate disappears without a same-lane
     survivor whose original-CNF fitness is at least as high. -/
-theorem all_100_lanes_preserve_fitness {n : Nat} (f : CNF n)
+theorem all_lanes_preserve_fitness {n : Nat} (f : CNF n)
     (old new : Population n) (h : Dominates f old new)
     (lane : Fin laneCount) (candidate : Assignment n)
     (hCandidate : candidate ∈ old lane) :
