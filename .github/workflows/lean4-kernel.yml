@@ -44,7 +44,7 @@ jobs:
         timeout-minutes: 40
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           for attempt in 1 2 3; do
             echo "Mathlib dependency resolution attempt ${attempt}/3"
             if timeout --signal=TERM --kill-after=30s 12m lake --verbose update; then
