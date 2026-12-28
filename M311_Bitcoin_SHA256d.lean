@@ -143,8 +143,9 @@ theorem checkMainnetProofOfWork_sound (h : Header)
     (accepted : checkMainnetProofOfWork h = true) :
     validMainnetProofOfWork h := by
   simp [checkMainnetProofOfWork] at accepted
-  exact ⟨⟨⟨hbits.1, ⟨hbits.2, ⟨hmantissa, hnegative⟩⟩⟩,
-    hoverflow⟩, hlimit⟩
+  rcases accepted with ⟨⟨⟨⟨⟨hbits, hmantissa⟩, hnegative⟩, hoverflow⟩, hlimit⟩, hhash⟩
+  exact ⟨⟨⟨hbits, ⟨hmantissa, ⟨hnegative, hoverflow⟩⟩⟩,
+    hlimit⟩, hhash⟩
 
 /-- Completeness: a header satisfying the predicate is accepted by the checker. -/
 theorem checkMainnetProofOfWork_complete (h : Header)
@@ -157,7 +158,10 @@ theorem checkMainnetProofOfWork_complete (h : Header)
   have hmantissa := hcompact.2.1
   have hnegative := hcompact.2.2.1
   have hoverflow := hcompact.2.2.2
-  simp [checkMainnetProofOfWork, hbits, hmantissa, hnegative,
+  have hbits32 : h.nBits < 4294967296 := by
+    norm_num at hbits
+    exact hbits
+  simp [checkMainnetProofOfWork, hbits32, hmantissa, hnegative,
     hoverflow, hlimit, hhash]
 
 /-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
