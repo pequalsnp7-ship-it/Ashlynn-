@@ -23,3 +23,7 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.witness_descent_rank_decreases
 #print axioms M311.Complexity.SAT.completed_descent_preserves_sat_witness
 #print axioms M311.Complexity.SAT.completed_descent_semantics
+
+#print axioms M311.Complexity.SAT.witness_descent_strict_rank
+#print axioms M311.Complexity.SAT.witness_descent_wellFounded
+#print axioms M311.Complexity.SAT.witness_descent_terminal_iff_empty
