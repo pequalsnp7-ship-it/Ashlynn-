@@ -53,9 +53,10 @@ jobs:
               echo "Generated lake-manifest.json:"
               sed -n '1,100p' lake-manifest.json
               exit 0
+            else
+              status=$?
+              echo "lake update attempt ${attempt} failed or timed out (exit ${status})."
             fi
-            status=$?
-            echo "lake update attempt ${attempt} failed or timed out (exit ${status})."
             if [ "${attempt}" -lt 3 ]; then
               sleep $((attempt * 15))
             fi
