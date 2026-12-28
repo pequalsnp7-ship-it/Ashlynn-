@@ -27,3 +27,4 @@ import M311_Progress_Rank_Contract
 import M311_SAT_FiniteWitness
 
 import M311_SAT_Boolean_Chunks
+import M311_SAT_Boolean_Rep_Bridge
