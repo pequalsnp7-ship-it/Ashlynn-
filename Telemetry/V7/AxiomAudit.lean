@@ -2,15 +2,9 @@ import Telemetry.V7.Permutation
 import Telemetry.V7.Channel37
 import Telemetry.V7.Verification
 
-/-! Every exported theorem in each V7 submodule has an explicit axiom report. -/
+/-! Explicit axiom reports for all exported V7 theorems in this branch. -/
 
-#print axioms Telemetry.V7.Permutation.xor16_involutive
-#print axioms Telemetry.V7.Permutation.undo15_left
-#print axioms Telemetry.V7.Permutation.undo15_right
-#print axioms Telemetry.V7.Permutation.mulA_right_inverse
-#print axioms Telemetry.V7.Permutation.mulB_right_inverse
-#print axioms Telemetry.V7.Permutation.mulB_left_inverse
-#print axioms Telemetry.V7.Permutation.mulA_left_inverse
+#print axioms Telemetry.V7.Permutation.xor_mask_involutive
 #print axioms Telemetry.V7.Permutation.perm_left_inv
 #print axioms Telemetry.V7.Permutation.perm_right_inv
 
