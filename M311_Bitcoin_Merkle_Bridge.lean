@@ -33,23 +33,29 @@ def merkleRootFuel : Nat → List ByteArray → ByteArray
 def bitcoinMerkleRoot (transactionIds : List ByteArray) : ByteArray :=
   merkleRootFuel transactionIds.length transactionIds
 
-/-- A candidate's transaction list is nonempty and consists of 32-byte IDs. -/
+/-- Boolean validity check for a nonempty list of 32-byte transaction IDs. -/
 def allTransactionIdsAre32Bytes (transactionIds : List ByteArray) : Bool :=
   transactionIds.all (fun txid => decide (txid.size = 32))
 
-def validTransactionIds (transactionIds : List ByteArray) : Prop :=
-  transactionIds.isEmpty = false ∧
-  allTransactionIdsAre32Bytes transactionIds = true ∧
-  (bitcoinMerkleRoot transactionIds).size = 32
+def validTransactionIdsCheck (transactionIds : List ByteArray) : Bool :=
+  (!transactionIds.isEmpty) &&
+  allTransactionIdsAre32Bytes transactionIds &&
+  decide ((bitcoinMerkleRoot transactionIds).size = 32)
 
-/-- Header scalar bounds and both 32-byte wire-order hash fields. -/
+def validTransactionIds (transactionIds : List ByteArray) : Prop :=
+  validTransactionIdsCheck transactionIds = true
+
+/-- Boolean header-shape check: scalar bounds and two 32-byte hash fields. -/
+def validHeaderShapeCheck (h : Header) : Bool :=
+  decide (h.version < 2^32) &&
+  decide (h.timestamp < 2^32) &&
+  decide (h.nBits < 2^32) &&
+  decide (h.nonce < 2^32) &&
+  decide (h.previousBlockHashWire.length = 32) &&
+  decide (h.merkleRootWire.length = 32)
+
 def validHeaderShape (h : Header) : Prop :=
-  h.version < 2^32 ∧
-  h.timestamp < 2^32 ∧
-  h.nBits < 2^32 ∧
-  h.nonce < 2^32 ∧
-  h.previousBlockHashWire.length = 32 ∧
-  h.merkleRootWire.length = 32
+  validHeaderShapeCheck h = true
 
 /-- Attach the candidate nonce and computed transaction Merkle root. -/
 def headerWithM311Transactions
@@ -76,8 +82,8 @@ def checkM311TransactionCandidate
     (candidate : Telemetry.V7.Verification.Candidate)
     (transactionIds : List ByteArray) : Bool :=
   let h := headerWithM311Transactions template candidate transactionIds
-  decide (validTransactionIds transactionIds) &&
-    decide (validHeaderShape h) &&
+  validTransactionIdsCheck transactionIds &&
+    validHeaderShapeCheck h &&
     checkMainnetProofOfWork h
 
 /-- A successful transaction bridge check implies the complete predicate. -/
@@ -89,8 +95,7 @@ theorem checkM311TransactionCandidate_sound
     validM311TransactionCandidate template candidate transactionIds := by
   simp only [checkM311TransactionCandidate, Bool.and_eq_true] at accepted
   rcases accepted with ⟨⟨htx, hshape⟩, hpow⟩
-  exact ⟨of_decide_eq_true htx, of_decide_eq_true hshape,
-    checkMainnetProofOfWork_sound _ hpow⟩
+  exact ⟨htx, hshape, checkMainnetProofOfWork_sound _ hpow⟩
 
 /-- Every candidate satisfying the complete predicate is accepted. -/
 theorem checkM311TransactionCandidate_complete
@@ -100,11 +105,8 @@ theorem checkM311TransactionCandidate_complete
     (valid : validM311TransactionCandidate template candidate transactionIds) :
     checkM311TransactionCandidate template candidate transactionIds = true := by
   rcases valid with ⟨htx, hshape, hpow⟩
-  apply Bool.and_eq_true.mpr
-  constructor
-  · apply Bool.and_eq_true.mpr
-    exact ⟨decide_eq_true_eq.mpr htx, decide_eq_true_eq.mpr hshape⟩
-  · exact checkMainnetProofOfWork_complete _ hpow
+  simp [checkM311TransactionCandidate, htx, hshape,
+    checkMainnetProofOfWork_complete _ hpow]
 
 /-- The transaction bridge always installs the computed Merkle-root bytes. -/
 theorem headerWithM311Transactions_merkle_root
