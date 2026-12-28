@@ -158,4 +158,276 @@ theorem compactSize_parser_one :
       some (1, [UInt8.ofNat 0xaa]) := by
   rfl
 
+/-! ## Structural transaction parser
+
+The functions below derive transaction boundaries from the serialized
+transaction grammar. They do not accept a side-channel length manifest.
+Scripts and witness items are length-delimited by canonical CompactSize;
+input/output counts are bounded by the remaining byte budget (fuel).
+-/
+
+/-- Consume exactly n bytes, returning the consumed prefix and remaining tail. -/
+def consumeTxBytes (n : Nat) (bytes : List UInt8) :
+    Option (List UInt8 × List UInt8) :=
+  if bytes.length < n then none
+  else some (bytes.take n, bytes.drop n)
+
+/-- Parse the script-length and script bytes belonging to one input/output. -/
+def consumeTxScript (bytes : List UInt8) : Option (List UInt8) :=
+  match decodeCompactSize bytes with
+  | none => none
+  | some (scriptLength, rest) =>
+      match consumeTxBytes scriptLength rest with
+      | none => none
+      | some (_, tail) => some tail
+
+/-- Parse count legacy input records: outpoint, scriptSig, sequence. -/
+def parseTxInputs : Nat → Nat → List UInt8 → Option (List UInt8)
+  | 0, 0, rest => some rest
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some rest
+  | fuel + 1, count + 1, rest =>
+      match consumeTxBytes 36 rest with
+      | none => none
+      | some (_, afterOutpoint) =>
+          match consumeTxScript afterOutpoint with
+          | none => none
+          | some afterScript =>
+              match consumeTxBytes 4 afterScript with
+              | none => none
+              | some (_, tail) => parseTxInputs fuel count tail
+termination_by fuel _ _ => fuel
+
+/-- Parse count output records: 8-byte value followed by a length-prefixed script. -/
+def parseTxOutputs : Nat → Nat → List UInt8 → Option (List UInt8)
+  | 0, 0, rest => some rest
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some rest
+  | fuel + 1, count + 1, rest =>
+      match consumeTxBytes 8 rest with
+      | none => none
+      | some (_, afterValue) =>
+          match consumeTxScript afterValue with
+          | none => none
+          | some tail => parseTxOutputs fuel count tail
+termination_by fuel _ _ => fuel
+
+/-- Parse a witness stack's length-prefixed items. -/
+def parseTxWitnessItems : Nat → Nat → List UInt8 → Option (List UInt8)
+  | 0, 0, rest => some rest
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some rest
+  | fuel + 1, count + 1, rest =>
+      match decodeCompactSize rest with
+      | none => none
+      | some (itemLength, afterLength) =>
+          match consumeTxBytes itemLength afterLength with
+          | none => none
+          | some (_, tail) => parseTxWitnessItems fuel count tail
+termination_by fuel _ _ => fuel
+
+/-- Parse all input witness stacks and record whether any input has witness data. -/
+def parseTxWitnessInputs :
+    Nat → Nat → List UInt8 → Option (List UInt8 × Bool)
+  | 0, 0, rest => some (rest, false)
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some (rest, false)
+  | fuel + 1, count + 1, rest =>
+      match decodeCompactSize rest with
+      | none => none
+      | some (itemCount, afterCount) =>
+          match parseTxWitnessItems fuel itemCount afterCount with
+          | none => none
+          | some tail =>
+              match parseTxWitnessInputs fuel count tail with
+              | none => none
+              | some (finalTail, laterHasWitness) =>
+                  some (finalTail, (itemCount > 0) || laterHasWitness)
+termination_by fuel _ _ => fuel
+
+/-- Read the input count, distinguishing the SegWit marker/flag from legacy form. -/
+def parseTxInputCount (bytes : List UInt8) :
+    Option (Bool × Nat × List UInt8) :=
+  match bytes with
+  | marker :: flag :: tail =>
+      if marker.toNat = 0 then
+        if flag.toNat = 1 then
+          match decodeCompactSize tail with
+          | none => none
+          | some (count, rest) => some (true, count, rest)
+        else none
+      else
+        match decodeCompactSize bytes with
+        | none => none
+        | some (count, rest) => some (false, count, rest)
+  | _ =>
+      match decodeCompactSize bytes with
+      | none => none
+      | some (count, rest) => some (false, count, rest)
+
+/-- Parse one complete legacy or SegWit transaction and return its exact raw bytes. -/
+def parseOneBitcoinTransaction
+    (bytes : List UInt8) : Option (ByteArray × List UInt8) :=
+  match consumeTxBytes 4 bytes with
+  | none => none
+  | some (_, afterVersion) =>
+      match parseTxInputCount afterVersion with
+      | none => none
+      | some (hasWitnessEncoding, inputCount, afterInputCount) =>
+          if inputCount = 0 then none else
+          match parseTxInputs bytes.length inputCount afterInputCount with
+          | none => none
+          | some afterInputs =>
+              match decodeCompactSize afterInputs with
+              | none => none
+              | some (outputCount, afterOutputCount) =>
+                  if outputCount = 0 then none else
+                  match parseTxOutputs bytes.length outputCount afterOutputCount with
+                  | none => none
+                  | some afterOutputs =>
+                      let afterWitness :=
+                        if hasWitnessEncoding then
+                          match parseTxWitnessInputs bytes.length inputCount afterOutputs with
+                          | none => none
+                          | some (tail, hasWitness) =>
+                              if hasWitness then some tail else none
+                        else some afterOutputs
+                      match afterWitness with
+                      | none => none
+                      | some beforeLockTime =>
+                          match consumeTxBytes 4 beforeLockTime with
+                          | none => none
+                          | some (_, tail) =>
+                              let consumed := bytes.length - tail.length
+                              some (ByteArray.mk (bytes.take consumed).toArray, tail)
+
+/-- Parse exactly count transactions; fuel prevents attacker-controlled count recursion. -/
+def parseBitcoinTransactions :
+    Nat → Nat → List UInt8 → Option (List ByteArray × List UInt8)
+  | 0, 0, rest => some ([], rest)
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some ([], rest)
+  | fuel + 1, count + 1, rest =>
+      match parseOneBitcoinTransaction rest with
+      | none => none
+      | some (transaction, tail) =>
+          match parseBitcoinTransactions fuel count tail with
+          | none => none
+          | some (transactions, finalTail) =>
+              some (transaction :: transactions, finalTail)
+termination_by fuel _ _ => fuel
+
+/-- Parse a full Bitcoin block transaction section without supplied boundaries. -/
+def parseTransactionBundleFromStream (payload : ByteArray) :
+    Option (List ByteArray) :=
+  match decodeCompactSize payload.data.toList with
+  | none => none
+  | some (count, body) =>
+      if count = 0 then none
+      else
+        match parseBitcoinTransactions body.length count body with
+        | none => none
+        | some (transactions, trailing) =>
+            if trailing.isEmpty then some transactions else none
+
+/-- Full structural parse followed by the existing independent consensus checker. -/
+def checkM311TransactionStreamCandidate
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate) : Bool :=
+  match parseTransactionBundleFromStream candidate.payload with
+  | none => false
+  | some transactions =>
+      checkM311RawTransactionCandidate template candidate transactions
+
+/-- Soundness of the structural parser plus independent Merkle/PoW verification. -/
+theorem checkM311TransactionStreamCandidate_sound
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (accepted : checkM311TransactionStreamCandidate template candidate = true) :
+    ∃ transactions,
+      parseTransactionBundleFromStream candidate.payload = some transactions ∧
+      validM311RawTransactionCandidate template candidate transactions := by
+  unfold checkM311TransactionStreamCandidate at accepted
+  cases hparse : parseTransactionBundleFromStream candidate.payload with
+  | none => simp [hparse] at accepted
+  | some transactions =>
+      simp [hparse] at accepted
+      exact ⟨transactions, hparse,
+        checkM311RawTransactionCandidate_sound template candidate transactions accepted⟩
+
+/-- Completeness of the structural parser's independently verified acceptance path. -/
+theorem checkM311TransactionStreamCandidate_complete
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (transactions : List ByteArray)
+    (hparse : parseTransactionBundleFromStream candidate.payload = some transactions)
+    (hvalid : validM311RawTransactionCandidate template candidate transactions) :
+    checkM311TransactionStreamCandidate template candidate = true := by
+  simp [checkM311TransactionStreamCandidate, hparse,
+    checkM311RawTransactionCandidate_complete template candidate transactions hvalid]
+
+/-- A minimal framed legacy transaction used to regression-test structural boundaries. -/
+def minimalLegacyTransaction : ByteArray :=
+  ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x01] ++
+    List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00]).map UInt8.ofNat).toArray
+
+/-- The minimal legacy transaction is exactly 60 bytes. -/
+theorem minimalLegacyTransaction_length :
+    minimalLegacyTransaction.size = 60 := by
+  native_decide
+
+/-- The structural parser recovers the exact legacy transaction boundary. -/
+theorem minimalLegacyTransaction_parses :
+    parseOneBitcoinTransaction minimalLegacyTransaction.data.toList =
+      some (minimalLegacyTransaction, []) := by
+  native_decide
+
+/-- The block transaction-section parser consumes one complete legacy transaction. -/
+theorem minimalLegacyBundle_parses :
+    parseTransactionBundleFromStream
+      (ByteArray.mk (([0x01] ++ minimalLegacyTransaction.data.toList).toArray)) =
+      some [minimalLegacyTransaction] := by
+  native_decide
+
+/-- Truncated transaction bytes are rejected rather than treated as a shorter tx. -/
+theorem truncatedLegacyTransaction_rejected :
+    parseOneBitcoinTransaction
+      (minimalLegacyTransaction.data.toList.dropLast) = none := by
+  native_decide
+
+/-- CompactSize's 0xFD form rejects a noncanonical value below 253. -/
+theorem compactSize_parser_rejects_noncanonical_fd :
+    decodeCompactSize [0xfd, 0x01, 0x00] = none := by
+  rfl
+
+/-- A canonical 0xFD CompactSize value is decoded little-endian. -/
+theorem compactSize_parser_253 :
+    decodeCompactSize [0xfd, 0xfd, 0x00] = some (253, []) := by
+  rfl
+
+/-- A canonical 0xFE CompactSize value is decoded little-endian. -/
+theorem compactSize_parser_65536 :
+    decodeCompactSize [0xfe, 0x00, 0x00, 0x01, 0x00] =
+      some (65536, []) := by
+  rfl
+
+/-- A block transaction section rejects unconsumed trailing bytes. -/
+theorem transactionBundle_rejects_trailing :
+    parseTransactionBundleFromStream
+      (ByteArray.mk (([0x01] ++ minimalLegacyTransaction.data.toList ++ [0xaa]).toArray)) =
+      none := by
+  native_decide
+
+/-- Structural parser audit roots. -/
+#print axioms checkM311TransactionStreamCandidate_sound
+#print axioms checkM311TransactionStreamCandidate_complete
+#print axioms minimalLegacyTransaction_parses
+#print axioms minimalLegacyBundle_parses
+#print axioms truncatedLegacyTransaction_rejected
+#print axioms compactSize_parser_rejects_noncanonical_fd
+#print axioms compactSize_parser_253
+#print axioms compactSize_parser_65536
+#print axioms transactionBundle_rejects_trailing
+
 end Ashlynn.M311.Bitcoin
