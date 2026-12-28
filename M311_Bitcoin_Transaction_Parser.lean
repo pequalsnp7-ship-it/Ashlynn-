@@ -705,4 +705,55 @@ theorem checkEmittedM311TransactionStream_sound
 #print axioms emitM311TransactionStreamCandidate_payload
 #print axioms checkEmittedM311TransactionStream_sound
 
+/-- Adjacent legacy and SegWit records are split from their own structure, in order. -/
+theorem mixedLegacySegwitBundle_details_parse :
+    parseTransactionBundleDetails
+      (ByteArray.mk (([0x02] ++ minimalLegacyTransaction.data.toList ++
+        minimalSegwitTransaction.data.toList).toArray)) =
+      some [
+        { raw := minimalLegacyTransaction,
+          txidPreimage := minimalLegacyTransaction },
+        { raw := minimalSegwitTransaction,
+          txidPreimage := minimalSegwitTxidPreimage }
+      ] := by
+  native_decide
+
+/-- The actual genesis coinbase transaction is recovered by the structural parser. -/
+theorem genesisCoinbaseBundle_details_parse :
+    parseTransactionBundleDetails genesisCoinbaseCandidate.payload =
+      some [{
+        raw := genesisCoinbaseRawTransaction,
+        txidPreimage := genesisCoinbaseRawTransaction
+      }] := by
+  native_decide
+
+/-- The parsed genesis stream satisfies the parsed-transaction verifier predicate. -/
+theorem genesisCoinbaseParsedCandidate_valid :
+    validM311ParsedTransactionCandidate genesisHeader genesisCoinbaseCandidate
+      [{
+        raw := genesisCoinbaseRawTransaction,
+        txidPreimage := genesisCoinbaseRawTransaction
+      }] := by
+  constructor
+  · rfl
+  · simpa [parsedTransactionIds, rawTransactionIds] using
+      genesis_coinbase_raw_candidate_valid.2
+
+/-- End-to-end: raw stream parsing, txid Merkle construction, header, and PoW accept genesis. -/
+theorem genesisCoinbaseStreamCandidate_accepted :
+    checkM311TransactionStreamCandidate genesisHeader genesisCoinbaseCandidate = true := by
+  exact checkM311TransactionStreamCandidate_complete
+    genesisHeader genesisCoinbaseCandidate
+    [{
+      raw := genesisCoinbaseRawTransaction,
+      txidPreimage := genesisCoinbaseRawTransaction
+    }]
+    genesisCoinbaseBundle_details_parse
+    genesisCoinbaseParsedCandidate_valid
+
+#print axioms mixedLegacySegwitBundle_details_parse
+#print axioms genesisCoinbaseBundle_details_parse
+#print axioms genesisCoinbaseParsedCandidate_valid
+#print axioms genesisCoinbaseStreamCandidate_accepted
+
 end Ashlynn.M311.Bitcoin
