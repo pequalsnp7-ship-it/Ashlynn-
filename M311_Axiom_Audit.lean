@@ -161,3 +161,6 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_sound
 #print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_complete
 #print axioms Ashlynn.M311.Bitcoin.checkEmittedM311TransactionStream_sound
+
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_txid_exact
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_wtxid_exact
