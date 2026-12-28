@@ -124,3 +124,11 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.compactSize_65535
 #print axioms Ashlynn.M311.Bitcoin.compactSize_65536
 #print axioms Ashlynn.M311.Bitcoin.compactSize_4294967296
+
+-- Transaction-section parser and production M-311 output adapter.
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_empty
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_one
+#print axioms Ashlynn.M311.Bitcoin.checkParsedM311RawTransactionCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkParsedM311RawTransactionCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.emitM311RawTransactionCandidate_nonce
+#print axioms Ashlynn.M311.Bitcoin.emitM311RawTransactionCandidate_payload
