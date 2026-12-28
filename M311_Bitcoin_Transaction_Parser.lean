@@ -430,4 +430,88 @@ theorem transactionBundle_rejects_trailing :
 #print axioms compactSize_parser_65536
 #print axioms transactionBundle_rejects_trailing
 
+/-! ## SegWit regression and direct telemetry-to-stream emission -/
+
+/-- Minimal structurally valid SegWit transaction with one witness item. -/
+def minimalSegwitTransaction : ByteArray :=
+  ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01] ++
+    List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
+    List.replicate 8 0 ++ [0x00, 0x01, 0x01, 0xaa, 0x00, 0x00, 0x00, 0x00]
+    ).map UInt8.ofNat).toArray
+
+/-- The parser consumes the witness stack and returns the exact SegWit transaction. -/
+theorem minimalSegwitTransaction_parses :
+    parseOneBitcoinTransaction minimalSegwitTransaction.data.toList =
+      some (minimalSegwitTransaction, []) := by
+  native_decide
+
+/-- A SegWit transaction section is split without an external boundary manifest. -/
+theorem minimalSegwitBundle_parses :
+    parseTransactionBundleFromStream
+      (ByteArray.mk (([0x01] ++ minimalSegwitTransaction.data.toList).toArray)) =
+      some [minimalSegwitTransaction] := by
+  native_decide
+
+/-- A marker/flag record with no witness items is rejected as superfluous. -/
+def superfluousWitnessTransaction : ByteArray :=
+  ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01] ++
+    List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00]
+    ).map UInt8.ofNat).toArray
+
+theorem superfluousWitnessTransaction_rejected :
+    parseOneBitcoinTransaction superfluousWitnessTransaction.data.toList = none := by
+  native_decide
+
+/-- Emit a completed Channel-37 telemetry record with its raw block tx section. -/
+def emitM311TransactionStreamCandidate
+    (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
+    (transactionSection : ByteArray) :
+    Telemetry.V7.Verification.Candidate :=
+  Telemetry.V7.Verification.emitCandidateWithPayload telemetry transactionSection
+
+/-- The direct emission path retains the exact rotor nonce. -/
+theorem emitM311TransactionStreamCandidate_nonce
+    (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
+    (transactionSection : ByteArray) :
+    (emitM311TransactionStreamCandidate telemetry transactionSection).nonce =
+      telemetry.nonce := by
+  rfl
+
+/-- The direct emission path retains the exact serialized block transaction section. -/
+theorem emitM311TransactionStreamCandidate_payload
+    (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
+    (transactionSection : ByteArray) :
+    (emitM311TransactionStreamCandidate telemetry transactionSection).payload =
+      transactionSection := by
+  rfl
+
+/-- Run the structural parser and independent consensus gate on emitted M-311 output. -/
+def checkEmittedM311TransactionStream
+    (template : Header)
+    (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
+    (transactionSection : ByteArray) : Bool :=
+  checkM311TransactionStreamCandidate template
+    (emitM311TransactionStreamCandidate telemetry transactionSection)
+
+/-- Accepted emitted output has a structurally parsed tx list and independent validity. -/
+theorem checkEmittedM311TransactionStream_sound
+    (template : Header)
+    (telemetry : Telemetry.V7.Channel37.RotorTelemetry)
+    (transactionSection : ByteArray)
+    (accepted : checkEmittedM311TransactionStream template telemetry transactionSection = true) :
+    ∃ transactions,
+      parseTransactionBundleFromStream transactionSection = some transactions ∧
+      validM311RawTransactionCandidate template
+        (emitM311TransactionStreamCandidate telemetry transactionSection) transactions := by
+  exact checkM311TransactionStreamCandidate_sound template
+    (emitM311TransactionStreamCandidate telemetry transactionSection) accepted
+
+#print axioms minimalSegwitTransaction_parses
+#print axioms minimalSegwitBundle_parses
+#print axioms superfluousWitnessTransaction_rejected
+#print axioms emitM311TransactionStreamCandidate_nonce
+#print axioms emitM311TransactionStreamCandidate_payload
+#print axioms checkEmittedM311TransactionStream_sound
+
 end Ashlynn.M311.Bitcoin
