@@ -101,3 +101,4 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.genesis_compact_target_valid
 #print axioms Ashlynn.M311.Bitcoin.genesis_hash_below_compact_target
 #print axioms Ashlynn.M311.Bitcoin.genesis_valid_proof_of_work
+#print axioms Ashlynn.M311.Bitcoin.genesis_valid_mainnet_proof_of_work
