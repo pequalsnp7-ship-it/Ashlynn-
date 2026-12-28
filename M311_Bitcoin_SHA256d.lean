@@ -103,9 +103,23 @@ def compactTarget (bits : Nat) : Nat :=
 
 /-- A compact target is positive, non-negative, and does not overflow. -/
 def validCompactTarget (bits : Nat) : Prop :=
+  bits < 2^32 ∧
   compactMantissa bits > 0 ∧
   ¬ compactNegative bits ∧
   ¬ compactOverflow bits
+
+/-- Bitcoin mainnet's proof-of-work limit, expressed as an integer. -/
+def mainnetPowLimit : Nat :=
+  0xffff * 256^26
+
+/-- Mainnet compact target validation includes the network's powLimit. -/
+def validMainnetCompactTarget (bits : Nat) : Prop :=
+  validCompactTarget bits ∧ compactTarget bits ≤ mainnetPowLimit
+
+/-- Independent mainnet proof-of-work predicate for a serialized header. -/
+def validMainnetProofOfWork (h : Header) : Prop :=
+  validMainnetCompactTarget h.nBits ∧
+    displayedHashValue h < compactTarget h.nBits
 
 /-- Interpret displayed block-hash bytes as a big-endian integer. -/
 def bytesToNatBE (bytes : List UInt8) : Nat :=
@@ -136,6 +150,16 @@ theorem genesis_valid_proof_of_work :
     validCompactTarget genesisHeader.nBits ∧
       displayedHashValue genesisHeader < compactTarget genesisHeader.nBits := by
   exact ⟨genesis_compact_target_valid, genesis_hash_below_compact_target⟩
+
+/-- Mainnet genesis is at the mainnet powLimit and passes the generic PoW verifier. -/
+theorem genesis_valid_mainnet_proof_of_work :
+    validMainnetProofOfWork genesisHeader := by
+  constructor
+  · constructor
+    · exact genesis_compact_target_valid
+    · rw [genesis_compact_target_exact]
+      rfl
+  · exact genesis_hash_below_compact_target
 
 
 end Ashlynn.M311.Bitcoin
