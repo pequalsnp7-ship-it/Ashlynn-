@@ -147,8 +147,10 @@ theorem witness_descent_strict_rank {n : ℕ}
 theorem witness_descent_wellFounded {n : ℕ}
     (target : Assignment n) :
     WellFounded (witnessDescentRelation target) := by
-  apply InvImage.wf (fun s : DescentState n => s.pending.card)
-    Nat.lt_wfRel.wf
+  change WellFounded (fun next current =>
+    WitnessDescentStep target current next)
+  refine (InvImage.wf (fun s : DescentState n => s.pending.card)
+    Nat.lt_wfRel.wf).mono ?_
   intro next current h
   exact witness_descent_strict_rank h
 
