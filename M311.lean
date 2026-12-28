@@ -1,4 +1,6 @@
 import M311_Egan_Minkowski_Foundation
+-- Canonical Bitcoin 80-byte header serialization is part of the aggregate kernel target.
+import M311_Bitcoin_Header_Serialization
 import M311_Bitcoin_Entry11_Frequency_IHO_SEB
 import M311_Bitcoin_Entry11_NSIS_Bridge
 import M311_Plucker_Klein
