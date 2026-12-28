@@ -16,6 +16,7 @@ lean_lib M311_SAT_Witness_Verifier
 lean_lib M311_SEB_NonProgress_Witness
 lean_lib M311_SEB_Hysteresis_Stability
 lean_lib M311_SEB_Witness_Guided_Descent
+lean_lib M311_Entropy_Scale_Verifier
 lean_lib M311_Progress_Rank_Contract
 lean_lib M311_SAT_Exhaustive_Decision
 lean_lib M311_SAT_Population_Bridge
