@@ -79,6 +79,16 @@ than passing the full wire encodings directly.
 def rawTransactionIds (transactions : List ByteArray) : List ByteArray :=
   transactions.map rawTransactionId
 
+/-- Detect the BIP144 marker/flag in a serialized transaction. -/
+def isSegWitWireTransaction (rawTransaction : ByteArray) : Bool :=
+  match rawTransaction.data.toList.drop 4 with
+  | marker :: flag :: _ => marker.toNat = 0 && flag.toNat = 1
+  | _ => false
+
+/-- True only when every supplied wire transaction uses legacy serialization. -/
+def allLegacyTransactionWireEncodings (transactions : List ByteArray) : Bool :=
+  transactions.all (fun transaction => !isSegWitWireTransaction transaction)
+
 /-- The serialized 204-byte coinbase transaction from Bitcoin mainnet genesis. -/
 def genesisCoinbaseRawTransaction : ByteArray :=
   ByteArray.mk #[
@@ -145,23 +155,29 @@ def headerWithM311RawTransactions
     (transactions : List ByteArray) : Header :=
   headerWithM311Transactions template candidate (rawTransactionIds transactions)
 
-/-- Full validity: payload commitment, transaction IDs, header shape, and PoW. -/
+/-- Legacy-only validity: payload commitment, legacy txids, header shape, and PoW.
+
+SegWit wire transactions must use the structural stream parser, which strips
+witness data before calculating txids. This helper rejects SegWit encodings.
+-/
 def validM311RawTransactionCandidate
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
     (transactions : List ByteArray) : Prop :=
+  allLegacyTransactionWireEncodings transactions = true ∧
   candidate.payload.data = (encodeTransactionBundle transactions).data ∧
   validM311TransactionCandidate template candidate (rawTransactionIds transactions)
 
-/-- Executable check that the emitted payload matches the transaction list and PoW. -/
+/-- Executable legacy-only raw transaction check; SegWit is handled by the stream parser. -/
 def checkM311RawTransactionCandidate
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
     (transactions : List ByteArray) : Bool :=
+  decide (allLegacyTransactionWireEncodings transactions = true) &&
   decide (candidate.payload.data = (encodeTransactionBundle transactions).data) &&
   checkM311TransactionCandidate template candidate (rawTransactionIds transactions)
 
-/-- Soundness: accepted raw transaction bundles satisfy payload, Merkle, and PoW checks. -/
+/-- Soundness: accepted legacy bundles satisfy encoding, payload, Merkle, and PoW checks. -/
 theorem checkM311RawTransactionCandidate_sound
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
@@ -169,20 +185,20 @@ theorem checkM311RawTransactionCandidate_sound
     (accepted : checkM311RawTransactionCandidate template candidate transactions = true) :
     validM311RawTransactionCandidate template candidate transactions := by
   simp only [checkM311RawTransactionCandidate, Bool.and_eq_true] at accepted
-  rcases accepted with ⟨hpayload, hcheck⟩
-  exact ⟨of_decide_eq_true hpayload,
+  rcases accepted with ⟨hlegacy, hpayload, hcheck⟩
+  exact ⟨of_decide_eq_true hlegacy, of_decide_eq_true hpayload,
     checkM311TransactionCandidate_sound template candidate
       (rawTransactionIds transactions) hcheck⟩
 
-/-- Completeness: a valid raw transaction bundle is accepted by the bridge. -/
+/-- Completeness: a valid legacy raw transaction bundle is accepted by the bridge. -/
 theorem checkM311RawTransactionCandidate_complete
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
     (transactions : List ByteArray)
     (valid : validM311RawTransactionCandidate template candidate transactions) :
     checkM311RawTransactionCandidate template candidate transactions = true := by
-  rcases valid with ⟨hpayload, hcheck⟩
-  simp [checkM311RawTransactionCandidate, hpayload,
+  rcases valid with ⟨hlegacy, hpayload, hcheck⟩
+  simp [checkM311RawTransactionCandidate, hlegacy, hpayload,
     checkM311TransactionCandidate_complete template candidate
       (rawTransactionIds transactions) hcheck]
 
@@ -231,15 +247,17 @@ theorem genesis_coinbase_raw_candidate_valid :
     validM311RawTransactionCandidate genesisHeader genesisCoinbaseCandidate
       [genesisCoinbaseRawTransaction] := by
   constructor
-  · rfl
-  · change
-      validTransactionIds (rawTransactionIds [genesisCoinbaseRawTransaction]) ∧
-      validHeaderShape (headerWithM311RawTransactions genesisHeader
-        genesisCoinbaseCandidate [genesisCoinbaseRawTransaction]) ∧
-      validMainnetProofOfWork (headerWithM311RawTransactions genesisHeader
-        genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
-    rw [genesis_coinbase_candidate_header_exact]
-    constructor
+  · native_decide
+  · constructor
+    · rfl
+    · change
+        validTransactionIds (rawTransactionIds [genesisCoinbaseRawTransaction]) ∧
+        validHeaderShape (headerWithM311RawTransactions genesisHeader
+          genesisCoinbaseCandidate [genesisCoinbaseRawTransaction]) ∧
+        validMainnetProofOfWork (headerWithM311RawTransactions genesisHeader
+          genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
+      rw [genesis_coinbase_candidate_header_exact]
+      constructor
     · have hrootSize :
           (bitcoinMerkleRoot (rawTransactionIds [genesisCoinbaseRawTransaction])).size = 32 := by
         rw [genesis_coinbase_merkle_root, ← genesis_coinbase_raw_txid]
