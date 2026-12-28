@@ -69,7 +69,8 @@ theorem witness_descent_rank_decreases {n : ℕ}
     (hstep : WitnessDescentStep target s t) :
     t.pending.card + 1 = s.pending.card := by
   rcases hstep with ⟨i, hi, rfl⟩
-  simp [Finset.card_erase_of_mem hi]
+  simp only [Finset.card_erase_of_mem hi]
+  omega
 
 /-- The pending-set rank is bounded by the number of Boolean variables. -/
 theorem initial_descent_rank_bound {n : ℕ}
