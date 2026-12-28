@@ -57,3 +57,20 @@ Do not upgrade any status without new evidence.
 - Commit containing the aggregate wiring: `b4a8ee575be0a0ff204cd3a71287344f0172424f`.
 - Verification status: **pending**. Runs triggered by intermediate commits were cancelled when later commits arrived. No successful kernel run for this exact aggregate commit has yet been observed.
 - Scope: deadband stability is a controller invariant only. It does not prove global SEB progress, SAT reachability, termination, or polynomial complexity. The stationary self-loop counterexample remains valid for the current broad SEB transition relation.
+
+
+## Boolean witness-guided descent — 2026-12-28
+
+- Artifact: `M311_SEB_Witness_Guided_Descent.lean`
+- Aggregate: imported by `M311.lean`; Lake root registered in `lakefile.lean`.
+- Verified commit: `5b35c8f1b3ede5020654df3effb22285253b58a5`.
+- CI: M-311 Lean 4 Kernel Verification run **#1530**, run ID `52320948459`, completed successfully with `lake build`, `lake build M311`, `lake env lean M311.lean`, and `lake env lean M311_Axiom_Audit.lean`.
+- Kernel-checked results:
+  1. The state records a Boolean assignment and a finite set of pending coordinates.
+  2. A legal step writes the supplied target witness's bit at one pending coordinate and erases that coordinate from the pending set.
+  3. The processed-coordinate invariant is preserved by every legal step.
+  4. Each step decreases pending-set cardinality by exactly one; hence the transition relation is well-founded.
+  5. A state has no outgoing step iff its pending set is empty.
+  6. At completion, the current assignment equals the supplied target, and if that target passes the independent CNF checker then the completed assignment is semantically satisfying.
+- Axiom audit: these descent theorems report only Lean's standard `propext`, `Classical.choice`, and `Quot.sound` dependencies; no `sorryAx`, `native_decide`, or project-specific axiom was reported.
+- Critical scope boundary: this is a finite, witness-guided alignment proof. The satisfying target assignment is an input. It does **not** discover a witness, decide UNSAT, prove the actual full NSIS/SEB population controller follows these steps, or establish a polynomial-time SAT algorithm. The existing stationary self-loop counterexample remains a blocker for the broad current SEB relation.
