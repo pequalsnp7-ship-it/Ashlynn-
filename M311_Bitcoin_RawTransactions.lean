@@ -258,23 +258,23 @@ theorem genesis_coinbase_raw_candidate_valid :
           genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
       rw [genesis_coinbase_candidate_header_exact]
       constructor
-    · have hrootSize :
-          (bitcoinMerkleRoot (rawTransactionIds [genesisCoinbaseRawTransaction])).size = 32 := by
-        rw [genesis_coinbase_merkle_root, ← genesis_coinbase_raw_txid]
-        exact sha256d_digest_size genesisCoinbaseRawTransaction
-      have hids :
-          allTransactionIdsAre32Bytes
-            (rawTransactionIds [genesisCoinbaseRawTransaction]) = true := by
-        native_decide
-      have hnonempty :
-          (!(rawTransactionIds [genesisCoinbaseRawTransaction]).isEmpty) = true := by
-        simp [rawTransactionIds]
-      change validTransactionIdsCheck
-        (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
-      simp [validTransactionIdsCheck, hids, hnonempty, hrootSize]
-    · constructor
-      · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
-      · exact genesis_valid_mainnet_proof_of_work
+      · have hrootSize :
+            (bitcoinMerkleRoot (rawTransactionIds [genesisCoinbaseRawTransaction])).size = 32 := by
+          rw [genesis_coinbase_merkle_root, ← genesis_coinbase_raw_txid]
+          exact sha256d_digest_size genesisCoinbaseRawTransaction
+        have hids :
+            allTransactionIdsAre32Bytes
+              (rawTransactionIds [genesisCoinbaseRawTransaction]) = true := by
+          native_decide
+        have hnonempty :
+            (!(rawTransactionIds [genesisCoinbaseRawTransaction]).isEmpty) = true := by
+          simp [rawTransactionIds]
+        change validTransactionIdsCheck
+          (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
+        simp [validTransactionIdsCheck, hids, hnonempty, hrootSize]
+      · constructor
+        · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
+        · exact genesis_valid_mainnet_proof_of_work
 
 /-- Executable end-to-end known-answer: genesis payload, txid, Merkle root, and PoW pass. -/
 theorem genesis_coinbase_raw_candidate_accepted :
