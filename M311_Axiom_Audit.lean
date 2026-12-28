@@ -18,3 +18,8 @@ being executed is not an axiom audit.
 #print axioms M311.Bitcoin.Entry11.stationary_state_is_seb_self_loop
 #print axioms M311.Bitcoin.Entry11.current_seb_does_not_force_strict_progress
 #print axioms M311.Bitcoin.Entry11.no_strict_nat_rank_for_current_seb
+
+#print axioms M311.Complexity.SAT.witness_descent_preserves_invariant
+#print axioms M311.Complexity.SAT.witness_descent_rank_decreases
+#print axioms M311.Complexity.SAT.completed_descent_preserves_sat_witness
+#print axioms M311.Complexity.SAT.completed_descent_semantics
