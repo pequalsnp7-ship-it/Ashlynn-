@@ -107,3 +107,7 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.headerWithM311Nonce_preserves_candidate_nonce
 #print axioms Ashlynn.M311.Bitcoin.checkM311BitcoinCandidate_sound
 #print axioms Ashlynn.M311.Bitcoin.checkM311BitcoinCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.headerWithM311Transactions_merkle_root
+#print axioms Ashlynn.M311.Bitcoin.headerWithM311Transactions_nonce
