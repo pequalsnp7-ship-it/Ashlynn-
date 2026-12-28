@@ -47,7 +47,7 @@ Executable shorthand verifier. It checks only the exact rational
 threshold condition; it does not check SAT/UNSAT semantics or convergence.
 -/
 def verifyEntropyScale (entropy : EntropyScale) : Bool :=
-  decide (MeetsAlignmentThreshold entropy)
+  decide (alignmentThreshold ≤ entropy)
 
 /-- The Boolean shorthand verifier is exact with respect to the contract. -/
 theorem verifyEntropyScale_iff (entropy : EntropyScale) :
