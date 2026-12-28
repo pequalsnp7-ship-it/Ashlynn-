@@ -104,3 +104,6 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.genesis_valid_mainnet_proof_of_work
 #print axioms Ashlynn.M311.Bitcoin.checkMainnetProofOfWork_sound
 #print axioms Ashlynn.M311.Bitcoin.checkMainnetProofOfWork_complete
+#print axioms Ashlynn.M311.Bitcoin.headerWithM311Nonce_preserves_candidate_nonce
+#print axioms Ashlynn.M311.Bitcoin.checkM311BitcoinCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311BitcoinCandidate_complete
