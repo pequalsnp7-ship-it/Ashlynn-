@@ -14,6 +14,35 @@ the transaction list is supplied explicitly rather than parsed from opaque bytes
 
 namespace Ashlynn.M311.Bitcoin
 
+/-- Encode a natural number as a fixed-width little-endian byte sequence. -/
+def encodeUIntLE (width value : Nat) : List UInt8 :=
+  (List.range width).map (fun i => UInt8.ofNat ((value / 256^i) % 256))
+
+/-- Bitcoin CompactSize integer encoding. -/
+def encodeCompactSize (value : Nat) : List UInt8 :=
+  if value < 253 then
+    [UInt8.ofNat value]
+  else if value ≤ 65535 then
+    0xfd :: encodeUIntLE 2 value
+  else if value ≤ 4294967295 then
+    0xfe :: encodeUIntLE 4 value
+  else
+    0xff :: encodeUIntLE 8 value
+
+/-- Canonical block transaction section: CompactSize count then raw tx bytes. -/
+def encodeTransactionBundle (transactions : List ByteArray) : ByteArray :=
+  ByteArray.mk
+    ((encodeCompactSize transactions.length ++
+      transactions.flatMap (fun tx => tx.data.toList)).toArray)
+
+/-- Bitcoin transaction ID in internal digest byte order. -/
+def rawTransactionId (rawTransaction : ByteArray) : ByteArray :=
+  LeanSha256.hash (LeanSha256.hash rawTransaction)
+
+/-- Compute ordered internal transaction IDs from serialized transactions. -/
+def rawTransactionIds (transactions : List ByteArray) : List ByteArray :=
+  transactions.map rawTransactionId
+
 /-- The serialized 204-byte coinbase transaction from Bitcoin mainnet genesis. -/
 def genesisCoinbaseRawTransaction : ByteArray :=
   ByteArray.mk #[
@@ -72,34 +101,6 @@ theorem genesis_coinbase_merkle_root :
   simp [bitcoinMerkleRoot, rawTransactionIds, merkleRootFuel,
     rawTransactionId, genesis_coinbase_raw_txid]
 
-/-- Encode a natural number as a fixed-width little-endian byte sequence. -/
-def encodeUIntLE (width value : Nat) : List UInt8 :=
-  (List.range width).map (fun i => UInt8.ofNat ((value / 256^i) % 256))
-
-/-- Bitcoin CompactSize integer encoding. -/
-def encodeCompactSize (value : Nat) : List UInt8 :=
-  if value < 253 then
-    [UInt8.ofNat value]
-  else if value ≤ 65535 then
-    0xfd :: encodeUIntLE 2 value
-  else if value ≤ 4294967295 then
-    0xfe :: encodeUIntLE 4 value
-  else
-    0xff :: encodeUIntLE 8 value
-
-/-- Canonical block transaction section: CompactSize count then raw tx bytes. -/
-def encodeTransactionBundle (transactions : List ByteArray) : ByteArray :=
-  ByteArray.mk
-    ((encodeCompactSize transactions.length ++
-      transactions.flatMap (fun tx => tx.data.toList)).toArray)
-
-/-- Bitcoin transaction ID in internal digest byte order. -/
-def rawTransactionId (rawTransaction : ByteArray) : ByteArray :=
-  LeanSha256.hash (LeanSha256.hash rawTransaction)
-
-/-- Compute ordered internal transaction IDs from serialized transactions. -/
-def rawTransactionIds (transactions : List ByteArray) : List ByteArray :=
-  transactions.map rawTransactionId
 
 /-- Header with the M-311 nonce and Merkle root computed from raw transactions. -/
 def headerWithM311RawTransactions
@@ -164,8 +165,8 @@ theorem validM311RawTransactionCandidate_payload
     candidate.payload.data = (encodeTransactionBundle transactions).data :=
   valid.1
 
-end Ashlynn.M311.Bitcoin
-
 #print axioms genesis_coinbase_raw_length
 #print axioms genesis_coinbase_raw_txid
 #print axioms genesis_coinbase_merkle_root
+
+end Ashlynn.M311.Bitcoin
