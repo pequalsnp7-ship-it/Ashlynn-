@@ -362,41 +362,118 @@ def parseTransactionBundleFromStream (payload : ByteArray) :
         | some (transactions, trailing) =>
             if trailing.isEmpty then some transactions else none
 
-/-- Full structural parse followed by the existing independent consensus checker. -/
+/-- Parse count transactions while retaining witness-stripped txid preimages. -/
+def parseBitcoinTransactionsDetails :
+    Nat → Nat → List UInt8 → Option (List ParsedBitcoinTransaction × List UInt8)
+  | 0, 0, rest => some ([], rest)
+  | 0, _ + 1, _ => none
+  | fuel + 1, 0, rest => some ([], rest)
+  | fuel + 1, count + 1, rest =>
+      match parseOneBitcoinTransactionDetails rest with
+      | none => none
+      | some (transaction, tail) =>
+          match parseBitcoinTransactionsDetails fuel count tail with
+          | none => none
+          | some (transactions, finalTail) =>
+              some (transaction :: transactions, finalTail)
+termination_by fuel _ _ => fuel
+
+/-- Parse a complete transaction section and retain each txid preimage. -/
+def parseTransactionBundleDetails (payload : ByteArray) :
+    Option (List ParsedBitcoinTransaction) :=
+  match decodeCompactSize payload.data.toList with
+  | none => none
+  | some (count, body) =>
+      if count = 0 then none
+      else
+        match parseBitcoinTransactionsDetails body.length count body with
+        | none => none
+        | some (transactions, trailing) =>
+            if trailing.isEmpty then some transactions else none
+
+/-- Compute txids from stripped serialization, not SegWit witness serialization. -/
+def parsedTransactionIds (transactions : List ParsedBitcoinTransaction) :
+    List ByteArray :=
+  transactions.map (fun transaction => rawTransactionId transaction.txidPreimage)
+
+/-- Candidate payload commitment plus consensus validity using correct txid preimages. -/
+def validM311ParsedTransactionCandidate
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (transactions : List ParsedBitcoinTransaction) : Prop :=
+  candidate.payload.data =
+      (encodeTransactionBundle (transactions.map (fun transaction => transaction.raw))).data ∧
+  validM311TransactionCandidate template candidate (parsedTransactionIds transactions)
+
+/-- Executable parsed-transaction gate with correct SegWit txid semantics. -/
+def checkM311ParsedTransactionCandidate
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (transactions : List ParsedBitcoinTransaction) : Bool :=
+  decide (candidate.payload.data =
+      (encodeTransactionBundle (transactions.map (fun transaction => transaction.raw))).data) &&
+  checkM311TransactionCandidate template candidate (parsedTransactionIds transactions)
+
+/-- Soundness of the parsed txid, payload, Merkle-root, and proof-of-work gate. -/
+theorem checkM311ParsedTransactionCandidate_sound
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (transactions : List ParsedBitcoinTransaction)
+    (accepted : checkM311ParsedTransactionCandidate template candidate transactions = true) :
+    validM311ParsedTransactionCandidate template candidate transactions := by
+  simp only [checkM311ParsedTransactionCandidate, Bool.and_eq_true] at accepted
+  rcases accepted with ⟨hpayload, hconsensus⟩
+  exact ⟨of_decide_eq_true hpayload,
+    checkM311TransactionCandidate_sound template candidate
+      (parsedTransactionIds transactions) hconsensus⟩
+
+/-- Completeness of the parsed txid, payload, Merkle-root, and proof-of-work gate. -/
+theorem checkM311ParsedTransactionCandidate_complete
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate)
+    (transactions : List ParsedBitcoinTransaction)
+    (valid : validM311ParsedTransactionCandidate template candidate transactions) :
+    checkM311ParsedTransactionCandidate template candidate transactions = true := by
+  rcases valid with ⟨hpayload, hconsensus⟩
+  simp [checkM311ParsedTransactionCandidate, hpayload,
+    checkM311TransactionCandidate_complete template candidate
+      (parsedTransactionIds transactions) hconsensus]
+
+/-- Structural parsing followed by the independent consensus verifier. -/
 def checkM311TransactionStreamCandidate
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate) : Bool :=
-  match parseTransactionBundleFromStream candidate.payload with
+  match parseTransactionBundleDetails candidate.payload with
   | none => false
   | some transactions =>
-      checkM311RawTransactionCandidate template candidate transactions
+      checkM311ParsedTransactionCandidate template candidate transactions
 
-/-- Soundness of the structural parser plus independent Merkle/PoW verification. -/
+/-- Soundness: accepted stream has parsed boundaries and correct txid/Merkle/PoW validity. -/
 theorem checkM311TransactionStreamCandidate_sound
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
     (accepted : checkM311TransactionStreamCandidate template candidate = true) :
     ∃ transactions,
-      parseTransactionBundleFromStream candidate.payload = some transactions ∧
-      validM311RawTransactionCandidate template candidate transactions := by
+      parseTransactionBundleDetails candidate.payload = some transactions ∧
+      validM311ParsedTransactionCandidate template candidate transactions := by
   unfold checkM311TransactionStreamCandidate at accepted
-  cases hparse : parseTransactionBundleFromStream candidate.payload with
+  cases hparse : parseTransactionBundleDetails candidate.payload with
   | none => simp [hparse] at accepted
   | some transactions =>
       simp [hparse] at accepted
       exact ⟨transactions, hparse,
-        checkM311RawTransactionCandidate_sound template candidate transactions accepted⟩
+        checkM311ParsedTransactionCandidate_sound template candidate transactions accepted⟩
 
-/-- Completeness of the structural parser's independently verified acceptance path. -/
+/-- Completeness for a structurally parsed and independently valid stream. -/
 theorem checkM311TransactionStreamCandidate_complete
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
-    (transactions : List ByteArray)
-    (hparse : parseTransactionBundleFromStream candidate.payload = some transactions)
-    (hvalid : validM311RawTransactionCandidate template candidate transactions) :
+    (transactions : List ParsedBitcoinTransaction)
+    (hparse : parseTransactionBundleDetails candidate.payload = some transactions)
+    (hvalid : validM311ParsedTransactionCandidate template candidate transactions) :
     checkM311TransactionStreamCandidate template candidate = true := by
   simp [checkM311TransactionStreamCandidate, hparse,
-    checkM311RawTransactionCandidate_complete template candidate transactions hvalid]
+    checkM311ParsedTransactionCandidate_complete template candidate transactions hvalid]
 
 /-- A minimal framed legacy transaction used to regression-test structural boundaries. -/
 def minimalLegacyTransaction : ByteArray :=
