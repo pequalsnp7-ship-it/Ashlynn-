@@ -27,3 +27,10 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.witness_descent_strict_rank
 #print axioms M311.Complexity.SAT.witness_descent_wellFounded
 #print axioms M311.Complexity.SAT.witness_descent_terminal_iff_empty
+
+/- M-311 exact rational entropy-scale shorthand verifier audit. -/
+#print axioms M311.Complexity.Entropy.verifyEntropyScale_iff
+#print axioms M311.Complexity.Entropy.accepted_entropy_meets_threshold
+#print axioms M311.Complexity.Entropy.verifyEntropyScale_monotone
+#print axioms M311.Complexity.Entropy.alignmentThreshold_passes
+#print axioms M311.Complexity.Entropy.below_alignmentThreshold_rejected
