@@ -214,7 +214,7 @@ theorem genesis_coinbase_raw_candidate_valid :
         native_decide
       change validTransactionIdsCheck
         (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
-      simp [validTransactionIdsCheck, hids, hrootSize]
+      simp [validTransactionIdsCheck, rawTransactionIds, hids, hrootSize]
     · constructor
       · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
       · exact genesis_valid_mainnet_proof_of_work
