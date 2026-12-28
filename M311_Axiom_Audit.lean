@@ -151,3 +151,13 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.emitM311TransactionStreamCandidate_nonce
 #print axioms Ashlynn.M311.Bitcoin.emitM311TransactionStreamCandidate_payload
 #print axioms Ashlynn.M311.Bitcoin.checkEmittedM311TransactionStream_sound
+
+-- Witness-stripped txid correctness: legacy and SegWit byte-level fixtures.
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitTransaction_txid_preimage
+#print axioms Ashlynn.M311.Bitcoin.minimalLegacyTransaction_txid_preimage
+#print axioms Ashlynn.M311.Bitcoin.minimalSegwitBundle_details_parse
+#print axioms Ashlynn.M311.Bitcoin.checkM311ParsedTransactionCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311ParsedTransactionCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.checkEmittedM311TransactionStream_sound
