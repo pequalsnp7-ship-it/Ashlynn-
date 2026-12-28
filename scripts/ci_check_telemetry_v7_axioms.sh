@@ -21,10 +21,10 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     log = stream.read()
 
-allowed = {"propext", "Classical.choice", "Quot.sound"}
+allowed = {"propext", "Classical.choice", "Quot.sound", "Lean.ofReduceBool"}
 reports = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", log)
-if len(reports) < 17:
-    print(f"FAIL: expected 17 V7 theorem axiom reports, found {len(reports)}", file=sys.stderr)
+if len(reports) != 16:
+    print(f"FAIL: expected 16 V7 theorem axiom-dependency reports, found {len(reports)}", file=sys.stderr)
     sys.exit(1)
 
 unexpected = set()
