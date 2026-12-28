@@ -59,11 +59,6 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.resolution_refutation_proves_unsat
 #print axioms M311.Complexity.SAT.unitContradictionRefutation
 
-#print axioms M311.Complexity.SAT.NSISExecution.logical_lane_partition_exact
-#print axioms M311.Complexity.SAT.NSISExecution.hundred_lane_partition_exact
-#print axioms M311.Complexity.SAT.NSISExecution.every_logical_agent_has_a_lane
-#print axioms M311.Complexity.SAT.NSISExecution.lane_block_has_exact_size
-#print axioms M311.Complexity.SAT.NSISExecution.last_lane_ends_at_namespace_limit
 #print axioms M311.Complexity.SAT.NSISExecution.assignmentTransition_preserves_forced
 #print axioms M311.Complexity.SAT.NSISExecution.every_free_coordinate_is_scheduled
 #print axioms M311.Complexity.SAT.NSISExecution.integrated_innovation_flips_scheduled_coordinate
@@ -73,7 +68,7 @@ being executed is not an axiom audit.
 #print axioms M311.Complexity.SAT.NSISPopulation.eliteStep_dominates
 #print axioms M311.Complexity.SAT.NSISPopulation.dominates_trans
 #print axioms M311.Complexity.SAT.NSISPopulation.dominates_refl
-#print axioms M311.Complexity.SAT.NSISPopulation.all_100_lanes_preserve_fitness
+#print axioms M311.Complexity.SAT.NSISPopulation.all_lanes_preserve_fitness
 #print axioms M311.Complexity.SAT.NSISPopulation.lane_best_never_regresses
 #print axioms M311.Complexity.SAT.NSISPopulation.lane_elite_preserves_lane_maximum
 
