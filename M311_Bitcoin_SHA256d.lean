@@ -143,17 +143,20 @@ theorem checkMainnetProofOfWork_sound (h : Header)
     (accepted : checkMainnetProofOfWork h = true) :
     validMainnetProofOfWork h := by
   simp [checkMainnetProofOfWork] at accepted
-  rcases accepted with ⟨⟨⟨⟨hbits, hmantissa⟩, hnegative⟩,
-    hoverflow⟩, hlimit⟩, hhash⟩
-  exact ⟨⟨hbits, ⟨hmantissa, ⟨hnegative, hoverflow⟩⟩⟩,
-    hlimit⟩, hhash⟩
+  exact ⟨⟨⟨hbits.1, ⟨hbits.2, ⟨hmantissa, hnegative⟩⟩⟩,
+    hoverflow⟩, hlimit⟩
 
 /-- Completeness: a header satisfying the predicate is accepted by the checker. -/
 theorem checkMainnetProofOfWork_complete (h : Header)
     (valid : validMainnetProofOfWork h) :
     checkMainnetProofOfWork h = true := by
-  rcases valid with ⟨⟨hbits, ⟨hmantissa, ⟨hnegative, hoverflow⟩⟩⟩,
-    hlimit⟩, hhash⟩
+  have hcompact := valid.1.1
+  have hlimit := valid.1.2
+  have hhash := valid.2
+  have hbits := hcompact.1
+  have hmantissa := hcompact.2.1
+  have hnegative := hcompact.2.2.1
+  have hoverflow := hcompact.2.2.2
   simp [checkMainnetProofOfWork, hbits, hmantissa, hnegative,
     hoverflow, hlimit, hhash]
 
