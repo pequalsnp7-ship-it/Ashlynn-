@@ -174,8 +174,8 @@ def checkM311RawTransactionCandidate
     (candidate : Telemetry.V7.Verification.Candidate)
     (transactions : List ByteArray) : Bool :=
   decide (allLegacyTransactionWireEncodings transactions = true) &&
-  decide (candidate.payload.data = (encodeTransactionBundle transactions).data) &&
-  checkM311TransactionCandidate template candidate (rawTransactionIds transactions)
+    (decide (candidate.payload.data = (encodeTransactionBundle transactions).data) &&
+      checkM311TransactionCandidate template candidate (rawTransactionIds transactions))
 
 /-- Soundness: accepted legacy bundles satisfy encoding, payload, Merkle, and PoW checks. -/
 theorem checkM311RawTransactionCandidate_sound
