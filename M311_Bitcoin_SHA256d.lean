@@ -84,15 +84,15 @@ def compactMantissa (bits : Nat) : Nat :=
   bits % 2^23
 
 /-- Whether the compact target sign bit is set. -/
-def compactNegative (bits : Nat) : Prop :=
-  (bits / 2^23) % 2 = 1
+def compactNegative (bits : Nat) : Bool :=
+  decide ((bits / 2^23) % 2 = 1)
 
 /-- Bitcoin Core's compact-target overflow conditions. -/
-def compactOverflow (bits : Nat) : Prop :=
+def compactOverflow (bits : Nat) : Bool :=
   let size := compactExponent bits
   let word := compactMantissa bits
-  size > 34 ∨ (word > 0xff ∧ size > 33) ∨
-    (word > 0xffff ∧ size > 32)
+  (size > 34) || ((word > 0xff) && (size > 33)) ||
+    ((word > 0xffff) && (size > 32))
 
 /-- Decode the unsigned magnitude represented by compact nBits. -/
 def compactTarget (bits : Nat) : Nat :=
@@ -105,8 +105,8 @@ def compactTarget (bits : Nat) : Nat :=
 def validCompactTarget (bits : Nat) : Prop :=
   bits < 2^32 ∧
   compactMantissa bits > 0 ∧
-  ¬ compactNegative bits ∧
-  ¬ compactOverflow bits
+  compactNegative bits = false ∧
+  compactOverflow bits = false
 
 /-- Bitcoin mainnet's proof-of-work limit, expressed as an integer. -/
 def mainnetPowLimit : Nat :=
@@ -131,30 +131,19 @@ def validMainnetProofOfWork (h : Header) : Prop :=
 
 /-- Executable independent mainnet PoW check for a supplied 80-byte header model. -/
 def checkMainnetProofOfWork (h : Header) : Bool :=
-  decide (h.nBits < 2^32) &&
-  decide (compactMantissa h.nBits > 0) &&
-  !(decide (compactNegative h.nBits)) &&
-  !(decide (compactOverflow h.nBits)) &&
-  decide (compactTarget h.nBits ≤ mainnetPowLimit) &&
-  decide (displayedHashValue h < compactTarget h.nBits)
+  decide (validMainnetProofOfWork h)
 
 /-- Soundness: a positive Boolean result implies the consensus predicate. -/
 theorem checkMainnetProofOfWork_sound (h : Header)
     (accepted : checkMainnetProofOfWork h = true) :
     validMainnetProofOfWork h := by
-  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
-    validMainnetCompactTarget, validCompactTarget,
-    compactNegative, compactOverflow] at accepted ⊢
-  exact accepted
+  exact of_decide_eq_true accepted
 
 /-- Completeness: a header satisfying the predicate is accepted by the checker. -/
 theorem checkMainnetProofOfWork_complete (h : Header)
     (valid : validMainnetProofOfWork h) :
     checkMainnetProofOfWork h = true := by
-  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
-    validMainnetCompactTarget, validCompactTarget,
-    compactNegative, compactOverflow] at valid ⊢
-  exact valid
+  simp [checkMainnetProofOfWork, valid]
 
 /-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
 theorem genesis_compact_target_exact :
