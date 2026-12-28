@@ -2,7 +2,7 @@ import M311_SAT_Witness_Verifier
 import M311_SAT_NSIS_Execution_Invariants
 
 /-!
-# Ashlynn NSIS: 1000-lane population survival invariant
+# Ashlynn NSIS: 100-lane population survival invariant
 
 This is the formal selection contract implemented by the island engine:
 each lane retains its best-scoring member as an elite and fills the remaining
@@ -26,7 +26,7 @@ open NSISExecution
 def clauseFitness {n : Nat} (f : CNF n) (a : Assignment n) : Nat :=
   (f.filter (fun c => evalClause a c)).length
 
-/-- Exactly one list of live candidates per one of the 1000 lanes. -/
+/-- Exactly one list of live candidates per one of the 100 lanes. -/
 abbrev Population (n : Nat) := Fin laneCount → List (Assignment n)
 
 /-- Offspring and diversity-repaired candidates are supplied by each lane's
