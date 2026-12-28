@@ -74,9 +74,18 @@ def validM311TransactionCandidate
 def checkM311TransactionCandidate
     (template : Header)
     (candidate : Telemetry.V7.Verification.Candidate)
-    (transactionIds : List ByteArray) : Bool := by
-  classical
-  exact decide (validM311TransactionCandidate template candidate transactionIds)
+    (transactionIds : List ByteArray) : Bool :=
+  let h := headerWithM311Transactions template candidate transactionIds
+  (if transactionIds.isEmpty then false else true) &&
+  allTransactionIdsAre32Bytes transactionIds &&
+  decide ((bitcoinMerkleRoot transactionIds).size = 32) &&
+  decide (h.version < 2^32) &&
+  decide (h.timestamp < 2^32) &&
+  decide (h.nBits < 2^32) &&
+  decide (h.nonce < 2^32) &&
+  decide (h.previousBlockHashWire.length = 32) &&
+  decide (h.merkleRootWire.length = 32) &&
+  checkMainnetProofOfWork h
 
 /-- A successful transaction bridge check implies the complete predicate. -/
 theorem checkM311TransactionCandidate_sound
@@ -85,8 +94,11 @@ theorem checkM311TransactionCandidate_sound
     (transactionIds : List ByteArray)
     (accepted : checkM311TransactionCandidate template candidate transactionIds = true) :
     validM311TransactionCandidate template candidate transactionIds := by
-  classical
-  exact of_decide_eq_true accepted
+  simp [checkM311TransactionCandidate, validM311TransactionCandidate,
+    validTransactionIds, validHeaderShape, checkMainnetProofOfWork,
+    validMainnetProofOfWork, validMainnetCompactTarget, validCompactTarget]
+    at accepted ⊢
+  exact accepted
 
 /-- Every candidate satisfying the complete predicate is accepted. -/
 theorem checkM311TransactionCandidate_complete
@@ -95,8 +107,11 @@ theorem checkM311TransactionCandidate_complete
     (transactionIds : List ByteArray)
     (valid : validM311TransactionCandidate template candidate transactionIds) :
     checkM311TransactionCandidate template candidate transactionIds = true := by
-  classical
-  simp [checkM311TransactionCandidate, valid]
+  simp [checkM311TransactionCandidate, validM311TransactionCandidate,
+    validTransactionIds, validHeaderShape, checkMainnetProofOfWork,
+    validMainnetProofOfWork, validMainnetCompactTarget, validCompactTarget]
+    at valid ⊢
+  exact valid
 
 /-- The transaction bridge always installs the computed Merkle-root bytes. -/
 theorem headerWithM311Transactions_merkle_root
