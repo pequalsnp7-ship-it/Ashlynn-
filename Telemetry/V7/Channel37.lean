@@ -10,7 +10,6 @@ abbrev multiplierLow : ℚ := M311.Bitcoin.Entry11.multiplierLow
 abbrev multiplierHigh : ℚ := M311.Bitcoin.Entry11.multiplierHigh
 abbrev hysteresis : ℚ := M311.Bitcoin.Entry11.hysteresis
 
-
 /-! The source's IHO q-coordinate uses the full UInt32 range as its
     denominator. It is a telemetry coordinate ending at 1163.2; this is
     distinct from the SEB mode-switch threshold 588.8 below. -/
@@ -70,7 +69,12 @@ theorem mappedIhoCoordinate_deterministic (workerId nonce : UInt32) :
 
 theorem channel_ratio_exact :
     channelCrossing / channelStart = 368 / 9 := by
-  norm_num [channelCrossing, channelStart]
+  change M311.Bitcoin.Entry11.channelCrossing /
+      M311.Bitcoin.Entry11.channelStart = 368 / 9
+  rcases M311.Bitcoin.Entry11.calibration_constants_exact with
+    ⟨hstart, hcross, _, _, _⟩
+  rw [hcross, hstart]
+  norm_num
 
 theorem channel37_det (t₁ t₂ : RotorTelemetry) (h : t₁ = t₂) :
     extractChannel37 t₁ = extractChannel37 t₂ := by
