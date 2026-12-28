@@ -116,11 +116,6 @@ def mainnetPowLimit : Nat :=
 def validMainnetCompactTarget (bits : Nat) : Prop :=
   validCompactTarget bits ∧ compactTarget bits ≤ mainnetPowLimit
 
-/-- Independent mainnet proof-of-work predicate for a serialized header. -/
-def validMainnetProofOfWork (h : Header) : Prop :=
-  validMainnetCompactTarget h.nBits ∧
-    displayedHashValue h < compactTarget h.nBits
-
 /-- Interpret displayed block-hash bytes as a big-endian integer. -/
 def bytesToNatBE (bytes : List UInt8) : Nat :=
   bytes.foldl (fun acc byte => acc * 256 + byte.toNat) 0
@@ -128,6 +123,11 @@ def bytesToNatBE (bytes : List UInt8) : Nat :=
 /-- Bitcoin's displayed block-hash integer, in consensus comparison order. -/
 def displayedHashValue (h : Header) : Nat :=
   bytesToNatBE (displayedBlockHash h).data.toList
+
+/-- Independent mainnet proof-of-work predicate for a serialized header. -/
+def validMainnetProofOfWork (h : Header) : Prop :=
+  validMainnetCompactTarget h.nBits ∧
+    displayedHashValue h < compactTarget h.nBits
 
 /-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
 theorem genesis_compact_target_exact :
