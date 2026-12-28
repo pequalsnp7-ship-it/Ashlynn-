@@ -11,6 +11,8 @@ require mathlib from git
 -- imported root lets Lake compile dependency oleans before the aggregate.
 lean_lib M311_Egan_Minkowski_Foundation
 lean_lib M311_Bitcoin_Header_Serialization
+lean_lib LeanSha256
+lean_lib M311_Bitcoin_SHA256d
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
 lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Plucker_Klein
