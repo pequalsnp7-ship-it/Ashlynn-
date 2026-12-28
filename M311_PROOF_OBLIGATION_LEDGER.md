@@ -46,3 +46,14 @@ An obligation is marked **kernel-checked** only after the exact commit's GitHub 
 - **Baseline policy:** use commit `bfea2f54cbd2f817dca0c400e17e7053ba44fb4a` as the fixed comparison point for subsequent proof work. Do not silently move the baseline or upgrade an obligation without new source and successful kernel evidence.
 
 Do not upgrade any status without new evidence.
+
+
+## SEB hysteresis follow-up — 2026-12-28
+
+- Branch: `agent/m311-straightening-kernel-20261228`
+- New module: `M311_SEB_Hysteresis_Stability.lean`
+- New statements: exact open deadband definition; low-mode and high-mode invariance inside the deadband; mode invariance for either mode; low-to-high crossing switch; high-to-low release switch; exact deadband width; rational nonemptiness.
+- Aggregate wiring: `M311.lean` imports this module; `lakefile.lean` registers it as a Lake library root. The same aggregate now also imports `M311_Straightening_Gr24.lean` and `M311_SAT_Verifier_Cost.lean`.
+- Commit containing the aggregate wiring: `b4a8ee575be0a0ff204cd3a71287344f0172424f`.
+- Verification status: **pending**. Runs triggered by intermediate commits were cancelled when later commits arrived. No successful kernel run for this exact aggregate commit has yet been observed.
+- Scope: deadband stability is a controller invariant only. It does not prove global SEB progress, SAT reachability, termination, or polynomial complexity. The stationary self-loop counterexample remains valid for the current broad SEB transition relation.
