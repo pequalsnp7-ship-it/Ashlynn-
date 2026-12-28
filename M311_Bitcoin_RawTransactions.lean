@@ -164,11 +164,23 @@ def genesisCoinbaseCandidate : Telemetry.V7.Verification.Candidate :=
     genesisCoinbaseTelemetry
     (encodeTransactionBundle [genesisCoinbaseRawTransaction])
 
+/-- Fieldwise extensionality for the Bitcoin header record. -/
+theorem header_ext {a b : Header}
+    (hv : a.version = b.version)
+    (hp : a.previousBlockHashWire = b.previousBlockHashWire)
+    (hm : a.merkleRootWire = b.merkleRootWire)
+    (ht : a.timestamp = b.timestamp)
+    (hb : a.nBits = b.nBits)
+    (hn : a.nonce = b.nonce) : a = b := by
+  cases a
+  cases b
+  simp_all
+
 /-- The transaction-derived candidate header reproduces the mainnet genesis header. -/
 theorem genesis_coinbase_candidate_header_exact :
     headerWithM311RawTransactions genesisHeader genesisCoinbaseCandidate
       [genesisCoinbaseRawTransaction] = genesisHeader := by
-  apply Header.ext <;>
+  apply header_ext <;>
     simp [headerWithM311RawTransactions, headerWithM311Transactions,
       genesisCoinbaseCandidate, genesisCoinbaseTelemetry,
       genesis_coinbase_merkle_root, genesisHeader]
