@@ -737,7 +737,7 @@ theorem genesisCoinbaseParsedCandidate_valid :
   constructor
   · rfl
   · simpa [parsedTransactionIds, rawTransactionIds] using
-      genesis_coinbase_raw_candidate_valid.2
+      genesis_coinbase_raw_candidate_valid.2.2
 
 /-- End-to-end: raw stream parsing, txid Merkle construction, header, and PoW accept genesis. -/
 theorem genesisCoinbaseStreamCandidate_accepted :
