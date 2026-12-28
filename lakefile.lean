@@ -16,6 +16,7 @@ lean_lib M311_Bitcoin_SHA256d
 lean_lib M311_Bitcoin_Candidate_Bridge
 lean_lib M311_Bitcoin_Merkle_Bridge
 lean_lib M311_Bitcoin_RawTransactions
+lean_lib M311_Bitcoin_Transaction_Parser
 lean_lib M311_Bitcoin_Entry11_Frequency_IHO_SEB
 lean_lib M311_Bitcoin_Entry11_NSIS_Bridge
 lean_lib M311_Plucker_Klein
@@ -38,9 +39,7 @@ lean_lib M311_IHO_Frequency_Plucker
 lean_lib M311_Plucker_Frame_Action
 lean_lib M311_IHO_Cayley_Gr24
 lean_lib M311
-
 lean_lib M311_SAT_FiniteWitness
-
 lean_lib M311_SAT_Boolean_Chunks
 lean_lib M311_SAT_Boolean_Rep_Bridge
 
