@@ -171,3 +171,9 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_noncanonical_fe
 #print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_noncanonical_ff
 #print axioms Ashlynn.M311.Bitcoin.unknownSegwitFlag_rejected
+
+-- Mixed legacy/SegWit stream and actual genesis stream end-to-end acceptance.
+#print axioms Ashlynn.M311.Bitcoin.mixedLegacySegwitBundle_details_parse
+#print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseBundle_details_parse
+#print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseParsedCandidate_valid
+#print axioms Ashlynn.M311.Bitcoin.genesisCoinbaseStreamCandidate_accepted
