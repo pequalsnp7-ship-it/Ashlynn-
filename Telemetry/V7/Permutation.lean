@@ -45,7 +45,7 @@ theorem perm_right_inv (workerId mapped : UInt32) :
     perm workerId (invPerm workerId mapped) = mapped := by
   cases workerId
   cases mapped
-  simp [invPerm, perm, inverseBits, permuteBits, seed]
+  simp [invPerm, perm, inverseBits, permuteBits, seed] <;> bv_decide
 
 #print axioms xor_mask_involutive
 #print axioms perm_left_inv
