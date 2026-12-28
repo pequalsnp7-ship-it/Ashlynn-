@@ -39,7 +39,8 @@ lean_lib M311_SAT_FiniteWitness
 lean_lib M311_SAT_Boolean_Chunks
 lean_lib M311_SAT_Boolean_Rep_Bridge
 
-lean_lib «Telemetry.V7.Channel37»
-lean_lib «Telemetry.V7.Verification»
-
-lean_lib «Telemetry.V7.Permutation»
+-- One library root owns the nested Telemetry namespace. Listing the
+-- concrete roots ensures Lake schedules all three imported modules before
+-- the aggregate M311 target.
+lean_lib Telemetry where
+  roots := #[`Telemetry.V7.Permutation, `Telemetry.V7.Channel37, `Telemetry.V7.Verification]
