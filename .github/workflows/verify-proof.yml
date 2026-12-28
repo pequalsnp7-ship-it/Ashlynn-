@@ -1,0 +1,78 @@
+name: Lean 4 Adversarial Proof Gate
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main, "agent/**" ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      SAFEVERIFY_REPO: https://github.com/GasStationManager/SafeVerify.git
+      SAFEVERIFY_DIR: /tmp/SafeVerify
+      REPORT_PATH: artifacts/safeverify-report.json
+      TARGET_OLEAN: .lake/build/lib/lean/Challenge/GridSpec.olean
+      SUBMISSION_OLEAN: .lake/build/lib/lean/Submission/GridProof.olean
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject any agent edits to frozen challenge or CI config
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED=$(git diff --name-only origin/main...HEAD)
+            if echo "$CHANGED" | grep -qE '^(challenge/|comparator\.json|\.github/workflows/verify-proof\.yml)'; then
+              echo "FAIL: Agent attempted to modify protected spec or CI gate."
+              exit 1
+            fi
+          fi
+
+      - name: Install elan & pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+
+      - name: Clean build challenge and submission (no stale oleans)
+        run: |
+          lake clean
+          lake build Challenge.GridSpec Submission.GridProof
+
+      - name: Run lake comparator (statement match + axiom allowlist + external kernel)
+        run: |
+          lake comparator comparator.json
+
+      - name: Build SafeVerify with pinned Lean toolchain
+        run: |
+          mkdir -p "$(dirname "$REPORT_PATH")"
+          git clone --depth 1 "$SAFEVERIFY_REPO" "$SAFEVERIFY_DIR"
+          (
+            cd "$SAFEVERIFY_DIR"
+            lake build
+          )
+
+      - name: Run SafeVerify (--disallow-partial) and save JSON report
+        run: |
+          test -f "$TARGET_OLEAN"
+          test -f "$SUBMISSION_OLEAN"
+          (
+            cd "$SAFEVERIFY_DIR"
+            lake exe safe_verify \
+              --disallow-partial \
+              --verbose \
+              --save "$GITHUB_WORKSPACE/$REPORT_PATH" \
+              "$GITHUB_WORKSPACE/$TARGET_OLEAN" \
+              "$GITHUB_WORKSPACE/$SUBMISSION_OLEAN"
+          )
+
+      - name: Upload SafeVerify JSON verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safeverify-report-${{ github.run_id }}
+          path: ${{ env.REPORT_PATH }}
+          if-no-files-found: warn
