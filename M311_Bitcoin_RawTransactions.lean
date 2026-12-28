@@ -35,6 +35,32 @@ def encodeTransactionBundle (transactions : List ByteArray) : ByteArray :=
     ((encodeCompactSize transactions.length ++
       transactions.flatMap (fun tx => tx.data.toList)).toArray)
 
+/-- CompactSize encodes values below the marker directly in one byte. -/
+theorem compactSize_one :
+    encodeCompactSize 1 = [UInt8.ofNat 1] := by
+  norm_num [encodeCompactSize]
+
+/-- CompactSize uses the 0xFD marker and two little-endian bytes at 253. -/
+theorem compactSize_253 :
+    encodeCompactSize 253 = [0xfd, 0xfd, 0x00] := by
+  norm_num [encodeCompactSize, encodeUIntLE]
+
+/-- CompactSize uses the 0xFD form through 65535. -/
+theorem compactSize_65535 :
+    encodeCompactSize 65535 = [0xfd, 0xff, 0xff] := by
+  norm_num [encodeCompactSize, encodeUIntLE]
+
+/-- CompactSize switches to the 0xFE marker above the 16-bit range. -/
+theorem compactSize_65536 :
+    encodeCompactSize 65536 = [0xfe, 0x00, 0x00, 0x01, 0x00] := by
+  norm_num [encodeCompactSize, encodeUIntLE]
+
+/-- CompactSize uses the 0xFF marker above the 32-bit range. -/
+theorem compactSize_4294967296 :
+    encodeCompactSize 4294967296 =
+      [0xff, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00] := by
+  norm_num [encodeCompactSize, encodeUIntLE]
+
 /-- Bitcoin transaction ID in internal digest byte order. -/
 def rawTransactionId (rawTransaction : ByteArray) : ByteArray :=
   LeanSha256.hash (LeanSha256.hash rawTransaction)
@@ -244,6 +270,11 @@ theorem validM311RawTransactionCandidate_payload
     candidate.payload.data = (encodeTransactionBundle transactions).data :=
   valid.1
 
+#print axioms compactSize_one
+#print axioms compactSize_253
+#print axioms compactSize_65535
+#print axioms compactSize_65536
+#print axioms compactSize_4294967296
 #print axioms genesis_coinbase_raw_length
 #print axioms genesis_coinbase_raw_txid
 #print axioms genesis_coinbase_merkle_root
