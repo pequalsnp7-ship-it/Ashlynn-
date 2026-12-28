@@ -565,7 +565,7 @@ theorem minimalSegwitBundle_parses :
 def superfluousWitnessTransaction : ByteArray :=
   ByteArray.mk (([0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01] ++
     List.replicate 36 0 ++ [0x00, 0xff, 0xff, 0xff, 0xff, 0x01] ++
-    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00]
+    List.replicate 8 0 ++ [0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
     ).map UInt8.ofNat).toArray
 
 
@@ -618,6 +618,37 @@ theorem minimalSegwitTransaction_wtxid_exact :
       0x0f, 0xaa, 0x05, 0x07, 0xd5, 0xa8, 0x3b, 0xfb
     ] := by
   native_decide
+
+
+/-- Truncated 16-bit CompactSize form is rejected. -/
+theorem compactSize_parser_rejects_truncated_fd :
+    decodeCompactSize [0xfd, 0x01] = none := by
+  rfl
+
+/-- Truncated 32-bit CompactSize form is rejected. -/
+theorem compactSize_parser_rejects_truncated_fe :
+    decodeCompactSize [0xfe, 0x01, 0x00, 0x00] = none := by
+  rfl
+
+/-- Truncated 64-bit CompactSize form is rejected. -/
+theorem compactSize_parser_rejects_truncated_ff :
+    decodeCompactSize [0xff, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00] = none := by
+  rfl
+
+/-- The 0xFE form rejects a value that belongs in the 0xFD form. -/
+theorem compactSize_parser_rejects_noncanonical_fe :
+    decodeCompactSize [0xfe, 0xff, 0xff, 0x00, 0x00] = none := by
+  rfl
+
+/-- The 0xFF form rejects a value that belongs in the 0xFE form. -/
+theorem compactSize_parser_rejects_noncanonical_ff :
+    decodeCompactSize [0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00] = none := by
+  rfl
+
+/-- Unknown SegWit flag bits are rejected rather than silently ignored. -/
+theorem unknownSegwitFlag_rejected :
+    parseTxInputCount [0x00, 0x02, 0x01] = none := by
+  rfl
 
 theorem superfluousWitnessTransaction_rejected :
     parseOneBitcoinTransaction superfluousWitnessTransaction.data.toList = none := by
