@@ -34,10 +34,13 @@ def bitcoinMerkleRoot (transactionIds : List ByteArray) : ByteArray :=
   merkleRootFuel transactionIds.length transactionIds
 
 /-- A candidate's transaction list is nonempty and consists of 32-byte IDs. -/
+def allTransactionIdsAre32Bytes (transactionIds : List ByteArray) : Bool :=
+  transactionIds.all (fun txid => decide (txid.size = 32))
+
 def validTransactionIds (transactionIds : List ByteArray) : Prop :=
-  transactionIds ≠ [] ∧
-  ∀ txid ∈ transactionIds, txid.size = 32 ∧
-    (bitcoinMerkleRoot transactionIds).size = 32
+  transactionIds.isEmpty = false ∧
+  allTransactionIdsAre32Bytes transactionIds = true ∧
+  (bitcoinMerkleRoot transactionIds).size = 32
 
 /-- Header scalar bounds and both 32-byte wire-order hash fields. -/
 def validHeaderShape (h : Header) : Prop :=
