@@ -756,4 +756,21 @@ theorem genesisCoinbaseStreamCandidate_accepted :
 #print axioms genesisCoinbaseParsedCandidate_valid
 #print axioms genesisCoinbaseStreamCandidate_accepted
 
+/-- The SegWit fixture is recognized as witness-encoded wire data. -/
+theorem minimalSegwit_isSegWitWireTransaction :
+    isSegWitWireTransaction minimalSegwitTransaction = true := by
+  native_decide
+
+/-- The old raw-list bridge rejects SegWit instead of treating wtxid as txid. -/
+theorem legacyRawBridge_rejects_segwit_wire
+    (template : Header)
+    (candidate : Telemetry.V7.Verification.Candidate) :
+    checkM311RawTransactionCandidate template candidate
+      [minimalSegwitTransaction] = false := by
+  simp [checkM311RawTransactionCandidate, allLegacyTransactionWireEncodings,
+    minimalSegwit_isSegWitWireTransaction]
+
+#print axioms minimalSegwit_isSegWitWireTransaction
+#print axioms legacyRawBridge_rejects_segwit_wire
+
 end Ashlynn.M311.Bitcoin
