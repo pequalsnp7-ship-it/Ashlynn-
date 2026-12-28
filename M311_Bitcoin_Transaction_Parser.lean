@@ -265,9 +265,15 @@ def parseTxInputCount (bytes : List UInt8) :
       | none => none
       | some (count, rest) => some (false, count, rest)
 
-/-- Parse one complete legacy or SegWit transaction and return its exact raw bytes. -/
-def parseOneBitcoinTransaction
-    (bytes : List UInt8) : Option (ByteArray × List UInt8) :=
+/-- A structurally parsed transaction with distinct txid and wire serializations. -/
+structure ParsedBitcoinTransaction where
+  raw : ByteArray
+  txidPreimage : ByteArray
+  deriving DecidableEq
+
+/-- Parse one transaction, retaining the witness-stripped txid preimage. -/
+def parseOneBitcoinTransactionDetails
+    (bytes : List UInt8) : Option (ParsedBitcoinTransaction × List UInt8) :=
   match consumeTxBytes 4 bytes with
   | none => none
   | some (_, afterVersion) =>
@@ -297,9 +303,35 @@ def parseOneBitcoinTransaction
                       | some beforeLockTime =>
                           match consumeTxBytes 4 beforeLockTime with
                           | none => none
-                          | some (_, tail) =>
+                          | some (lockTimeBytes, tail) =>
                               let consumed := bytes.length - tail.length
-                              some (ByteArray.mk (bytes.take consumed).toArray, tail)
+                              let rawBytes := bytes.take consumed
+                              let inputCountSource :=
+                                if hasWitnessEncoding then afterVersion.drop 2 else afterVersion
+                              let inputCountBytes :=
+                                inputCountSource.take
+                                  (inputCountSource.length - afterInputCount.length)
+                              let inputBytes :=
+                                afterInputCount.take
+                                  (afterInputCount.length - afterInputs.length)
+                              let outputCountBytes :=
+                                afterInputs.take
+                                  (afterInputs.length - afterOutputCount.length)
+                              let outputBytes :=
+                                afterOutputCount.take
+                                  (afterOutputCount.length - afterOutputs.length)
+                              let txidBytes :=
+                                bytes.take 4 ++ inputCountBytes ++ inputBytes ++
+                                  outputCountBytes ++ outputBytes ++ lockTimeBytes
+                              some ({ raw := ByteArray.mk rawBytes.toArray
+                                      txidPreimage := ByteArray.mk txidBytes.toArray }, tail)
+
+/-- Compatibility view returning the exact wire serialization and remaining stream. -/
+def parseOneBitcoinTransaction
+    (bytes : List UInt8) : Option (ByteArray × List UInt8) :=
+  match parseOneBitcoinTransactionDetails bytes with
+  | none => none
+  | some (parsed, tail) => some (parsed.raw, tail)
 
 /-- Parse exactly count transactions; fuel prevents attacker-controlled count recursion. -/
 def parseBitcoinTransactions :
