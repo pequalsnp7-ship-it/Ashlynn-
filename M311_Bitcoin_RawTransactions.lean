@@ -212,9 +212,12 @@ theorem genesis_coinbase_raw_candidate_valid :
           allTransactionIdsAre32Bytes
             (rawTransactionIds [genesisCoinbaseRawTransaction]) = true := by
         native_decide
+      have hnonempty :
+          (!(rawTransactionIds [genesisCoinbaseRawTransaction]).isEmpty) = true := by
+        simp [rawTransactionIds]
       change validTransactionIdsCheck
         (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
-      simp [validTransactionIdsCheck, rawTransactionIds, hids, hrootSize]
+      simp [validTransactionIdsCheck, hids, hnonempty, hrootSize]
     · constructor
       · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
       · exact genesis_valid_mainnet_proof_of_work
