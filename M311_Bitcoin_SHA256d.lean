@@ -142,17 +142,20 @@ def checkMainnetProofOfWork (h : Header) : Bool :=
 theorem checkMainnetProofOfWork_sound (h : Header)
     (accepted : checkMainnetProofOfWork h = true) :
     validMainnetProofOfWork h := by
-  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
-    validMainnetCompactTarget, validCompactTarget] at accepted ⊢
-  exact accepted
+  simp [checkMainnetProofOfWork] at accepted
+  rcases accepted with ⟨⟨⟨⟨hbits, hmantissa⟩, hnegative⟩,
+    hoverflow⟩, hlimit⟩, hhash⟩
+  exact ⟨⟨hbits, ⟨hmantissa, ⟨hnegative, hoverflow⟩⟩⟩,
+    hlimit⟩, hhash⟩
 
 /-- Completeness: a header satisfying the predicate is accepted by the checker. -/
 theorem checkMainnetProofOfWork_complete (h : Header)
     (valid : validMainnetProofOfWork h) :
     checkMainnetProofOfWork h = true := by
-  simp [checkMainnetProofOfWork, validMainnetProofOfWork,
-    validMainnetCompactTarget, validCompactTarget] at valid ⊢
-  exact valid
+  rcases valid with ⟨⟨hbits, ⟨hmantissa, ⟨hnegative, hoverflow⟩⟩⟩,
+    hlimit⟩, hhash⟩
+  simp [checkMainnetProofOfWork, hbits, hmantissa, hnegative,
+    hoverflow, hlimit, hhash]
 
 /-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
 theorem genesis_compact_target_exact :
