@@ -35,5 +35,6 @@ import M311_SAT_Boolean_Rep_Bridge
 import Telemetry.V7.Channel37
 import Telemetry.V7.Verification
 import M311_Bitcoin_Candidate_Bridge
+import M311_Bitcoin_Merkle_Bridge
 
 import Telemetry.V7.Permutation
