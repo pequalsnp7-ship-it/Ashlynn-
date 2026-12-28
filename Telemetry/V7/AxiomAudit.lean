@@ -14,6 +14,11 @@ import Telemetry.V7.Verification
 #print axioms Telemetry.V7.Permutation.perm_left_inv
 #print axioms Telemetry.V7.Permutation.perm_right_inv
 
+#print axioms Telemetry.V7.Channel37.iho_span_exact
+#print axioms Telemetry.V7.Channel37.iho_endpoints_exact
+#print axioms Telemetry.V7.Channel37.ihoCoordinate_zero
+#print axioms Telemetry.V7.Channel37.ihoCoordinate_max
+#print axioms Telemetry.V7.Channel37.mappedIhoCoordinate_deterministic
 #print axioms Telemetry.V7.Channel37.channel_ratio_exact
 #print axioms Telemetry.V7.Channel37.channel37_det
 #print axioms Telemetry.V7.Channel37.channel37_preserves_nonce
