@@ -150,6 +150,51 @@ theorem checkM311RawTransactionCandidate_complete
     checkM311TransactionCandidate_complete template candidate
       (rawTransactionIds transactions) hcheck]
 
+/-- V7 telemetry fixture carrying the mainnet genesis nonce. -/
+def genesisCoinbaseTelemetry : Telemetry.V7.Channel37.RotorTelemetry where
+  nonce := UInt32.ofNat 0x7c2bac1d
+  ihoX := 0
+  ihoY := 0
+  sebScale := 0
+  channel37 := UInt32.ofNat 37
+
+/-- M-311 candidate fixture carrying the canonical genesis coinbase bundle. -/
+def genesisCoinbaseCandidate : Telemetry.V7.Verification.Candidate :=
+  Telemetry.V7.Verification.emitCandidateWithPayload
+    genesisCoinbaseTelemetry
+    (encodeTransactionBundle [genesisCoinbaseRawTransaction])
+
+/-- The transaction-derived candidate header reproduces the mainnet genesis header. -/
+theorem genesis_coinbase_candidate_header_exact :
+    headerWithM311RawTransactions genesisHeader genesisCoinbaseCandidate
+      [genesisCoinbaseRawTransaction] = genesisHeader := by
+  apply Header.ext <;>
+    simp [headerWithM311RawTransactions, headerWithM311Transactions,
+      genesisCoinbaseCandidate, genesisCoinbaseTelemetry,
+      genesis_coinbase_merkle_root, genesisHeader]
+
+/-- The genesis raw-transaction candidate passes the complete M-311/Bitcoin bridge. -/
+theorem genesis_coinbase_raw_candidate_valid :
+    validM311RawTransactionCandidate genesisHeader genesisCoinbaseCandidate
+      [genesisCoinbaseRawTransaction] := by
+  constructor
+  · rfl
+  · rw [genesis_coinbase_candidate_header_exact]
+    constructor
+    · simp [validTransactionIds, validTransactionIdsCheck,
+        allTransactionIdsAre32Bytes, rawTransactionIds,
+        genesis_coinbase_raw_txid, genesis_coinbase_merkle_root]
+    · constructor
+      · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
+      · exact genesis_valid_mainnet_proof_of_work
+
+/-- Executable end-to-end known-answer: genesis payload, txid, Merkle root, and PoW pass. -/
+theorem genesis_coinbase_raw_candidate_accepted :
+    checkM311RawTransactionCandidate genesisHeader genesisCoinbaseCandidate
+      [genesisCoinbaseRawTransaction] = true := by
+  exact checkM311RawTransactionCandidate_complete _ _ _
+    genesis_coinbase_raw_candidate_valid
+
 /-- Raw transaction IDs are exactly the SHA256d digests of supplied bytes. -/
 theorem rawTransactionId_exact (rawTransaction : ByteArray) :
     rawTransactionId rawTransaction =
@@ -170,3 +215,6 @@ theorem validM311RawTransactionCandidate_payload
 #print axioms genesis_coinbase_merkle_root
 
 end Ashlynn.M311.Bitcoin
+#print axioms genesis_coinbase_candidate_header_exact
+#print axioms genesis_coinbase_raw_candidate_valid
+#print axioms genesis_coinbase_raw_candidate_accepted
