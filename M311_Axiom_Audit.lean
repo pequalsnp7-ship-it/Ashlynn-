@@ -132,3 +132,14 @@ being executed is not an axiom audit.
 #print axioms Ashlynn.M311.Bitcoin.checkParsedM311RawTransactionCandidate_complete
 #print axioms Ashlynn.M311.Bitcoin.emitM311RawTransactionCandidate_nonce
 #print axioms Ashlynn.M311.Bitcoin.emitM311RawTransactionCandidate_payload
+
+-- Full structural Bitcoin transaction parser and stream verifier.
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_sound
+#print axioms Ashlynn.M311.Bitcoin.checkM311TransactionStreamCandidate_complete
+#print axioms Ashlynn.M311.Bitcoin.minimalLegacyTransaction_parses
+#print axioms Ashlynn.M311.Bitcoin.minimalLegacyBundle_parses
+#print axioms Ashlynn.M311.Bitcoin.truncatedLegacyTransaction_rejected
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_rejects_noncanonical_fd
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_253
+#print axioms Ashlynn.M311.Bitcoin.compactSize_parser_65536
+#print axioms Ashlynn.M311.Bitcoin.transactionBundle_rejects_trailing
