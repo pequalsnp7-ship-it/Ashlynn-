@@ -80,10 +80,7 @@ theorem below_alignmentThreshold_rejected
     (entropy : EntropyScale)
     (hbelow : entropy < alignmentThreshold) :
     verifyEntropyScale entropy = false := by
-  have hnot : ¬ MeetsAlignmentThreshold entropy := by
-    intro h
-    exact (not_le_of_gt hbelow) h
-  simp [verifyEntropyScale, MeetsAlignmentThreshold, hnot]
+  simp [verifyEntropyScale, not_le_of_gt hbelow]
 
 end Entropy
 end Complexity
