@@ -69,6 +69,7 @@ theorem witness_descent_rank_decreases {n : ℕ}
     (hstep : WitnessDescentStep target s t) :
     t.pending.card + 1 = s.pending.card := by
   rcases hstep with ⟨i, hi, rfl⟩
+  have hpos : 0 < s.pending.card := Finset.card_pos.mpr ⟨i, hi⟩
   simp only [Finset.card_erase_of_mem hi]
   omega
 
