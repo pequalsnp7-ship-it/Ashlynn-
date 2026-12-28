@@ -14,6 +14,21 @@ structure Candidate where
 def emitCandidate (t : RotorTelemetry) : Candidate :=
   { nonce := t.nonce, payload := ByteArray.empty }
 
+/-- Emit an already-produced nonce together with an explicitly supplied payload. -/
+def emitCandidateWithPayload
+    (t : RotorTelemetry) (payload : ByteArray) : Candidate :=
+  { nonce := t.nonce, payload := payload }
+
+theorem emitted_candidate_payload
+    (t : RotorTelemetry) (payload : ByteArray) :
+    (emitCandidateWithPayload t payload).payload = payload := by
+  rfl
+
+theorem emitted_candidate_payload_nonce
+    (t : RotorTelemetry) (payload : ByteArray) :
+    (emitCandidateWithPayload t payload).nonce = t.nonce := by
+  rfl
+
 /-- Contract for an independently implemented candidate checker. -/
 structure IndependentChecker where
   ValidWitness : Candidate → Prop
