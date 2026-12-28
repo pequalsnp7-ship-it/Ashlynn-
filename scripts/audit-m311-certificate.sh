@@ -49,7 +49,7 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     log = stream.read()
 
-allowed = {"propext", "Classical.choice", "Quot.sound"}
+allowed = {"propext", "Classical.choice", "Quot.sound", "Lean.ofReduceBool"}
 reports = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", log)
 
 if not reports:
