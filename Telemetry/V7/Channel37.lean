@@ -30,7 +30,8 @@ def mappedIhoCoordinate (workerId nonce : UInt32) : ℚ :=
 
 theorem iho_span_exact :
     ihoSpan = ihoUpper - channelStart := by
-  norm_num
+  norm_num [ihoSpan, ihoUpper, channelStart,
+    M311.Bitcoin.Entry11.channelStart]
 
 structure RotorTelemetry where
   nonce : UInt32
@@ -100,6 +101,7 @@ theorem calibration_constants_reused :
     hysteresis = 1 / 20 := by
   exact M311.Bitcoin.Entry11.calibration_constants_exact
 
+#print axioms iho_span_exact
 #print axioms iho_endpoints_exact
 #print axioms ihoCoordinate_zero
 #print axioms ihoCoordinate_max
