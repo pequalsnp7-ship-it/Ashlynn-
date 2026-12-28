@@ -213,8 +213,8 @@ theorem validM311RawTransactionCandidate_payload
 #print axioms genesis_coinbase_raw_length
 #print axioms genesis_coinbase_raw_txid
 #print axioms genesis_coinbase_merkle_root
-
-end Ashlynn.M311.Bitcoin
 #print axioms genesis_coinbase_candidate_header_exact
 #print axioms genesis_coinbase_raw_candidate_valid
 #print axioms genesis_coinbase_raw_candidate_accepted
+
+end Ashlynn.M311.Bitcoin
