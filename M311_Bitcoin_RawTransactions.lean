@@ -187,6 +187,7 @@ theorem genesis_coinbase_candidate_header_exact :
   apply header_ext <;>
     simp [headerWithM311RawTransactions, headerWithM311Transactions,
       genesisCoinbaseCandidate, genesisCoinbaseTelemetry,
+      Telemetry.V7.Verification.emitCandidateWithPayload,
       genesis_coinbase_merkle_root, genesis_coinbase_nonce_exact, genesisHeader]
 
 /-- The genesis raw-transaction candidate passes the complete M-311/Bitcoin bridge. -/
@@ -203,9 +204,12 @@ theorem genesis_coinbase_raw_candidate_valid :
         genesisCoinbaseCandidate [genesisCoinbaseRawTransaction])
     rw [genesis_coinbase_candidate_header_exact]
     constructor
-    · simp [validTransactionIds, validTransactionIdsCheck,
-        allTransactionIdsAre32Bytes, rawTransactionIds,
-        genesis_coinbase_raw_txid, genesis_coinbase_merkle_root]
+    · change validTransactionIdsCheck
+        (rawTransactionIds [genesisCoinbaseRawTransaction]) = true
+      unfold validTransactionIdsCheck
+      rw [genesis_coinbase_merkle_root]
+      simp [allTransactionIdsAre32Bytes, rawTransactionIds,
+        genesis_coinbase_raw_txid]
     · constructor
       · norm_num [validHeaderShape, validHeaderShapeCheck, genesisHeader]
       · exact genesis_valid_mainnet_proof_of_work
