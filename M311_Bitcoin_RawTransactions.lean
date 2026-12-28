@@ -43,23 +43,23 @@ theorem compactSize_one :
 /-- CompactSize uses the 0xFD marker and two little-endian bytes at 253. -/
 theorem compactSize_253 :
     encodeCompactSize 253 = [0xfd, 0xfd, 0x00] := by
-  norm_num [encodeCompactSize, encodeUIntLE]
+  native_decide
 
 /-- CompactSize uses the 0xFD form through 65535. -/
 theorem compactSize_65535 :
     encodeCompactSize 65535 = [0xfd, 0xff, 0xff] := by
-  norm_num [encodeCompactSize, encodeUIntLE]
+  native_decide
 
 /-- CompactSize switches to the 0xFE marker above the 16-bit range. -/
 theorem compactSize_65536 :
     encodeCompactSize 65536 = [0xfe, 0x00, 0x00, 0x01, 0x00] := by
-  norm_num [encodeCompactSize, encodeUIntLE]
+  native_decide
 
 /-- CompactSize uses the 0xFF marker above the 32-bit range. -/
 theorem compactSize_4294967296 :
     encodeCompactSize 4294967296 =
       [0xff, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00] := by
-  norm_num [encodeCompactSize, encodeUIntLE]
+  native_decide
 
 /-- Bitcoin transaction ID in internal digest byte order. -/
 def rawTransactionId (rawTransaction : ByteArray) : ByteArray :=
