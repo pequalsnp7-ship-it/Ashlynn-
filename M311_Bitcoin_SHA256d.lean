@@ -66,4 +66,78 @@ theorem genesis_sha256d_exact :
     ] := by
   native_decide
 
+
+/-! ## Compact target decoding and independent proof-of-work check
+
+Bitcoin's compact nBits field stores a signed 23-bit mantissa and an
+8-bit exponent. The magnitude is shifted by powers of 256. The sign
+and overflow conditions are kept explicit so the comparison is not
+silently performed on malformed compact encodings.
+-/
+
+/-- Exponent byte of Bitcoin's compact target encoding. -/
+def compactExponent (bits : Nat) : Nat :=
+  bits / 2^24
+
+/-- Unsigned 23-bit mantissa of Bitcoin's compact target encoding. -/
+def compactMantissa (bits : Nat) : Nat :=
+  bits % 2^23
+
+/-- Whether the compact target sign bit is set. -/
+def compactNegative (bits : Nat) : Prop :=
+  (bits / 2^23) % 2 = 1
+
+/-- Bitcoin Core's compact-target overflow conditions. -/
+def compactOverflow (bits : Nat) : Prop :=
+  let size := compactExponent bits
+  let word := compactMantissa bits
+  size > 34 ∨ (word > 0xff ∧ size > 33) ∨
+    (word > 0xffff ∧ size > 32)
+
+/-- Decode the unsigned magnitude represented by compact nBits. -/
+def compactTarget (bits : Nat) : Nat :=
+  let size := compactExponent bits
+  let word := compactMantissa bits
+  if size ≤ 3 then word / 256^(3 - size)
+  else word * 256^(size - 3)
+
+/-- A compact target is positive, non-negative, and does not overflow. -/
+def validCompactTarget (bits : Nat) : Prop :=
+  compactMantissa bits > 0 ∧
+  ¬ compactNegative bits ∧
+  ¬ compactOverflow bits
+
+/-- Interpret displayed block-hash bytes as a big-endian integer. -/
+def bytesToNatBE (bytes : List UInt8) : Nat :=
+  bytes.foldl (fun acc byte => acc * 256 + byte.toNat) 0
+
+/-- Bitcoin's displayed block-hash integer, in consensus comparison order. -/
+def displayedHashValue (h : Header) : Nat :=
+  bytesToNatBE (displayedBlockHash h).data.toList
+
+/-- The mainnet genesis nBits decodes to 0xFFFF × 256^26. -/
+theorem genesis_compact_target_exact :
+    compactTarget genesisHeader.nBits = 0xffff * 256^26 := by
+  norm_num [compactTarget, compactExponent, compactMantissa, genesisHeader]
+
+/-- The mainnet genesis compact target has no sign or overflow flags. -/
+theorem genesis_compact_target_valid :
+    validCompactTarget genesisHeader.nBits := by
+  norm_num [validCompactTarget, compactMantissa, compactNegative,
+    compactOverflow, compactExponent, genesisHeader]
+
+/-- Independent Bitcoin consensus comparison: genesis hash is below nBits target. -/
+theorem genesis_hash_below_compact_target :
+    displayedHashValue genesisHeader < compactTarget genesisHeader.nBits := by
+  unfold displayedHashValue bytesToNatBE
+  rw [genesis_sha256d_exact]
+  norm_num [compactTarget, compactExponent, compactMantissa, genesisHeader]
+
+/-- Genesis passes the explicit compact-target and hash comparison predicate. -/
+theorem genesis_valid_proof_of_work :
+    validCompactTarget genesisHeader.nBits ∧
+      displayedHashValue genesisHeader < compactTarget genesisHeader.nBits := by
+  exact ⟨genesis_compact_target_valid, genesis_hash_below_compact_target⟩
+
+
 end Ashlynn.M311.Bitcoin
