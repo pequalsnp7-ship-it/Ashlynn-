@@ -43,5 +43,21 @@ jobs:
           lake build M311
           lake env lean M311.lean
 
+      - name: Compile exact M311AllInOne module and preserve output
+        run: |
+          set -euo pipefail
+          {
+            lake build M311AllInOne
+            lake env lean M311AllInOne.lean
+          } 2>&1 | tee M311AllInOne-build.log
+
+      - name: Upload M311AllInOne build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M311AllInOne-build-log
+          path: M311AllInOne-build.log
+          if-no-files-found: warn
+
       - name: Run exported theorem axiom audit
         run: lake env lean M311_Axiom_Audit.lean
