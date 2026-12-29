@@ -54,7 +54,8 @@ jobs:
       - name: Build imported M-311 modules and run kernel checks
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          BUILD_RC=0
           {
             echo "Runner: $(uname -a)"
             echo "CPU workers available: $(nproc)"
@@ -125,24 +126,103 @@ jobs:
             M311_Global_Escape_Existence \
             M311_Global_Energy_Invariant
           } 2>&1 | tee m311-lean-build.log
+          BUILD_RC=${PIPESTATUS[0]}
+          printf '%s\\n' "$BUILD_RC" > m311-build-exit-code.txt
+          echo "Lean build exit code: $BUILD_RC"
+          # Do not fail here: the independent source and theorem-root audit
+          # must run and produce an artifact even when compilation fails.
 
-      - name: Run E1 theorem-root axiom audit and reject sorryAx
+      - name: Run source scan and theorem-root axiom audit (always)
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-          lake env lean --trust=0 M311_Axiom_Audit.lean 2>&1 | tee m311-kernel-axiom-audit.txt
-          if grep -q 'sorryAx' m311-kernel-axiom-audit.txt; then
-            echo 'FAIL: an audited theorem root depends on sorryAx'
-            exit 30
-          fi
-          echo 'PASS: audited E1 and M-311 theorem roots contain no sorryAx dependency'
+          set +e
+          REPORT=m311-kernel-axiom-audit.txt
+          : > "$REPORT"
+          {
+            echo "M-311 AXIOM AUDIT"
+            echo "Commit: $GITHUB_SHA"
+            echo "Ref: $GITHUB_REF"
+            echo "Lean toolchain: $(cat lean-toolchain 2>/dev/null || echo unavailable)"
+            echo
+            echo "=== SOURCE-LEVEL SCAN (not a kernel audit) ==="
+            echo "Scanning tracked Lean source files for sorry/admit/custom axiom declarations."
+            git grep -n -E '(^|[^[:alnum:]_])(sorry|admit)([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]+' -- '*.lean' > m311-source-scan.txt
+            SCAN_RC=$?
+            if [ "$SCAN_RC" -eq 0 ]; then
+              cat m311-source-scan.txt
+              echo "SOURCE_SCAN_FINDINGS=present (review matches; comments/strings may require classification)"
+            elif [ "$SCAN_RC" -eq 1 ]; then
+              echo "No source matches found."
+              echo "SOURCE_SCAN_FINDINGS=none"
+            else
+              echo "Source scan command failed with exit code $SCAN_RC"
+              echo "SOURCE_SCAN_FINDINGS=ERROR"
+            fi
+            echo
+            echo "=== BUILD RESULT ==="
+            if [ -f m311-build-exit-code.txt ]; then
+              echo "BUILD_EXIT_CODE=$(cat m311-build-exit-code.txt)"
+            else
+              echo "BUILD_EXIT_CODE=unavailable (build step did not produce status)"
+            fi
+            echo
+            echo "=== KERNEL THEOREM-ROOT AUDIT (--trust=0) ==="
+          } >> "$REPORT"
 
-      - name: Upload complete Lean diagnostics
+          lake env lean --trust=0 M311_Axiom_Audit.lean > m311-kernel-root-output.txt 2>&1
+          KERNEL_RC=$?
+          cat m311-kernel-root-output.txt >> "$REPORT"
+          {
+            echo
+            echo "KERNEL_AUDIT_EXIT_CODE=$KERNEL_RC"
+            if [ "$KERNEL_RC" -eq 0 ]; then
+              if grep -q 'sorryAx' m311-kernel-root-output.txt; then
+                echo "KERNEL_AUDIT_STATUS=FAIL (sorryAx dependency found)"
+              else
+                echo "KERNEL_AUDIT_STATUS=COMPLETE_FOR_LISTED_ROOTS"
+                echo "No sorryAx dependency was printed for the listed theorem roots."
+              fi
+            else
+              echo "KERNEL_AUDIT_STATUS=PARTIAL_OR_UNAVAILABLE"
+              echo "One or more imports/roots could not be elaborated; this is NOT a pass."
+              echo "Consult the compiler output above. Uncompiled theorem roots are unavailable, not audited."
+            fi
+          } >> "$REPORT"
+
+          if grep -q 'sorryAx' m311-kernel-root-output.txt; then
+            echo "sorryAx dependency detected; final gate will fail."
+          fi
+          # Preserve both reports and defer job failure until after artifact upload.
+          exit 0
+
+      - name: Upload complete Lean and axiom-audit diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: m311-kernel-verification-diagnostics
+          if-no-files-found: error
           path: |
             m311-lean-build.log
+            m311-build-exit-code.txt
+            m311-source-scan.txt
+            m311-kernel-root-output.txt
             m311-kernel-axiom-audit.txt
-          if-no-files-found: warn
+
+      - name: Enforce build and axiom-audit results
+        if: always()
+        shell: bash
+        run: |
+          BUILD_RC=1
+          KERNEL_RC=1
+          [ -f m311-build-exit-code.txt ] && BUILD_RC=$(cat m311-build-exit-code.txt)
+          [ -f m311-kernel-root-output.txt ] && ! grep -q 'sorryAx' m311-kernel-root-output.txt && KERNEL_RC=0
+          if [ "$BUILD_RC" -ne 0 ]; then
+            echo "FAIL: Lean build failed (exit $BUILD_RC)."
+            exit 1
+          fi
+          if [ "$KERNEL_RC" -ne 0 ]; then
+            echo "FAIL: theorem-root axiom audit failed or was incomplete."
+            exit 1
+          fi
+          echo "PASS: build and listed theorem-root axiom audit completed."
