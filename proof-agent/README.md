@@ -25,3 +25,34 @@ The worker service uses the repository's Lean toolchain (see `lean-toolchain`) a
 ## Project authorship and credit
 
 **Ashlynn NSIS / M-311 — Dylan Lawrence and Ailene Holmes.** Please retain this attribution in references to the project and its proof workbench. See the repository's [AUTHORS.md](../AUTHORS.md) and [CITATION.cff](../CITATION.cff). Existing third-party software and dependencies retain their own notices and licenses.
+
+
+## Merkle-rooted autonomous campaign engine
+
+The branch `feat/m311-merkle-autonomy-20261229` adds `merkle_autonomy.py`
+and `autonomous_campaign.py`. The dashboard's **Run campaign** action now
+dispatches the Lean targets, source-level scan, SAT proof obligations, and
+Bitcoin proof obligations through a 100-lane scheduler. Lake builds are
+serialized because they share the same build directory; non-build work can run
+concurrently.
+
+The engine records work events and result artifacts in a SHA-256 Merkle ledger
+(`proof-agent/m311-campaign-ledger.json`). Its Boolean population uses
+selection, recombination, mutation, dithering, and diversity retention. The
+deep-node pruner only removes exact duplicate partial states or a partial
+assignment that explicitly falsifies a CNF clause; low fitness is never a
+pruning certificate.
+
+The advertised 77-trillion figure is a logical-capacity label, not 77 trillion
+running processes. The 100 lanes are real schedulable workers, subject to the
+host's CPU and memory. A found SAT assignment is independently checked.
+Failure to find one within the configured generation budget is **UNKNOWN**,
+never UNSAT; no exhaustive fallback is used by this engine.
+
+The current campaign is an orchestration and verification engine, not a
+completed polynomial-time SAT proof or complete Bitcoin consensus proof.
+Polynomial worst-case complexity, efficient universal reachability, a
+polynomial UNSAT certificate, SHA-256d/header/target correctness, and the full
+Bitcoin block-validation bridge remain explicit open obligations. The Lean
+workflow now runs a source scan even if compilation fails and runs an explicit
+exported-theorem `#print axioms` audit when the Lean build succeeds.
