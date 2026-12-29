@@ -358,26 +358,43 @@ class DeepNodePruner:
         self.seen: set[str] = set()
         self.pruned: list[dict[str, Any]] = []
 
+    @staticmethod
+    def commitment(depth: int, state: dict[str, Any],
+                   parent_hash: str | None) -> str:
+        return sha256(canonical({"depth": depth, "state": state,
+                                 "parent_hash": parent_hash}))
+
     def inspect(self, node: MerkleNode, variables: int,
                 clauses: list[list[int]]) -> tuple[bool, dict[str, Any] | None]:
-        state_key = sha256(canonical(node.state))
+        expected = self.commitment(node.depth, node.state, node.parent_hash)
+        if node.node_hash != expected:
+            raise ValueError("Merkle node hash does not commit to its depth/state/parent")
+        assignment = node.state.get("assignment", {})
+        if not isinstance(assignment, dict):
+            raise ValueError("partial assignment must be a variable map")
+        for key, value in assignment.items():
+            if (not isinstance(key, str) or not key.isdigit()
+                or not 1 <= int(key) <= variables or type(value) is not bool):
+                raise ValueError("partial assignment contains an invalid variable/value")
+        state_key = sha256(canonical({"depth": node.depth, "state": node.state}))
         if state_key in self.seen:
-            proof = {"kind": "EXACT_DUPLICATE_STATE", "state_hash": state_key}
+            proof = {"kind": "EXACT_DUPLICATE_STATE", "state_hash": state_key,
+                     "node_hash": node.node_hash}
             self.pruned.append(proof)
             return True, proof
         self.seen.add(state_key)
-        assignment = node.state.get("assignment", {})
         for index, clause in enumerate(clauses):
             # A partial assignment falsifies a clause iff every literal is assigned
             # and every assigned value makes that literal false.
             falsified = all(
                 str(abs(lit)) in assignment and
-                bool(assignment[str(abs(lit))]) != (lit > 0)
+                assignment[str(abs(lit))] != (lit > 0)
                 for lit in clause
             )
             if falsified:
                 proof = {"kind": "FALSIFIED_CLAUSE", "clause_index": index,
-                         "clause": clause, "assignment": assignment}
+                         "clause": clause, "assignment": assignment,
+                         "node_hash": node.node_hash, "parent_hash": node.parent_hash}
                 self.pruned.append(proof)
                 return True, proof
         return False, None
@@ -447,7 +464,7 @@ class AshlynnAutonomy:
                 prefix = max(1, min(n, max(1, n // 3)))
                 for candidate in pop.members[:min(4, len(pop.members))]:
                     partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
-                    node_hash = sha256(canonical(partial))
+                    node_hash = DeepNodePruner.commitment(prefix, partial, None)
                     node = MerkleNode(node_hash, prefix, partial, None)
                     was_pruned, certificate = pruner.inspect(node, n, clauses)
                     if was_pruned and prune_records < 16:
