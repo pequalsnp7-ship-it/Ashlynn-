@@ -36,13 +36,9 @@ class GovernorState:
     label: str
     max_parallel_workers: int
     poll_seconds: int
-
-
-GOVERNOR = {
-    1: GovernorState(1, "MONITOR", 1, 30),
-    2: GovernorState(2, "PREPARE", 2, 10),
-    3: GovernorState(3, "ACTIVE", 3, 2),
-}
+    max_logical_agents: int
+    hashing_permitted: bool
+    submission_permitted: bool
 
 
 class BitcoinMainnetRPC:
@@ -143,11 +139,17 @@ class BitcoinMainnetRPC:
 
 
 def governor_state(tier: int) -> GovernorState:
-    """Three discrete phone-operable resource tiers; no claim of extra hash rate."""
-    try:
-        return GOVERNOR[tier]
-    except KeyError:
-        raise ValueError("governor tier must be 1 (monitor), 2 (prepare), or 3 (active)") from None
+    """Return the Solo-specific governor profile used by mining and submission gates."""
+    profile = SoloGovernor(tier).profile
+    return GovernorState(
+        tier=profile.tier,
+        label=profile.stage.value,
+        max_parallel_workers=profile.max_lanes,
+        poll_seconds=profile.template_poll_seconds,
+        max_logical_agents=profile.max_logical_agents,
+        hashing_permitted=profile.hashing_permitted,
+        submission_permitted=profile.submission_permitted,
+    )
 
 
 def template_summary(template: dict[str, Any]) -> dict[str, Any]:
