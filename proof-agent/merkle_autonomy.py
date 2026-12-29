@@ -371,7 +371,7 @@ class AshlynnAutonomy:
                     return {"status": "CANCELLED", "lane": lane, "generation": pop.generation,
                         "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                         "deep_nodes_pruned": len(pruner.pruned),
-                        "best_spectral_score": str(best.spectral_score)}
+                        "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
                 best = pop.evolve()
                 # Prefix assignments form partial subspace nodes. Only exact duplicate
                 # states or a clause explicitly falsified by the fixed prefix are pruned.
@@ -391,7 +391,7 @@ class AshlynnAutonomy:
                         "assignment": [bool(v) for v in best.bits],
                         "generation": pop.generation,
                         "deep_nodes_pruned": len(pruner.pruned),
-                "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
+                        "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
             return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
                 "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                 "deep_nodes_pruned": len(pruner.pruned)}
@@ -432,6 +432,7 @@ class AshlynnAutonomy:
             "best_satisfied_clauses": max((x.get("best_satisfied_clauses", 0) for x in outcomes), default=0),
             "total_clauses": len(clauses),
             "deep_nodes_pruned": sum(x.get("deep_nodes_pruned", 0) for x in outcomes),
+            "best_spectral_score": max((Fraction(x.get("best_spectral_score", "0")) for x in outcomes), default=Fraction(0)).__str__(),
             "spectral_ranking_active": evaluator is not None,
             "spectral_profile_sha256": spectral_profile_hash}
         self.ledger.append("SAT_CAMPAIGN_UNKNOWN", outcome)
