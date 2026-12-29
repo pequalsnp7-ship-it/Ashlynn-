@@ -38,13 +38,6 @@ def compact_target(bits_hex: str) -> int:
               if exponent >= 3 else mantissa >> (8 * (3 - exponent)))
     if target <= 0 or target >= 1 << 256:
         raise ValueError("compact target out of range")
-    # Reject non-canonical compact encodings.
-    size = (target.bit_length() + 7) // 8
-    canonical = ((target >> (8 * (size - 3))) if size > 3
-                 else (target << (8 * (3 - size))))
-    canonical = (size << 24) | (canonical & 0x007fffff)
-    if canonical != bits:
-        raise ValueError("non-canonical compact target")
     return target
 
 
