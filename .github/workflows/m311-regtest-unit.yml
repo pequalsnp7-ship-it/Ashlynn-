@@ -10,6 +10,8 @@ on:
       - "test_spider_foundry_m311_regtest.py"
       - "M311_Bitcoin_Snap_Governor.py"
       - "test_m311_bitcoin_snap_governor.py"
+      - "ASHLYNN_M311_ASIC_STRATUM_PROXY.py"
+      - "test_m311_asic_stratum_proxy.py"
       - ".github/workflows/m311-regtest-unit.yml"
   pull_request:
     paths:
@@ -28,10 +30,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile miner and tests
-        run: python -m py_compile SPIDER_FOUNDRY_M311_REGTEST.py ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py M311_SHA256D_PAIRED_BENCHMARK.py M311_Bitcoin_Snap_Governor.py test_spider_foundry_m311_regtest.py test_m311_bitcoin_snap_governor.py
+        run: python -m py_compile SPIDER_FOUNDRY_M311_REGTEST.py ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py ASHLYNN_M311_ASIC_STRATUM_PROXY.py M311_SHA256D_PAIRED_BENCHMARK.py M311_Bitcoin_Snap_Governor.py test_spider_foundry_m311_regtest.py test_m311_bitcoin_snap_governor.py test_m311_asic_stratum_proxy.py
       - name: Benchmark smoke test
         run: python M311_SHA256D_PAIRED_BENCHMARK.py --trials 2 --hashes 2000 --workers 2 --agents 17 --output /tmp/m311-benchmark-smoke.json
       - name: Run M-311 snap self-test
         run: python M311_Bitcoin_Snap_Governor.py
       - name: Run offline bridge and snap tests
-        run: python -m unittest -v test_spider_foundry_m311_regtest.py test_m311_bitcoin_snap_governor.py
+        run: python -m unittest -v test_spider_foundry_m311_regtest.py test_m311_bitcoin_snap_governor.py test_m311_asic_stratum_proxy.py
