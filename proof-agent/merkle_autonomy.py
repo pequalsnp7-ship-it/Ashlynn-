@@ -148,9 +148,7 @@ def validate_spectral_profile(profile: dict[str, Any]) -> tuple[Fraction, int, t
 
 def boolean_plucker_projection(bits: list[bool]) -> tuple[int, int, int, int, int, int]:
     """Eight-bit parity projection used only for ranking, never SAT semantics."""
-    features = [False] * 8
-    for index, bit in enumerate(bits):
-        features[index % 8] ^= bool(bit)
+    features = [bool(bits[i]) if i < len(bits) else False for i in range(8)]
     u = [int(x) for x in features[:4]]
     v = [int(x) for x in features[4:]]
     p12 = u[0] * v[1] - u[1] * v[0]
