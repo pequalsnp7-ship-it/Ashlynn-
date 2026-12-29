@@ -200,7 +200,7 @@ def main():
     info = rpc(args.rpcurl, user, password, "getblockchaininfo", [])
     if info.get("chain") != "main":
         raise SystemExit(f"Refusing non-mainnet node (chain={info.get('chain')!r}); remove this guard only for deliberate testing.")
-    print("Connected to Bitcoin Core mainnet. Exact SHA256d header scan starting; Python CPU is not competitive.", flush=True)
+    print(f"Connected to Bitcoin Core mainnet. Candidate engine={args.engine}; SHA256d consensus verification enabled; Python CPU is not competitive.", flush=True)
     total = 0
     while True:
         tmpl = rpc(args.rpcurl, user, password, "getblocktemplate", [{"rules":["segwit"]}])
@@ -225,10 +225,11 @@ def main():
                           struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
         boolean_state = header_boolean_state(initial_header)
         print(f"M-311 Boolean header state: {len(boolean_state)} bits", flush=True)
+        block_time = max(mintime, min(int(time.time()), maxtime))
         def make_header(candidate_nonce: int) -> bytes:
-            candidate_time = max(mintime, min(int(time.time()), maxtime))
+            # Freeze all non-nonce header coordinates for this population epoch.
             return (struct.pack("<I", version) + prev + root +
-                    struct.pack("<I", candidate_time) + bits_le +
+                    struct.pack("<I", block_time) + bits_le +
                     struct.pack("<I", candidate_nonce))
 
         if args.engine == "m311":
