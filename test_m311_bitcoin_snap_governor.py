@@ -5,6 +5,9 @@ from M311_Bitcoin_Snap_Governor import (
     H_TOPO, CHANNEL_CROSSING, RELEASE_THRESHOLD, SNAP_STEP,
     ThreeBlockGovernor, build_m311_snap, nonce_at_snap,
 )
+from ASHLYNN_M311_CKPOOL_MAINNET_STRATUM import (
+    compact_target, scan_agent_group, sha256d,
+)
 
 
 class SnapGovernorTests(unittest.TestCase):
@@ -47,6 +50,38 @@ class SnapGovernorTests(unittest.TestCase):
         self.assertEqual(nonce_at_snap(7, 0xffffffff), 6)
         sample = [nonce_at_snap(0xfffffffc, i) for i in range(16)]
         self.assertEqual(len(set(sample)), 16)
+
+    def test_real_genesis_header_sha256d_and_network_target(self):
+        genesis_header = bytes.fromhex(
+            "01000000" + "00" * 32
+            + "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            + "29ab5f49" + "ffff001d" + "1dac2b7c"
+        )
+        self.assertEqual(len(genesis_header), 80)
+        digest = sha256d(genesis_header)
+        self.assertEqual(
+            digest.hex(),
+            "6fe28c0ab6f1b372c1a6a246ae63f74f931e8365e15a089c68d6190000000000",
+        )
+        self.assertLessEqual(
+            int.from_bytes(digest, "little"), compact_target("1d00ffff")
+        )
+
+    def test_m311_lane_scan_covers_each_offset_once(self):
+        origin = 0xfffffffc
+        count = 11
+        lanes = [[0], [1], [2], [3]]
+        results = [
+            scan_agent_group((
+                b"\\x00" * 76, (1 << 256) - 1, origin, 0,
+                count, len(lanes), group,
+            ))
+            for group in lanes
+        ]
+        found = [nonce for group in results for nonce, _ in group]
+        expected = [nonce_at_snap(origin, i) for i in range(count)]
+        self.assertEqual(sorted(found), sorted(expected))
+        self.assertEqual(len(found), len(set(found)))
 
     def test_three_block_governor_retains_three_distinct_tips(self):
         governor = ThreeBlockGovernor()
