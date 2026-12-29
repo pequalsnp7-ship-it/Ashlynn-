@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [
     "M311_Egan_Minkowski_Foundation",
     "M311_Bitcoin_Entry11_Frequency_IHO_SEB",
+    "M311_Bitcoin_Header_Consensus",
     "M311_Bitcoin_Entry11_NSIS_Bridge",
     "M311_Plucker_Klein",
     "M311_SAT_Witness_Verifier",
