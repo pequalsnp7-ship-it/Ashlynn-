@@ -62,6 +62,38 @@ class MerkleLedger:
                      for i in range(0, len(level), 2)]
         return level[0]
 
+    def inclusion_proof(self, index: int) -> dict[str, Any]:
+        """Return a compact Merkle path for one committed event."""
+        with self._lock:
+            level = list(self._leaves)
+        if index < 0 or index >= len(level):
+            raise IndexError("Merkle leaf index out of range")
+        original = index
+        steps: list[dict[str, str]] = []
+        while len(level) > 1:
+            if len(level) % 2:
+                level.append(level[-1])
+            sibling = index - 1 if index % 2 else index + 1
+            steps.append({"side": "left" if index % 2 else "right",
+                          "hash": level[sibling]})
+            level = [sha256(bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1]))
+                     for i in range(0, len(level), 2)]
+            index //= 2
+        return {"index": original, "leaf_hash": self._leaves[original], "steps": steps}
+
+    @staticmethod
+    def verify_inclusion(leaf_hash: str, proof: dict[str, Any], expected_root: str) -> bool:
+        current = leaf_hash
+        for step in proof.get("steps", []):
+            sibling = step["hash"]
+            if step["side"] == "left":
+                current = sha256(bytes.fromhex(sibling) + bytes.fromhex(current))
+            elif step["side"] == "right":
+                current = sha256(bytes.fromhex(current) + bytes.fromhex(sibling))
+            else:
+                return False
+        return current == expected_root
+
     def export(self) -> dict[str, Any]:
         with self._lock:
             records = list(self._records)
