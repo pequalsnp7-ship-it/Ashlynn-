@@ -128,6 +128,7 @@ class CoupledM311State:
         return CoupledM311State(self.source, tuple(
             b if take_b else a for a, b, take_b in zip(self.charts, other.charts, mask)))
 
+    @lru_cache(maxsize=512)
     def coupling_operator(self) -> Matrix:
         fs, n = self.source.factors, len(self.source.factors)
         rows = [[0]*n for _ in range(n)]
@@ -144,17 +145,20 @@ class CoupledM311State:
             rows[i][i] = sum(rows[i])
         return tuple(tuple(row) for row in rows)
 
+    @lru_cache(maxsize=512)
     def coupling_energy(self) -> int:
         q = self.coupling_operator()
         x = [c.bivector.p12 for c in self.charts]
         return sum(x[i]*q[i][j]*x[j] for i in range(len(x)) for j in range(len(x)))
 
+    @lru_cache(maxsize=512)
     def spectral_invariants(self) -> Tuple[int, int]:
         q = self.coupling_operator()
         n = len(q)
         return (sum(q[i][i] for i in range(n)),
                 sum(q[i][j]*q[j][i] for i in range(n) for j in range(n)))
 
+    @lru_cache(maxsize=512)
     def eigensystem(self, tolerance: float = 1e-12, max_sweeps: int = 10000):
         a = [list(map(float, row)) for row in self.coupling_operator()]
         n = len(a)
