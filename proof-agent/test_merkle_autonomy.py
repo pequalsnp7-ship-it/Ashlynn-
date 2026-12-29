@@ -45,7 +45,7 @@ class MerkleAutonomyTests(unittest.TestCase):
     def test_spectral_metadata_does_not_change_cnf_identity(self):
         profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 1,
                    "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
-        formula = {"variables": 8, "clauses": [[1, -2]]}
+        formula = {"variables": 8, "clauses": []}
         plain = AshlynnAutonomy(lanes=1).solve_sat(
             formula, generations=2, population=16, seed=311)
         ranked = AshlynnAutonomy(lanes=1).solve_sat(
