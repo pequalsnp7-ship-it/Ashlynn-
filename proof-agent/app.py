@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
-import json,threading,time,sqlite3,os,itertools,random,hashlib
+import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool\nfrom autonomous_campaign import campaign as autonomy_campaign
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
@@ -35,16 +35,8 @@ def run(f,popn=128,seed=311):
   P=N;g+=1
   if g%25==0:log("generation",f"{g} best={best}/{len(C)}")
  if not stop.is_set():
-  log("fallback","exact enumeration; worst-case 2^n")
-  for a in itertools.product((False,True),repeat=n):
-   if stop.is_set():break
-   with lock:S["evaluations"]+=1
-   if sat(C,a):
-    cert={"type":"SAT_WITNESS","assignment":[int(x) for x in a],"cnf_sha256":digest(f),"method":"exhaustive","independently_verified":True}
-    with lock:S.update(status="complete",result="SAT",proof=cert,finished=time.time());return
-  if not stop.is_set():
-   cert={"type":"EXHAUSTIVE_UNSAT","assignments_checked":2**n,"cnf_sha256":digest(f),"complete":True}
-   with lock:S.update(status="complete",result="UNSAT",proof=cert,finished=time.time());log("verified",cert);return
+  with lock:S.update(status="incomplete",result="UNKNOWN",proof=None,finished=time.time())
+  log("unknown","population budget ended; exhaustive fallback disabled")
  with lock:S.update(status="stopped",result="UNKNOWN",finished=time.time())
  log("stop","interrupted; UNKNOWN")
 class H(BaseHTTPRequestHandler):
