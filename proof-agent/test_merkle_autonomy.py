@@ -17,6 +17,8 @@ class MerkleAutonomyTests(unittest.TestCase):
         self.assertNotEqual(empty, first)
         self.assertNotEqual(first, ledger.root)
         self.assertEqual(64, len(ledger.root))
+        proof = ledger.inclusion_proof(0)
+        self.assertTrue(ledger.verify_inclusion(proof["leaf_hash"], proof, ledger.root))
 
     def test_sat_witness_is_independently_checked(self):
         formula = {"variables": 2, "clauses": [[1, 2], [-1, 2]]}
