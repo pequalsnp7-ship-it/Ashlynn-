@@ -112,9 +112,12 @@ def compactTargetAdmissible (bits : UInt32) : Prop :=
   decoded.target ≤ mainnetPowLimit
 
 /-- Bitcoin interprets the raw SHA-256 digest bytes as a little-endian integer. -/
-def littleEndianDigestInteger (digest : Digest 32) : Nat :=
+def littleEndianBytesInteger (digest : List UInt8) : Nat :=
   (List.range 32).foldl
-    (fun acc i => acc + (digest.toList.getD i 0).toNat * 256 ^ i) 0
+    (fun acc i => acc + (digest.getD i 0).toNat * 256 ^ i) 0
+
+def littleEndianDigestInteger (digest : Digest 32) : Nat :=
+  littleEndianBytesInteger digest.toList
 
 /--
 Actual Bitcoin proof-of-work predicate. It uses the concrete SHA-256d
@@ -138,6 +141,19 @@ theorem validPoW_checks_concrete_sha256d (header : Header80)
       (decodeCompactTarget header.bits).target :=
   h.2
 
+/-- The accepted proof-of-work comparison is exactly on the FIPS-defined
+double-SHA-256 output, interpreted in Bitcoin little-endian integer order. -/
+theorem validPoW_checks_fips_sha256d (header : Header80)
+    (h : ValidPoW header) :
+    littleEndianBytesInteger
+      (Spec.sha256_bytes (Spec.sha256_bytes (headerBytes header).data.toList)) ≤
+        (decodeCompactTarget header.bits).target := by
+  have hBound := h.2
+  change littleEndianBytesInteger (sha256d (headerBytes header)).toList ≤
+    (decodeCompactTarget header.bits).target at hBound
+  rw [bitcoin_header_sha256d_spec header] at hBound
+  exact hBound
+
 /-- Validity also enforces Bitcoin's compact-target sign, overflow and range checks. -/
 theorem validPoW_requires_admissible_target (header : Header80)
     (h : ValidPoW header) :
@@ -148,9 +164,9 @@ theorem validPoW_requires_admissible_target (header : Header80)
 #print axioms bitcoin_header_sha256d_spec
 #print axioms bitcoin_header_hash_is_fips_sha256d
 #print axioms validPoW_checks_concrete_sha256d
+#print axioms validPoW_checks_fips_sha256d
 #print axioms validPoW_requires_admissible_target
 
 end BitcoinKernel
-end Bitcoin
 end M311
 end Ashlynn
