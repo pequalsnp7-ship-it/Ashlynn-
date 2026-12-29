@@ -12,6 +12,7 @@ hashrate; connect a real ASIC separately for practical mining.
 """
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error
+from ASHLYNN_M311_ROTOR_ADAPTER import load_factory, generate_candidate
 
 def sha256d(data: bytes) -> bytes:
     return hashlib.sha256(hashlib.sha256(data).digest()).digest()
@@ -174,6 +175,7 @@ def main():
     ap.add_argument("--payout-script", help="hex-encoded scriptPubKey; obtain with getaddressinfo")
     ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")
     ap.add_argument("--report", type=int, default=5, help="print status every N seconds")
+    ap.add_argument("--m311-engine", required=True, help="source-backed engine factory as python.module:factory")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
     if args.self_test:
@@ -187,7 +189,8 @@ def main():
     info = rpc(args.rpcurl, user, password, "getblockchaininfo", [])
     if info.get("chain") != "main":
         raise SystemExit(f"Refusing non-mainnet node (chain={info.get('chain')!r}); remove this guard only for deliberate testing.")
-    print("Connected to Bitcoin Core mainnet. Exact SHA256d header scan starting; Python CPU is not competitive.", flush=True)
+    engine = load_factory(args.m311_engine)()
+    print("Connected to Bitcoin Core mainnet. M-311 Channel-37 / 64-cycle readout enabled; SHA256d remains the independent verifier.", flush=True)
     total = 0
     while True:
         tmpl = rpc(args.rpcurl, user, password, "getblocktemplate", [{"rules":["segwit"]}])
@@ -212,30 +215,43 @@ def main():
                           struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
         boolean_state = header_boolean_state(initial_header)
         print(f"M-311 Boolean header state: {len(boolean_state)} bits", flush=True)
-        nonce = 0
-        while nonce <= 0xffffffff:
-            now = int(time.time())
-            block_time = max(mintime, min(now, maxtime))
-            header = (struct.pack("<I", version) + prev + root +
-                      struct.pack("<I", block_time) + bits_le + struct.pack("<I", nonce))
-            # The byte header is the canonical serialization; SHA256d is the
-            # independent, consensus-exact verifier for every candidate.
-            digest = sha256d(header)
-            total += 1
-            if int.from_bytes(digest, "little") <= target:
-                block = header + varint(1 + len(txs)) + cb_full + b"".join(bytes.fromhex(t["data"]) for t in txs)
-                result = rpc(args.rpcurl, user, password, "submitblock", [block.hex()])
-                print("submitblock:", repr(result), flush=True)
-                if result is None: print("Bitcoin Core accepted the block; verify it is on the active main chain.", flush=True)
-                else: print("Node rejected candidate:", result, flush=True)
-                break
-            nonce += 1
-            tick = time.monotonic()
-            if tick - last_report >= args.report:
-                elapsed = max(tick - started, 1e-9)
-                print(f"hashes={total} rate={total/elapsed:.2f} H/s nonce={nonce}", flush=True)
-                last_report = tick
-            if tick - started >= args.refresh: break
+        candidate = generate_candidate(
+            engine,
+            initial_header,
+            minimum_time=mintime,
+            maximum_time=maxtime,
+            expected_bits_hex=tmpl["bits"],
+        )
+        total += 1
+        print(
+            f"M-311 cycle={candidate.cycle} "
+            f"hash={candidate.digest_display} "
+            f"target={'PASS' if candidate.meets_target else 'no-hit'}",
+            flush=True,
+        )
+        if candidate.meets_target:
+            header = candidate.header
+            block = (
+                header + varint(1 + len(txs)) + cb_full
+                + b"".join(bytes.fromhex(t["data"]) for t in txs)
+            )
+            result = rpc(
+                args.rpcurl, user, password, "submitblock", [block.hex()]
+            )
+            print("submitblock:", repr(result), flush=True)
+            if result is None:
+                print(
+                    "Bitcoin Core accepted the block; independently verify active-chain inclusion.",
+                    flush=True,
+                )
+            else:
+                print("Node rejected candidate:", result, flush=True)
+        else:
+            print(
+                "No valid proof-of-work in this 64-cycle rotor readout; "
+                "refreshing the template. No nonce-scan fallback is enabled.",
+                flush=True,
+            )
         # New GBT gives a fresh parent/transaction set; fresh coinbase extranonce
         # changes the merkle root so the next scan does not repeat the same header.
 if __name__ == "__main__":
