@@ -248,13 +248,27 @@ class AshlynnAutonomy:
         # spectral evaluator can be injected; the engine does not fabricate one.
         pop = BooleanPopulation(n, clauses, population, seed)
         best = None
+        pruner = DeepNodePruner()
         for _ in range(max(1, min(100_000, generations))):
             best = pop.evolve()
+            # Commit and prune repeated/contradictory partial-state nodes. The
+            # prefix is a subspace descriptor, not a claim about unseen branches.
+            prefix = max(1, min(n, max(1, n // 3)))
+            for candidate in pop.members[:min(8, len(pop.members))]:
+                partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
+                node_hash = sha256(canonical(partial))
+                node = MerkleNode(node_hash, prefix, partial, None)
+                was_pruned, prune_certificate = pruner.inspect(node, n, clauses)
+                if was_pruned:
+                    self.ledger.append("DEEP_NODE_PRUNED", {
+                        "node_hash": node_hash, "depth": prefix,
+                        "certificate": prune_certificate})
             if verify_sat_witness(n, clauses, best.bits):
                 artifact = {"kind": "SAT_WITNESS", "cnf_sha256": formula_hash,
                     "assignment": [int(v) for v in best.bits],
                     "verified": verify_sat_witness(n, clauses, best.bits),
-                    "method": "M311_BOOLEAN_POPULATION_HEURISTIC"}
+                    "method": "M311_BOOLEAN_POPULATION_HEURISTIC",
+                    "deep_nodes_pruned": len(pruner.pruned)}
                 artifact_hash = sha256(canonical(artifact))
                 self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
                     "artifact_sha256": artifact_hash, "generation": pop.generation})
@@ -263,8 +277,9 @@ class AshlynnAutonomy:
                     "merkle_root": self.ledger.root}
         outcome = {"status": "UNKNOWN", "reason":
             "Population budget ended without a verified witness; no UNSAT inference is permitted.",
-            "generations": pop.generation, "best_satisfied_clauses":
-            max((x.score for x in pop.members), default=0), "total_clauses": len(clauses)}
+            "generations": pop.generation, "deep_nodes_pruned": len(pruner.pruned),
+            "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
+            "total_clauses": len(clauses)}
         self.ledger.append("SAT_CAMPAIGN_UNKNOWN", outcome)
         outcome["merkle_root"] = self.ledger.root
         return outcome
