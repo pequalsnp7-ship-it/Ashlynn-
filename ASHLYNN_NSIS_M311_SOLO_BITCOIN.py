@@ -11,7 +11,8 @@ Python 3.10+, standard library only. CPU Python is for validation, not competiti
 hashrate; connect a real ASIC separately for practical mining.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error\nfrom ASHLYNN_M311_MAINNET_ENGINE import Candidate, iter_m311_candidates
+import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error
+from ASHLYNN_M311_MAINNET_ENGINE import Candidate, iter_m311_candidates
 
 def sha256d(data: bytes) -> bytes:
     return hashlib.sha256(hashlib.sha256(data).digest()).digest()
@@ -183,7 +184,8 @@ def main():
     ap.add_argument("--rpcuser"); ap.add_argument("--rpcpassword")
     ap.add_argument("--cookie", help="Bitcoin Core .cookie file (recommended)")
     ap.add_argument("--payout-script", help="hex-encoded scriptPubKey; obtain with getaddressinfo")
-    ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")\n    ap.add_argument("--engine", choices=("m311", "sequential"), default="m311", help="M-311 Boolean-population candidate generation (default) or baseline sequential nonce enumeration")
+    ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")
+    ap.add_argument("--engine", choices=("m311", "sequential"), default="m311", help="M-311 Boolean-population candidate generation (default) or baseline sequential nonce enumeration")
     ap.add_argument("--report", type=int, default=5, help="print status every N seconds")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
