@@ -108,9 +108,13 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                             with state_lock:
                                 request_methods[str(msg["id"])] = method
                         if method == "mining.submit":
+                            with state_lock:
+                                ex1_snapshot = extranonce1
+                                ex2_size_snapshot = extranonce2_size
+                                difficulty_snapshot = difficulty
                             self.precheck_submit(
-                                msg, jobs, extranonce1, extranonce2_size,
-                                difficulty, state_lock, peer,
+                                msg, jobs, ex1_snapshot, ex2_size_snapshot,
+                                difficulty_snapshot, state_lock, peer,
                             )
                     send(upstream_file, line)
 
@@ -126,15 +130,20 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                         params = msg.get("params", [])
                         if method == "mining.set_difficulty" and params:
                             try:
-                                difficulty = Decimal(str(params[0]))
+                                next_difficulty = Decimal(str(params[0]))
+                                with state_lock:
+                                    difficulty = next_difficulty
                                 print("ASIC", peer, "pool difficulty=", difficulty,
                                       flush=True)
                             except InvalidOperation:
                                 print("ASIC", peer, "invalid difficulty notification",
                                       flush=True)
                         elif method == "mining.set_extranonce" and len(params) >= 2:
-                            extranonce1 = bytes.fromhex(params[0])
-                            extranonce2_size = int(params[1])
+                            next_extranonce1 = bytes.fromhex(params[0])
+                            next_extranonce2_size = int(params[1])
+                            with state_lock:
+                                extranonce1 = next_extranonce1
+                                extranonce2_size = next_extranonce2_size
                             print("ASIC", peer, "extranonce updated; ex2 bytes=",
                                   extranonce2_size, flush=True)
                         elif method == "mining.notify" and len(params) >= 9:
@@ -145,19 +154,28 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                                 "nbits": params[6], "ntime": params[7],
                                 "clean": bool(params[8]),
                             }
-                            if job["clean"]:
-                                jobs.clear()
-                            jobs[job["job_id"]] = job
-                            while len(jobs) > MAX_JOB_CACHE:
-                                jobs.pop(next(iter(jobs)))
+                            with state_lock:
+                                if job["clean"]:
+                                    jobs.clear()
+                                jobs[job["job_id"]] = job
+                                while len(jobs) > MAX_JOB_CACHE:
+                                    jobs.pop(next(iter(jobs)))
                             with self.server.governor_lock:
                                 new_tip = self.server.governor.observe(job, time.time())
                                 depth = self.server.governor.depth
-                            if extranonce1 is not None and extranonce2_size is not None:
-                                snap = build_m311_snap(
-                                    job, extranonce1, bytes(extranonce2_size), cycle=64
-                                )
-                                print(
+                            with state_lock:
+                                ex1_snapshot = extranonce1
+                                ex2_size_snapshot = extranonce2_size
+                            if ex1_snapshot is not None and ex2_size_snapshot is not None:
+                                try:
+                                    snap = build_m311_snap(
+                                        job, ex1_snapshot, bytes(ex2_size_snapshot), cycle=64
+                                    )
+                                except (ValueError, AssertionError) as exc:
+                                    print("ASIC", peer, "M-311 snap telemetry unavailable:", repr(exc),
+                                          flush=True)
+                                else:
+                                    print(
                                     "M311 ASIC SNAP peer=", peer,
                                     "three_block_depth=", depth,
                                     "new_tip=", new_tip,
