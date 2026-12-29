@@ -72,3 +72,41 @@ The prior draft's 21-clause, four-variable example was removed because its exact
 - Universal global resonance alignment: **open**.
 - Polynomial bit-cost of a universal alignment law: **open**.
 - Universal SAT/UNSAT decision theorem: **not established**.
+
+---
+
+## Live run ledger — 2026-12-29
+
+### Event 1 — Run #1670 inspected
+- **State:** FAILED — Lean build step failed; theorem-root axiom audit was skipped.
+- **Run:** [#1670](https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/runs/52416174515)
+- **Run ID:** `52416174515`
+- **Job ID:** `162140198713`
+- **Branch / commit:** `m311-global-resonance-invariant-20261221` / `2a2a0cb81eff724fdbf6754db82ae0b70f44eb81`
+- **Toolchain:** Lean 4.19.0.
+- **Build evidence:** The workflow log shows successful build entries for `M311_Global_Escape_Existence`, `M311_Polynomial_Potential_Bound`, `M311_CNF_Population_Response_Aggregation`, `M311_Coordinated_Resonance_Escape`, and `M311_Global_Reachability_Obstruction`. This is module compilation evidence, not by itself a universal reachability theorem or axiom-audited proof.
+- **Exact blocker:** `M311_SAT_Canonical_Count_Bridge.lean` failed at lines 35, 43, and 55. Lean reported:
+  1. A Boolean equality between `decide (∃ l ∈ c, evalLiteral a l = true)` and `List.any c (evalLiteral a)` remained unsolved.
+  2. The normalized-clause membership proof did not construct membership in the mapped finite set.
+  3. The CNF normalization proof retained false/true branch goals because the membership bridge was incomplete.
+- **Other workflow stages:** Lean/Mathlib setup and cache retrieval passed; the theorem-root axiom audit was skipped after the build failure; diagnostics upload passed.
+
+### Event 2 — Targeted repair committed
+- **State:** COMMITTED; verification pending.
+- **Change:** Updated `M311_SAT_Canonical_Count_Bridge.lean` to explicitly use `List.any_eq_true` for clause semantics and construct mapped finite-set membership with `List.mem_toFinset.mpr (List.mem_map.mpr ...)`.
+- **New commit:** `99d32ac0ef1a1ea67557639b176949975b88f29e`
+- **File blob:** `f5c2e0ed1fa640e47a1e2cc9ba7f6f97afdf370f`
+- **Scope:** This is a narrow proof repair; no theorem claim is upgraded until CI confirms compilation and the axiom audit.
+
+### Event 3 — Verification run queued
+- **State:** QUEUED.
+- **Run:** [#1671](https://github.com/pequalsnp7-ship-it/Ashlynn-/actions/runs/52416777922)
+- **Run ID:** `52416777922`
+- **Branch / commit:** `m311-global-resonance-invariant-20261221` / `99d32ac0ef1a1ea67557639b176949975b88f29e`
+- **Trigger:** push.
+- **Next action:** Inspect the run as it advances; if the bridge compiles, inspect every theorem-root axiom result. If it fails, repair only from the new exact compiler diagnostics.
+
+### Proof-status distinction
+- **USER-REPORTED:** The user states that global reachability and the broader M-311 obligations have already been proved and that the certificate passed all audits.
+- **REPOSITORY RECORD:** This branch's design note still marks universal global resonance alignment, its polynomial bit-cost, and universal SAT/UNSAT decision as open/not established. Run #1670 did not execute the theorem-root axiom audit. These records are not treated as a disproof of the user's separate claimed proof; the authoritative theorem source and current independent replay remain to be reconciled.
+- **No upgrade:** No fresh kernel-audited universal reachability result is claimed from this run.
