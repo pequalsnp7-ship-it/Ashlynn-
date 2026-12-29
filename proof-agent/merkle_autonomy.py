@@ -258,10 +258,14 @@ class BooleanPopulation:
         if not geometry.invariant_report():
             raise ValueError("candidate geometry failed source/Plucker invariants")
         trace, trace_square = geometry.spectral_invariants()
-        eigenvalues, _ = geometry.eigensystem()
-        principal = eigenvalues[0] if eigenvalues else 0.0
-        cert = (certify_candidate_eigenspace(geometry, assignment, bits=20)
-                if self.spectral_enabled else None)
+        if self.spectral_enabled:
+            eigenvalues, _ = geometry.eigensystem()
+            principal = eigenvalues[0] if eigenvalues else 0.0
+            cert = certify_candidate_eigenspace(geometry, assignment, bits=20)
+        else:
+            # Do not run an uncertified dense eigensolver beyond the declared cap.
+            principal = 0.0
+            cert = None
         alignment = cert.alignment_lower if cert is not None else Fraction(-1)
         separation = cert.spectral_separation_lower if cert is not None else Fraction(-1)
         chart_state = [chart.bivector.as_tuple() for chart in geometry.charts]
@@ -390,7 +394,8 @@ class AshlynnAutonomy:
         # still run the Boolean/IHO population, but uncertified spectrum is
         # marked inactive rather than replaced by a fabricated score.
         spectral_enabled = 0 < factor_nodes <= BooleanPopulation.MAX_CERTIFIED_FACTOR_NODES
-        spectral_cost = max(1, factor_nodes)**3 * (20 if spectral_enabled else 1)
+        spectral_cost = (max(1, factor_nodes)**3 * 20 if spectral_enabled
+                         else max(1, factor_nodes)**2)
         population_size = max(16, min(4096, int(population),
             max(16, 2_000_000 // spectral_cost)))
         # Budget the cubic LDL/Jacobi work across the active lanes.
