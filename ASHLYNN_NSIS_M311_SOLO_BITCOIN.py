@@ -164,6 +164,17 @@ def self_test():
         probe = bytearray(80)
         probe[byte_index] = 0x81
         assert decode_header_chunks(encode_header_chunks(bytes(probe))) == bytes(probe)
+    engine_probe = iter_m311_candidates(
+        lambda nonce: genesis[:76] + struct.pack("<I", nonce),
+        (1 << 256) - 1,
+        population_size=16,
+    )
+    evolved = next(engine_probe)
+    assert decode_header_chunks(encode_header_chunks(evolved.header)) == evolved.header
+    assert evolved.digest == sha256d(evolved.header)
+    assert evolved.score == int.from_bytes(evolved.digest, "little")
+    assert evolved.header[:76] == genesis[:76]
+    print("PASS: M-311 population candidate preserves fixed 608 header bits and exact 32-bit Boolean nonce state")
     print("PASS: SHA-256, Bitcoin genesis SHA256d, six typed Boolean chunks, exact 80-byte round trip, 640 coordinates")
 
 def main():
