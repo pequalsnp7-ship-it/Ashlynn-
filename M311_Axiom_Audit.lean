@@ -284,3 +284,12 @@ and it does not prove SAT reachability or polynomial complexity.
 #print axioms M311.CoupledPopulation.tripleCoupledStep_drop_of_ne
 #print axioms M311.CoupledPopulation.tripleCoupledStep_reaches_fixed_point_bounded
 #print axioms M311.Complexity.InputPolynomialAudit.triple_controller_total_steps_to_fixed_point_input_polynomial_bound
+
+
+-- Bitcoin SHA-256d known-answer roots. These are included explicitly so
+-- the independent FIPS and genesis-header checks are covered by the same
+-- --trust=0 transitive axiom audit as the M-311 roots.
+#print axioms M311.Bitcoin.SHA256d.KAT.sha256_empty_known_answer
+#print axioms M311.Bitcoin.SHA256d.KAT.genesis_header_sha256d_known_answer
+#print axioms M311.Bitcoin.SHA256d.KAT.genesis_digest_uses_consensus_little_endian_value
+#print axioms M311.Bitcoin.SHA256d.KAT.genesis_header_serialization_matches_wire_bytes
