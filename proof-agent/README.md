@@ -208,3 +208,26 @@ python -m unittest -v test_bitcoin_broadcast.py test_bitcoin_mainnet_rpc.py
 Full-precision formatting is implemented; live ASIC hashing, live block
 submission, and active-chain confirmation still require a connected mainnet
 node, external hash worker, and a real candidate block.
+
+
+## Ashlynn1 mainnet mode boundary
+
+The phone API now exposes an exclusive mode selector:
+- `GET /api/bitcoin/status`
+- `POST /api/bitcoin/mode` with `{"mode":"OCEAN_POOL"}` or `{"mode":"SOLO"}`
+- `POST /api/bitcoin/preflight` with the selected mode
+- `POST /api/bitcoin/stop`
+- `POST /api/bitcoin/start` runs preflight and returns HTTP 409 until a real
+  external worker bridge is connected. It does not falsely report mining.
+
+Ocean Pool configuration is read from `ASHLYNN_OCEAN_STRATUM_URL` and
+`ASHLYNN_BTC_ADDRESS`. The preflight reports TCP reachability separately
+from Stratum authentication and accepted shares. Solo requires
+`ASHLYNN_BTC_RPC_URL` and the payout address; the RPC endpoint alone is not
+a hash worker. No credentials are stored in source control.
+
+The M-311 model remains hardware-independent. BM1370 device constraints,
+frequency and voltage are not inputs to the M-311 mathematical state model.
+This controller does not alter ASIC frequency or voltage. Mainnet mining remains
+blocked until the corresponding ASIC/job bridge reports real connection and
+work telemetry. Ocean Pool and Solo are never active simultaneously.
