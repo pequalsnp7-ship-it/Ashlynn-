@@ -98,17 +98,23 @@ class MerkleAutonomyTests(unittest.TestCase):
     def test_deep_pruner_only_uses_explicit_sound_reasons(self):
         pruner = DeepNodePruner()
         clauses = [[1, 2]]
-        bad = MerkleNode("a" * 64, 1, {"assignment": {"1": False, "2": False}}, None)
+        bad_state = {"assignment": {"1": False, "2": False}}
+        bad_hash = DeepNodePruner.commitment(1, bad_state, None)
+        bad = MerkleNode(bad_hash, 1, bad_state, None)
         pruned, proof = pruner.inspect(bad, 2, clauses)
         self.assertTrue(pruned)
         self.assertEqual("FALSIFIED_CLAUSE", proof["kind"])
-        duplicate, duplicate_proof = pruner.inspect(bad, 1, clauses)
+        forged = MerkleNode("a" * 64, 1, bad_state, None)
+        with self.assertRaises(ValueError):
+            pruner.inspect(forged, 2, clauses)
+        duplicate, duplicate_proof = pruner.inspect(bad, 2, clauses)
         self.assertTrue(duplicate)
         self.assertEqual("EXACT_DUPLICATE_STATE", duplicate_proof["kind"])
 
     def test_low_fitness_is_not_a_pruning_rule(self):
         pruner = DeepNodePruner()
-        node = MerkleNode("b" * 64, 0, {"assignment": {"1": False}}, None)
+        state = {"assignment": {"1": False}}
+        node = MerkleNode(DeepNodePruner.commitment(0, state, None), 0, state, None)
         pruned, proof = pruner.inspect(node, 1, [[1, 2]])
         self.assertFalse(pruned)
         self.assertIsNone(proof)
