@@ -17,6 +17,8 @@ on:
     paths:
       - "SPIDER_FOUNDRY_M311_REGTEST.py"
       - "ASHLYNN_M311_CKPOOL_MAINNET_STRATUM.py"
+      - "ASHLYNN_M311_ASIC_STRATUM_PROXY.py"
+      - "test_m311_asic_stratum_proxy.py"
       - "M311_SHA256D_PAIRED_BENCHMARK.py"
       - "test_spider_foundry_m311_regtest.py"
       - ".github/workflows/m311-regtest-unit.yml"
