@@ -28,6 +28,7 @@ OPEN_OBLIGATIONS = [
     ("POLY-SAT-01", "Uniform polynomial worst-case bit-complexity theorem"),
     ("POLY-SAT-02", "Complete efficient SAT reachability without exhaustive fallback"),
     ("POLY-SAT-03", "Polynomial UNSAT decision with independently checkable certificate"),
+    ("M311-MANIFOLD-01", "Connect verified PHG/Gr(2,4)/IHO/SEB spectral participation to population ranking"),
     ("BTC-SHA256D-01", "Exact SHA-256d implementation and Lean proof for the 80-byte header"),
     ("BTC-POW-01", "Compact nBits decoding, target bounds, endianness, and ValidPoW kernel proof"),
     ("BTC-BLOCK-01", "Full block/transaction/Merkle-root/consensus-validity bridge"),
