@@ -33,6 +33,7 @@ import M311_Global_Energy_Invariant
 import M311_Population_Spectral_SEB
 import M311_HTopo_Alignment
 import M311_HTopo_Population_Alignment
+import M311_Bitcoin_SHA256d_KAT
 
 /-!
 # M-311 E1 theorem-root kernel dependency audit
