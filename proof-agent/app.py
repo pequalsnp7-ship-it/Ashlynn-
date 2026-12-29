@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
 from autonomous_campaign import campaign as autonomy_campaign
+from engine_control import engine as ashlynn_engine
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -55,6 +56,7 @@ class H(BaseHTTPRequestHandler):
    with lock:return self.sendj(dict(S))
   if p=="/api/health":return self.sendj({"ok":True})
   if p=="/api/autonomous/status":return self.sendj(autonomy_campaign.snapshot())
+  if p=="/api/engine/status":return self.sendj(ashlynn_engine.snapshot())
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
   if p=="/api/tasks":return self.sendj(["M-311 Boolean population","independent verifier","Merkle-rooted proof campaign","Bitcoin proof obligations"])
   if p=="/api/proofs":
@@ -66,6 +68,14 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global worker
   p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/engine/start":return self.sendj(ashlynn_engine.start())
+  if p=="/api/engine/stop":return self.sendj(ashlynn_engine.stop())
+  if p=="/api/engine/volume":
+   try:return self.sendj(ashlynn_engine.set_volume(d.get("direction","")))
+   except ValueError as e:return self.sendj({"error":str(e)},400)
+  if p=="/api/engine/governor":
+   try:return self.sendj(ashlynn_engine.set_governor(d.get("block")))
+   except ValueError as e:return self.sendj({"error":str(e)},400)
   if p=="/api/autonomous/start":
    ok=autonomy_campaign.start(d.get("formula"),d.get("resume",False));return self.sendj({"accepted":ok,"status":autonomy_campaign.snapshot()},200 if ok else 409)
   if p=="/api/autonomous/stop":
