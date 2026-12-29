@@ -1,0 +1,35 @@
+name: Ashlynn miner software self-test # validates source only; no hardware access
+
+on:
+  push:
+    paths:
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_OCEAN_POOL.py"
+      - "ASHLYNN_GAMMA_LAUNCHER.py"
+      - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
+      - "ASHLYNN_ASIC_BRIDGE.py"
+      - "ASHLYNN_M311_DARWINIAN_1000_LANES.py"
+      - ".github/workflows/ashlynn-miner-selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile both mining entry points and hardware utilities
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_OCEAN_POOL.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
+      - name: Run solo SHA-256d and Boolean chunk self-test
+        run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
+      - name: Run OCEAN endpoint and payout-address self-test
+        run: python ASHLYNN_OCEAN_POOL.py --self-test
+      - name: Compile and test Darwinian 1,000-lane coordinator
+        run: |
+          python -m py_compile ASHLYNN_M311_DARWINIAN_1000_LANES.py
+          python ASHLYNN_M311_DARWINIAN_1000_LANES.py --self-test
