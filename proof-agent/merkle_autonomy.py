@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from m311_spectral_bridge import (
-    CoupledM311State, certify_candidate_eigenspace, decode_assignment,
-    encode_assignment, encode_cnf, mutate_geometry,
+    CoupledM311State, EigenspaceSelectionCertificate, certify_candidate_eigenspace,
+    decode_assignment, encode_assignment, encode_cnf, mutate_geometry,
 )
 
 LOGICAL_AGENT_CAPACITY = 77_000_000_000_000
@@ -171,6 +171,24 @@ class Individual:
     eigenspace_alignment_lower: Fraction
     spectral_separation_lower: Fraction
     spectral_matrix_sha256: str | None
+    spectral_certificate: EigenspaceSelectionCertificate | None
+
+    @property
+    def spectral_certificate_receipt(self) -> dict[str, Any] | None:
+        cert = self.spectral_certificate
+        if cert is None:
+            return None
+        return {
+            "matrix_sha256": cert.matrix_sha256,
+            "eigenvalue_lower": str(cert.eigenvalue_lower),
+            "eigenvalue_upper": str(cert.eigenvalue_upper),
+            "rayleigh_quotient": str(cert.rayleigh_quotient),
+            "residual_norm_upper": str(cert.residual_norm_upper),
+            "sin_angle_upper": str(cert.sin_angle_upper),
+            "alignment_lower": str(cert.alignment_lower),
+            "spectral_separation_lower": str(cert.spectral_separation_lower),
+            "simple_top_eigenspace": cert.simple_top_eigenspace,
+        }
 
     @property
     def spectral_score(self) -> Fraction:
@@ -275,7 +293,7 @@ class BooleanPopulation:
         return Individual(bits[:], score, digest, geometry, frames,
             len(self.clauses)-score, geometry.coupling_energy(), principal,
             trace_square, trace, alignment, separation,
-            cert.matrix_sha256 if cert is not None else None)
+            cert.matrix_sha256 if cert is not None else None, cert)
 
     def evolve(self) -> Individual:
         ranked = pareto_survival_order(self.members)
@@ -423,7 +441,8 @@ class AshlynnAutonomy:
                         "deep_nodes_pruned": len(pruner.pruned),
                         "certified_eigenspace_candidates": pop.certified_spectral_count,
                         "best_alignment_lower": str(best.eigenspace_alignment_lower),
-                        "best_matrix_sha256": best.spectral_matrix_sha256}
+                        "best_matrix_sha256": best.spectral_matrix_sha256,
+                        "best_spectral_certificate": best.spectral_certificate_receipt}
                 best = pop.evolve()
                 prefix = max(1, min(n, max(1, n // 3)))
                 for candidate in pop.members[:min(4, len(pop.members))]:
@@ -443,14 +462,16 @@ class AshlynnAutonomy:
                         "deep_nodes_pruned": len(pruner.pruned),
                         "certified_eigenspace_candidates": pop.certified_spectral_count,
                         "best_alignment_lower": str(best.eigenspace_alignment_lower),
-                        "best_matrix_sha256": best.spectral_matrix_sha256}
+                        "best_matrix_sha256": best.spectral_matrix_sha256,
+                        "best_spectral_certificate": best.spectral_certificate_receipt}
             best = pop.members[0]
             return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
                 "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                 "deep_nodes_pruned": len(pruner.pruned),
                 "certified_eigenspace_candidates": pop.certified_spectral_count,
                 "best_alignment_lower": str(best.eigenspace_alignment_lower),
-                "best_matrix_sha256": best.spectral_matrix_sha256}
+                "best_matrix_sha256": best.spectral_matrix_sha256,
+                "best_spectral_certificate": best.spectral_certificate_receipt}
 
         outcomes: list[dict[str, Any]] = []
         winner: dict[str, Any] | None = None
@@ -474,7 +495,10 @@ class AshlynnAutonomy:
                 "certified_eigenspace_candidates": winner["certified_eigenspace_candidates"],
                 "spectral_ranking_active": winner["certified_eigenspace_candidates"] > 0,
                 "alignment_lower": winner["best_alignment_lower"],
-                "matrix_sha256": winner["best_matrix_sha256"]}
+                "matrix_sha256": winner["best_matrix_sha256"],
+                "eigenspace_certificate": winner["best_spectral_certificate"],
+                "assignment_plucker_frames": [list(frame.coordinates)
+                    for frame in encode_assignment(tuple(bool(v) for v in winner["assignment"]))]}
             artifact_hash = sha256(canonical(artifact))
             self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
                 "artifact_sha256": artifact_hash})
