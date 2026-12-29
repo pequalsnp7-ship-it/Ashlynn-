@@ -42,6 +42,17 @@ class MerkleAutonomyTests(unittest.TestCase):
         self.assertGreater(high.spectral_score, low.spectral_score)
         self.assertGreater(population.rank_key(high), population.rank_key(low))
 
+    def test_spectral_metadata_does_not_change_cnf_identity(self):
+        profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 1,
+                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
+        formula = {"variables": 8, "clauses": [[1, -2]]}
+        plain = AshlynnAutonomy(lanes=1).solve_sat(
+            formula, generations=2, population=16, seed=311)
+        ranked = AshlynnAutonomy(lanes=1).solve_sat(
+            {**formula, "m311_spectral": profile},
+            generations=2, population=16, seed=311, spectral_profile=profile)
+        self.assertEqual(plain["artifact"]["cnf_sha256"], ranked["artifact"]["cnf_sha256"])
+
     def test_campaign_records_spectral_ranking_as_active(self):
         profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 3,
                    "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
