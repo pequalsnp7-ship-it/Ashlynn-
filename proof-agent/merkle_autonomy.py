@@ -273,45 +273,79 @@ class AshlynnAutonomy:
                   population: int = 256, seed: int = 311) -> dict[str, Any]:
         n, clauses = validate_cnf(formula)
         formula_hash = sha256(canonical(formula))
+        active_lanes = self.lanes
+        generation_budget = max(1, min(100_000, generations))
         self.ledger.append("SAT_CAMPAIGN_STARTED", {"cnf_sha256": formula_hash,
-            "variables": n, "clauses": len(clauses), "generations": generations,
-            "population": population, "seed": seed})
-        # The default evaluator is Boolean clause fitness. A real M-311 geometry/
-        # spectral evaluator can be injected; the engine does not fabricate one.
-        pop = BooleanPopulation(n, clauses, population, seed)
-        best = None
-        pruner = DeepNodePruner()
-        for _ in range(max(1, min(100_000, generations))):
-            best = pop.evolve()
-            # Commit and prune repeated/contradictory partial-state nodes. The
-            # prefix is a subspace descriptor, not a claim about unseen branches.
-            prefix = max(1, min(n, max(1, n // 3)))
-            for candidate in pop.members[:min(8, len(pop.members))]:
-                partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
-                node_hash = sha256(canonical(partial))
-                node = MerkleNode(node_hash, prefix, partial, None)
-                was_pruned, prune_certificate = pruner.inspect(node, n, clauses)
-                if was_pruned:
-                    self.ledger.append("DEEP_NODE_PRUNED", {
-                        "node_hash": node_hash, "depth": prefix,
-                        "certificate": prune_certificate})
-            if verify_sat_witness(n, clauses, best.bits):
-                artifact = {"kind": "SAT_WITNESS", "cnf_sha256": formula_hash,
-                    "assignment": [int(v) for v in best.bits],
-                    "verified": verify_sat_witness(n, clauses, best.bits),
-                    "method": "M311_BOOLEAN_POPULATION_HEURISTIC",
-                    "deep_nodes_pruned": len(pruner.pruned)}
-                artifact_hash = sha256(canonical(artifact))
-                self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
-                    "artifact_sha256": artifact_hash, "generation": pop.generation})
-                return {"status": "SAT", "artifact": artifact,
-                    "artifact_sha256": artifact_hash, "generation": pop.generation,
-                    "merkle_root": self.ledger.root}
-        outcome = {"status": "UNKNOWN", "reason":
-            "Population budget ended without a verified witness; no UNSAT inference is permitted.",
-            "generations": pop.generation, "deep_nodes_pruned": len(pruner.pruned),
-            "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
-            "total_clauses": len(clauses)}
+            "variables": n, "clauses": len(clauses), "generations_per_lane": generation_budget,
+            "population_per_lane": population, "active_lanes": active_lanes, "seed": seed})
+
+        cancel = threading.Event()
+
+        def run_lane(lane: int) -> dict[str, Any]:
+            pop = BooleanPopulation(n, clauses, population, seed + lane)
+            pruner = DeepNodePruner()
+            prune_records = 0
+            for _ in range(generation_budget):
+                if cancel.is_set():
+                    return {"status": "CANCELLED", "lane": lane, "generation": pop.generation,
+                        "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
+                        "deep_nodes_pruned": len(pruner.pruned)}
+                best = pop.evolve()
+                # Prefix assignments form partial subspace nodes. Only exact duplicate
+                # states or a clause explicitly falsified by the fixed prefix are pruned.
+                prefix = max(1, min(n, max(1, n // 3)))
+                for candidate in pop.members[:min(4, len(pop.members))]:
+                    partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
+                    node_hash = sha256(canonical(partial))
+                    node = MerkleNode(node_hash, prefix, partial, None)
+                    was_pruned, certificate = pruner.inspect(node, n, clauses)
+                    if was_pruned and prune_records < 16:
+                        self.ledger.append("DEEP_NODE_PRUNED", {
+                            "lane": lane, "node_hash": node_hash, "depth": prefix,
+                            "certificate": certificate})
+                        prune_records += 1
+                if verify_sat_witness(n, clauses, best.bits):
+                    return {"status": "SAT", "lane": lane,
+                        "assignment": [bool(v) for v in best.bits],
+                        "generation": pop.generation,
+                        "deep_nodes_pruned": len(pruner.pruned)}
+            return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
+                "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
+                "deep_nodes_pruned": len(pruner.pruned)}
+
+        outcomes: list[dict[str, Any]] = []
+        winner: dict[str, Any] | None = None
+        with ThreadPoolExecutor(max_workers=active_lanes, thread_name_prefix="m311-sat-lane") as pool:
+            futures = [pool.submit(run_lane, lane) for lane in range(active_lanes)]
+            for future in as_completed(futures):
+                result = future.result()
+                outcomes.append(result)
+                self.ledger.append("SAT_LANE_RESULT", result)
+                if result["status"] == "SAT" and winner is None:
+                    winner = result
+                    cancel.set()
+
+        if winner is not None:
+            artifact = {"kind": "SAT_WITNESS", "cnf_sha256": formula_hash,
+                "assignment": [int(v) for v in winner["assignment"]],
+                "verified": verify_sat_witness(n, clauses, winner["assignment"]),
+                "method": "M311_PARALLEL_BOOLEAN_POPULATION",
+                "winning_lane": winner["lane"],
+                "generation": winner["generation"],
+                "deep_nodes_pruned": winner["deep_nodes_pruned"]}
+            artifact_hash = sha256(canonical(artifact))
+            self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
+                "artifact_sha256": artifact_hash})
+            return {"status": "SAT", "artifact": artifact,
+                "artifact_sha256": artifact_hash, "active_lanes": active_lanes,
+                "lanes_completed": len(outcomes), "merkle_root": self.ledger.root}
+
+        outcome = {"status": "UNKNOWN",
+            "reason": "All bounded population lanes ended without a verified witness; no UNSAT inference is permitted.",
+            "active_lanes": active_lanes, "lanes_completed": len(outcomes),
+            "best_satisfied_clauses": max((x.get("best_satisfied_clauses", 0) for x in outcomes), default=0),
+            "total_clauses": len(clauses),
+            "deep_nodes_pruned": sum(x.get("deep_nodes_pruned", 0) for x in outcomes)}
         self.ledger.append("SAT_CAMPAIGN_UNKNOWN", outcome)
         outcome["merkle_root"] = self.ledger.root
         return outcome
