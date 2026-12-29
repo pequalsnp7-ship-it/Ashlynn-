@@ -386,13 +386,16 @@ class AshlynnAutonomy:
         n, clauses = validate_cnf(formula)
         formula_hash = sha256(canonical({"variables": n, "clauses": clauses}))
         factor_nodes = sum(len(clause) for clause in clauses)
-        population_size = max(16, min(4096, int(population), max(16, 2_000_000 // n)))
         # Dense exact certification is deliberately bounded. Larger instances
         # still run the Boolean/IHO population, but uncertified spectrum is
         # marked inactive rather than replaced by a fabricated score.
         spectral_enabled = 0 < factor_nodes <= BooleanPopulation.MAX_CERTIFIED_FACTOR_NODES
+        spectral_cost = max(1, factor_nodes)**3 * (20 if spectral_enabled else 1)
+        population_size = max(16, min(4096, int(population),
+            max(16, 2_000_000 // spectral_cost)))
+        # Budget the cubic LDL/Jacobi work across the active lanes.
         active_lanes = min(self.lanes, max(1,
-            2_000_000 // (population_size * max(1, factor_nodes))))
+            2_000_000 // (population_size * spectral_cost)))
         generation_budget = max(1, min(100_000, generations))
         self.ledger.append("SAT_CAMPAIGN_STARTED", {
             "cnf_sha256": formula_hash, "variables": n, "clauses": len(clauses),
