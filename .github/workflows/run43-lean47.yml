@@ -1,0 +1,112 @@
+name: Run 43 Lean 4.7.0 isolated kernel replay
+
+on:
+  push:
+    branches: [feat/run43-recovered-kernel-replay-20261229]
+    paths:
+      - 'recovery/run43/lean47/**'
+      - '.github/workflows/run43-lean47.yml'
+  pull_request:
+    paths:
+      - 'recovery/run43/lean47/**'
+      - '.github/workflows/run43-lean47.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Recovered Run 43 integration and theorem-root audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: recovery/run43/lean47
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Lean 4.7.0
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.7.0
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lake" --version
+
+      - name: Verify recovered source checksums
+        run: sha256sum -c REPLAY_SHA256SUMS.txt
+
+      - name: Resolve pinned Mathlib dependency
+        run: lake update
+
+      - name: Fetch Mathlib compiled cache
+        run: lake exe cache get
+
+      - name: Build recovered Run 43 integration
+        id: lean_build
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee run43-lake-build.log
+
+      - name: Replay theorem-root kernel audit
+        if: always() && steps.lean_build.outcome == 'success'
+        run: |
+          set +e
+          lake env lean --trust=0 src/Run43KernelAudit.lean 2>&1 | tee run43-theorem-root-axioms.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -eq 0 ]; then
+            printf 'status: COMPLETED\n' > run43-theorem-root-audit-status.txt
+          else
+            printf 'status: FAILED\nexit_code: %s\n' "$rc" > run43-theorem-root-audit-status.txt
+          fi
+          exit "$rc"
+
+      - name: Mark theorem-root audit unavailable if build failed
+        if: always() && steps.lean_build.outcome != 'success'
+        run: |
+          {
+            printf 'status: UNAVAILABLE_BUILD_FAILED_OR_SKIPPED\n'
+            printf 'detail: theorem roots could not be elaborated; independent source scan still runs.\n'
+          } > run43-theorem-root-audit-status.txt
+
+      - name: Independent source-level forbidden-token audit
+        id: source_audit
+        if: always()
+        run: |
+          set -o pipefail
+          python3 audit_source.py 2>&1 | tee run43-source-audit.log
+
+      - name: Write run ledger
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          BUILD_STATUS: ${{ steps.lean_build.outcome }}
+          SOURCE_AUDIT_STATUS: ${{ steps.source_audit.outcome }}
+        run: |
+          {
+            printf 'timestamp_utc: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'repository: %s\n' "$GITHUB_REPOSITORY"
+            printf 'branch: %s\n' "$GITHUB_REF_NAME"
+            printf 'commit: %s\n' "$GITHUB_SHA"
+            printf 'run_id: %s\n' "$GITHUB_RUN_ID"
+            printf 'run_attempt: %s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'toolchain: %s\n' "$(cat lean-toolchain)"
+            printf 'build_status: %s\n' "$BUILD_STATUS"
+            printf 'source_audit_step_status: %s\n' "$SOURCE_AUDIT_STATUS"
+            printf 'job_status: %s\n' "$JOB_STATUS"
+          } > run43-run-ledger.txt
+
+      - name: Upload Run 43 replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run43-lean47-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            recovery/run43/lean47/run43-lake-build.log
+            recovery/run43/lean47/run43-theorem-root-axioms.log
+            recovery/run43/lean47/run43-theorem-root-audit-status.txt
+            recovery/run43/lean47/run43-source-audit.log
+            recovery/run43/lean47/run43-source-audit-status.txt
+            recovery/run43/lean47/run43-run-ledger.txt
+          if-no-files-found: warn
+          retention-days: 90
