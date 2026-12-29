@@ -382,7 +382,7 @@ def main():
     ap = argparse.ArgumentParser(description="CKPool Solo mainnet Stratum V1 client")
     ap.add_argument("--host", default="stratum.ckpool.org")
     ap.add_argument("--port", type=int, default=3333)
-    ap.add_argument("--user", default="bc1qk8m5tjulfndxz2x843sjncxh8qsmqgq66ymkgp.keke1")
+    ap.add_argument("--user", default="bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp.dylan1")
     ap.add_argument("--password", default="x")
     ap.add_argument("--agents", type=int, default=100,
                     help="1..1000 logical nonce lanes (default: all 100 Ashlynn lanes)")
