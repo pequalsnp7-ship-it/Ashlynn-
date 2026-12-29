@@ -147,7 +147,8 @@ class Stratum:
             request_id = self.next_id
             self.next_id += 1
         obj = {"id": request_id, "method": method, "params": params}
-        self.file.write((json.dumps(obj, separators=(",", ":")) + "\n").encode())
+        self.file.write((json.dumps(obj, separators=(",", ":")) + "
+").encode())
         self.last_message = time.time()
         return request_id
 
@@ -374,7 +375,9 @@ def main():
                     help="1..1000 logical nonce lanes")
     ap.add_argument("--workers", type=int, default=(os.cpu_count() or 1),
                     help="parallel CPU worker processes (default: up to 8)")
-    ap.add_argument("--self-test", action="store_true",\n                    help="run local M-311 startup checks without connecting to a pool")\n    ap.add_argument("--seconds", type=int, default=300)
+    ap.add_argument("--self-test", action="store_true",
+                    help="run local M-311 startup checks without connecting to a pool")
+    ap.add_argument("--seconds", type=int, default=300)
     ap.add_argument("--max-hashes", type=int, default=1000000)
     ap.add_argument("--report-every", type=int, default=5000)
     args = ap.parse_args()
@@ -384,7 +387,23 @@ def main():
         ap.error("--workers must be between 1 and detected CPU count")
     if args.seconds <= 0 or args.max_hashes <= 0 or args.report_every <= 0:
         ap.error("runtime, hash cap and report interval must be positive")
-    if args.self_test:\n        m311_self_test()\n        sample_job = {\n            "job_id": "startup-self-test", "prevhash": "00" * 32,\n            "version": "20000000", "nbits": "1d00ffff", "ntime": "65a00000",\n        }\n        sample_snap = build_m311_snap(sample_job, b"\\x01", b"\\x00\\x00", cycle=64)\n        print("MINER STARTUP SELF-TEST PASS",\n              "step=", sample_snap.snap_step,\n              "frequency=", str(sample_snap.frequency),\n              "mode=", sample_snap.mode,\n              "IHO=", str(sample_snap.iho_coordinate),\n              "nonce_origin=%08x" % sample_snap.nonce_origin,\n              "Plucker_residual=", sample_snap.plucker_residual,\n              flush=True)\n        return\n    print("Connecting to CKPool Solo mainnet:", args.host, args.port,
+    if args.self_test:
+        m311_self_test()
+        sample_job = {
+            "job_id": "startup-self-test", "prevhash": "00" * 32,
+            "version": "20000000", "nbits": "1d00ffff", "ntime": "65a00000",
+        }
+        sample_snap = build_m311_snap(sample_job, b"\x01", b"\\x00\\x00", cycle=64)
+        print("MINER STARTUP SELF-TEST PASS",
+              "step=", sample_snap.snap_step,
+              "frequency=", str(sample_snap.frequency),
+              "mode=", sample_snap.mode,
+              "IHO=", str(sample_snap.iho_coordinate),
+              "nonce_origin=%08x" % sample_snap.nonce_origin,
+              "Plucker_residual=", sample_snap.plucker_residual,
+              flush=True)
+        return
+    print("Connecting to CKPool Solo mainnet:", args.host, args.port,
           "payout identity:", args.user.split(".", 1)[0], flush=True)
     print("WARNING: pool share acceptance is not proof that a block was found.",
           flush=True)
