@@ -382,42 +382,41 @@ class AshlynnAutonomy:
             self.ledger.append("WORK_QUEUED", asdict(item))
 
     def solve_sat(self, formula: dict[str, Any], generations: int = 500,
-                  population: int = 256, seed: int = 311,
-                  spectral_profile: dict[str, Any] | None = None) -> dict[str, Any]:
+                  population: int = 256, seed: int = 311) -> dict[str, Any]:
         n, clauses = validate_cnf(formula)
-        # Hash only the Boolean instance: spectral ranking metadata must never
-        # change the identity or semantics of the CNF being certified.
         formula_hash = sha256(canonical({"variables": n, "clauses": clauses}))
-        spectral_profile_hash = sha256(canonical(spectral_profile)) if spectral_profile is not None else None
-        if spectral_profile is not None:
-            validate_spectral_profile(spectral_profile)
-        evaluator = (lambda bits: m311_spectral_participation(bits, spectral_profile)) if spectral_profile is not None else None
-        # Bound per-campaign Boolean storage. Small CNFs use all 100 lanes;
-        # larger formulas reduce population width/lane count rather than OOM.
+        factor_nodes = sum(len(clause) for clause in clauses)
         population_size = max(16, min(4096, int(population), max(16, 2_000_000 // n)))
-        active_lanes = min(self.lanes, max(1, 2_000_000 // (population_size * n)))
+        # Dense exact certification is deliberately bounded. Larger instances
+        # still run the Boolean/IHO population, but uncertified spectrum is
+        # marked inactive rather than replaced by a fabricated score.
+        spectral_enabled = 0 < factor_nodes <= BooleanPopulation.MAX_CERTIFIED_FACTOR_NODES
+        active_lanes = min(self.lanes, max(1,
+            2_000_000 // (population_size * max(1, factor_nodes))))
         generation_budget = max(1, min(100_000, generations))
-        self.ledger.append("SAT_CAMPAIGN_STARTED", {"cnf_sha256": formula_hash,
-            "variables": n, "clauses": len(clauses), "generations_per_lane": generation_budget,
-            "population_per_lane": population_size, "active_lanes": active_lanes, "seed": seed,
-            "spectral_ranking_active": evaluator is not None,
-            "spectral_profile_sha256": spectral_profile_hash})
+        self.ledger.append("SAT_CAMPAIGN_STARTED", {
+            "cnf_sha256": formula_hash, "variables": n, "clauses": len(clauses),
+            "literal_factor_nodes": factor_nodes, "generations_per_lane": generation_budget,
+            "population_per_lane": population_size, "active_lanes": active_lanes,
+            "seed": seed, "spectral_mode": "RUN46_EXACT_DYADIC_TOP_EIGENSPACE" if spectral_enabled
+                else "UNCERTIFIED_FACTOR_COUNT_CAP"})
 
         cancel = threading.Event()
 
         def run_lane(lane: int) -> dict[str, Any]:
-            pop = BooleanPopulation(n, clauses, population_size, seed + lane, evaluator=evaluator)
+            pop = BooleanPopulation(n, clauses, population_size, seed + lane)
             pruner = DeepNodePruner()
             prune_records = 0
             for _ in range(generation_budget):
                 if cancel.is_set():
+                    best = pop.members[0]
                     return {"status": "CANCELLED", "lane": lane, "generation": pop.generation,
                         "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                         "deep_nodes_pruned": len(pruner.pruned),
-                        "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
+                        "certified_eigenspace_candidates": pop.certified_spectral_count,
+                        "best_alignment_lower": str(best.eigenspace_alignment_lower),
+                        "best_matrix_sha256": best.spectral_matrix_sha256}
                 best = pop.evolve()
-                # Prefix assignments form partial subspace nodes. Only exact duplicate
-                # states or a clause explicitly falsified by the fixed prefix are pruned.
                 prefix = max(1, min(n, max(1, n // 3)))
                 for candidate in pop.members[:min(4, len(pop.members))]:
                     partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
@@ -434,11 +433,16 @@ class AshlynnAutonomy:
                         "assignment": [bool(v) for v in best.bits],
                         "generation": pop.generation,
                         "deep_nodes_pruned": len(pruner.pruned),
-                        "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
+                        "certified_eigenspace_candidates": pop.certified_spectral_count,
+                        "best_alignment_lower": str(best.eigenspace_alignment_lower),
+                        "best_matrix_sha256": best.spectral_matrix_sha256}
+            best = pop.members[0]
             return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
                 "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                 "deep_nodes_pruned": len(pruner.pruned),
-                "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
+                "certified_eigenspace_candidates": pop.certified_spectral_count,
+                "best_alignment_lower": str(best.eigenspace_alignment_lower),
+                "best_matrix_sha256": best.spectral_matrix_sha256}
 
         outcomes: list[dict[str, Any]] = []
         winner: dict[str, Any] | None = None
@@ -456,13 +460,13 @@ class AshlynnAutonomy:
             artifact = {"kind": "SAT_WITNESS", "cnf_sha256": formula_hash,
                 "assignment": [int(v) for v in winner["assignment"]],
                 "verified": verify_sat_witness(n, clauses, winner["assignment"]),
-                "method": "M311_PARALLEL_BOOLEAN_POPULATION",
-                "winning_lane": winner["lane"],
-                "generation": winner["generation"],
+                "method": "M311_PARALLEL_BOOLEAN_PLUCKER_IHO_CERTIFIED_EIGENSPACE",
+                "winning_lane": winner["lane"], "generation": winner["generation"],
                 "deep_nodes_pruned": winner["deep_nodes_pruned"],
-                "spectral_ranking_active": evaluator is not None,
-                "spectral_profile_sha256": spectral_profile_hash,
-                "spectral_score": winner.get("best_spectral_score", "0/1")}
+                "certified_eigenspace_candidates": winner["certified_eigenspace_candidates"],
+                "spectral_ranking_active": winner["certified_eigenspace_candidates"] > 0,
+                "alignment_lower": winner["best_alignment_lower"],
+                "matrix_sha256": winner["best_matrix_sha256"]}
             artifact_hash = sha256(canonical(artifact))
             self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
                 "artifact_sha256": artifact_hash})
@@ -471,14 +475,15 @@ class AshlynnAutonomy:
                 "lanes_completed": len(outcomes), "merkle_root": self.ledger.root}
 
         outcome = {"status": "UNKNOWN",
-            "reason": "All bounded population lanes ended without a verified witness; no UNSAT inference is permitted.",
+            "reason": "All bounded M-311 population lanes ended without a verified witness; no UNSAT inference is permitted.",
             "active_lanes": active_lanes, "lanes_completed": len(outcomes),
             "best_satisfied_clauses": max((x.get("best_satisfied_clauses", 0) for x in outcomes), default=0),
             "total_clauses": len(clauses),
             "deep_nodes_pruned": sum(x.get("deep_nodes_pruned", 0) for x in outcomes),
-            "best_spectral_score": max((Fraction(x.get("best_spectral_score", "0")) for x in outcomes), default=Fraction(0)).__str__(),
-            "spectral_ranking_active": evaluator is not None,
-            "spectral_profile_sha256": spectral_profile_hash}
+            "certified_eigenspace_candidates": sum(
+                x.get("certified_eigenspace_candidates", 0) for x in outcomes),
+            "spectral_ranking_active": any(
+                x.get("certified_eigenspace_candidates", 0) > 0 for x in outcomes)}
         self.ledger.append("SAT_CAMPAIGN_UNKNOWN", outcome)
         outcome["merkle_root"] = self.ledger.root
         return outcome
