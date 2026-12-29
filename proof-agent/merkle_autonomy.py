@@ -21,6 +21,11 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from m311_spectral_bridge import (
+    CoupledM311State, certify_candidate_eigenspace, decode_assignment,
+    encode_assignment, encode_cnf, mutate_geometry,
+)
+
 LOGICAL_AGENT_CAPACITY = 77_000_000_000_000
 MAX_LANES = 100
 ENGINE_VERSION = "m311-merkle-autonomy/0.1"
@@ -127,51 +132,6 @@ class LaneResult:
     artifact_hash: str | None = None
 
 
-def validate_spectral_profile(profile: dict[str, Any]) -> tuple[Fraction, int, tuple[Fraction, ...]]:
-    """Read exact rational spectral data; floats are deliberately rejected."""
-    if not isinstance(profile, dict):
-        raise ValueError("m311_spectral must be an object")
-    def rational(value: Any) -> Fraction:
-        if (not isinstance(value, list) or len(value) != 2 or
-                any(type(x) is not int for x in value) or value[1] <= 0):
-            raise ValueError("spectral rationals must be [integer_numerator, positive_denominator]")
-        return Fraction(value[0], value[1])
-    eigenvalue = rational(profile.get("eigenvalue"))
-    dimension = profile.get("eigenspace_dimension")
-    vector = profile.get("eigenvector")
-    if type(dimension) is not int or dimension < 0:
-        raise ValueError("eigenspace_dimension must be a nonnegative integer")
-    if not isinstance(vector, list) or len(vector) != 4:
-        raise ValueError("eigenvector must contain exactly four rational coordinates")
-    return eigenvalue, dimension, tuple(rational(x) for x in vector)
-
-
-def boolean_plucker_projection(bits: list[bool]) -> tuple[int, int, int, int, int, int]:
-    """Eight-bit parity projection used only for ranking, never SAT semantics."""
-    features = [bool(bits[i]) if i < len(bits) else False for i in range(8)]
-    u = [int(x) for x in features[:4]]
-    v = [int(x) for x in features[4:]]
-    p12 = u[0] * v[1] - u[1] * v[0]
-    p13 = u[0] * v[2] - u[2] * v[0]
-    p14 = u[0] * v[3] - u[3] * v[0]
-    p23 = u[1] * v[2] - u[2] * v[1]
-    p24 = u[1] * v[3] - u[3] * v[1]
-    p34 = u[2] * v[3] - u[3] * v[2]
-    assert p12 * p34 - p13 * p24 + p14 * p23 == 0
-    return (p12, p13, p14, p23, p24, p34)
-
-
-def m311_spectral_participation(bits: list[bool],
-        profile: dict[str, Any]) -> Fraction:
-    """Exact score matching M311_Spectral_Population_Ranking.lean."""
-    eigenvalue, dimension, eigenvector = validate_spectral_profile(profile)
-    plucker = boolean_plucker_projection(bits)
-    vector_mass = sum((abs(x) for x in eigenvector), Fraction(0))
-    plucker_mass = sum(abs(x) for x in plucker)
-    return (abs(eigenvalue) * dimension *
-        (1 + vector_mass) * (1 + plucker_mass))
-
-
 def verify_sat_witness(variables: int, clauses: list[list[int]], assignment: list[bool]) -> bool:
     if len(assignment) != variables or any(type(v) is not bool for v in assignment):
         return False
@@ -201,79 +161,162 @@ class Individual:
     bits: list[bool]
     score: int
     digest: str
-    spectral_score_num: int = 0
-    spectral_score_den: int = 1
+    geometry: CoupledM311State
+    assignment_frames: tuple
+    violations: int
+    coupling_energy: int
+    principal_eigenvalue: float
+    trace_square: int
+    trace: int
+    eigenspace_alignment_lower: Fraction
+    spectral_separation_lower: Fraction
+    spectral_matrix_sha256: str | None
 
     @property
     def spectral_score(self) -> Fraction:
-        return Fraction(self.spectral_score_num, self.spectral_score_den)
+        return self.eigenspace_alignment_lower
+
+    @property
+    def rank_key(self) -> tuple:
+        # Run46 ordering: certified top-eigenspace alignment and separation
+        # lead the within-front key; original-CNF verification remains separate.
+        return (-self.eigenspace_alignment_lower, -self.spectral_separation_lower,
+            self.violations, self.coupling_energy, self.principal_eigenvalue,
+            self.trace_square, self.trace, tuple(self.bits))
+
+
+def _pareto_dominates(left: Individual, right: Individual) -> bool:
+    no_worse = (left.violations <= right.violations
+        and left.coupling_energy <= right.coupling_energy
+        and left.eigenspace_alignment_lower >= right.eigenspace_alignment_lower
+        and left.spectral_separation_lower >= right.spectral_separation_lower)
+    strictly_better = (left.violations < right.violations
+        or left.coupling_energy < right.coupling_energy
+        or left.eigenspace_alignment_lower > right.eigenspace_alignment_lower
+        or left.spectral_separation_lower > right.spectral_separation_lower)
+    return no_worse and strictly_better
+
+
+def pareto_survival_order(population: list[Individual]) -> list[Individual]:
+    """Run46 O(N²) nondominated-front survival over SAT, IHO, and certified spectrum."""
+    count = len(population)
+    if count < 2:
+        return list(population)
+    dominates: list[list[int]] = [[] for _ in range(count)]
+    domination_count = [0] * count
+    for i in range(count):
+        for j in range(i+1, count):
+            if _pareto_dominates(population[i], population[j]):
+                dominates[i].append(j)
+                domination_count[j] += 1
+            elif _pareto_dominates(population[j], population[i]):
+                dominates[j].append(i)
+                domination_count[i] += 1
+    front = [i for i, degree in enumerate(domination_count) if degree == 0]
+    ordered: list[Individual] = []
+    while front:
+        front.sort(key=lambda i: population[i].rank_key)
+        ordered.extend(population[i] for i in front)
+        next_front: list[int] = []
+        for i in front:
+            for j in dominates[i]:
+                domination_count[j] -= 1
+                if domination_count[j] == 0:
+                    next_front.append(j)
+        front = next_front
+    return ordered
 
 
 class BooleanPopulation:
-    """Boolean fitness plus exact-rational M-311 spectral participation ranking."""
-    def __init__(self, variables: int, clauses: list[list[int]], population: int,
-                 seed: int, evaluator: Callable[[list[bool]], Fraction] | None = None):
+    """M-311 factor/Plucker/IHO population with Run46 certified eigenspace survival."""
+    MAX_CERTIFIED_FACTOR_NODES = 96
+
+    def __init__(self, variables: int, clauses: list[list[int]], population: int, seed: int):
         self.n, self.clauses = variables, clauses
         self.size = max(16, min(4096, population))
         self.rng = random.Random(seed)
-        self.evaluator = evaluator
-        self.members = [self._individual([bool(self.rng.getrandbits(1)) for _ in range(variables)])
-                        for _ in range(self.size)]
+        signed_clauses = tuple(tuple((abs(lit)-1, lit > 0) for lit in clause)
+                               for clause in clauses)
+        self.source_geometry = CoupledM311State.seed(encode_cnf(variables, signed_clauses))
+        self.factor_nodes = len(self.source_geometry.source.factors)
+        self.spectral_enabled = 0 < self.factor_nodes <= self.MAX_CERTIFIED_FACTOR_NODES
+        self.members = [self._individual(
+            [bool(self.rng.getrandbits(1)) for _ in range(variables)],
+            mutate_geometry(self.source_geometry, seed+i+1))
+            for i in range(self.size)]
         self.generation = 0
 
     def _score(self, bits: list[bool]) -> int:
-        return sum(any(bits[abs(lit) - 1] == (lit > 0) for lit in clause)
+        return sum(any(bits[abs(lit)-1] == (lit > 0) for lit in clause)
                    for clause in self.clauses)
 
-    def _individual(self, bits: list[bool]) -> Individual:
-        spectral = self.evaluator(bits) if self.evaluator else Fraction(0)
-        spectral = Fraction(spectral)
-        return Individual(bits, self._score(bits),
-            sha256(canonical([int(x) for x in bits])),
-            spectral.numerator, spectral.denominator)
-
-    @staticmethod
-    def rank_key(item: Individual) -> tuple[int, Fraction, str]:
-        # Boolean clause fitness remains primary; spectral participation is an
-        # actual secondary selection coordinate, not diagnostic-only telemetry.
-        return (item.score, item.spectral_score, item.digest)
+    def _individual(self, bits: list[bool], geometry: CoupledM311State) -> Individual:
+        assignment = tuple(bool(x) for x in bits)
+        frames = encode_assignment(assignment)
+        if decode_assignment(frames) != assignment:
+            raise ValueError("assignment Plucker frame failed exact round trip")
+        if not geometry.invariant_report():
+            raise ValueError("candidate geometry failed source/Plucker invariants")
+        trace, trace_square = geometry.spectral_invariants()
+        eigenvalues, _ = geometry.eigensystem()
+        principal = eigenvalues[0] if eigenvalues else 0.0
+        cert = (certify_candidate_eigenspace(geometry, assignment, bits=10)
+                if self.spectral_enabled else None)
+        alignment = cert.alignment_lower if cert is not None else Fraction(-1)
+        separation = cert.spectral_separation_lower if cert is not None else Fraction(-1)
+        chart_state = [chart.bivector.as_tuple() for chart in geometry.charts]
+        digest = sha256(canonical({"assignment": [int(x) for x in assignment],
+                                   "plucker_charts": chart_state}))
+        score = self._score(bits)
+        return Individual(bits[:], score, digest, geometry, frames,
+            len(self.clauses)-score, geometry.coupling_energy(), principal,
+            trace_square, trace, alignment, separation,
+            cert.matrix_sha256 if cert is not None else None)
 
     def evolve(self) -> Individual:
-        ranked = sorted(self.members, key=self.rank_key, reverse=True)
-        elite_count = max(2, self.size // 10)
-        next_gen = [Individual(x.bits[:], x.score, x.digest,
-            x.spectral_score_num, x.spectral_score_den) for x in ranked[:elite_count]]
-        # Selection pressure, recombination, mutation, dithering, and diversity retention.
+        ranked = pareto_survival_order(self.members)
+        elite_count = max(2, self.size//10)
+        next_gen = list(ranked[:elite_count])
         while len(next_gen) < self.size:
-            pool = ranked[:max(elite_count, self.size // 2)]
+            pool = ranked[:max(elite_count, self.size//2)]
             p1, p2 = self.rng.choice(pool), self.rng.choice(pool)
             child = p1.bits[:]
             if self.n > 1 and self.rng.random() < 0.8:
                 cut = self.rng.randrange(1, self.n)
                 child[cut:] = p2.bits[cut:]
-            mutation_rate = min(0.20, 0.01 + 0.02 * (self.generation % 10) / 9)
+            mutation_rate = min(0.20, 0.01+0.02*(self.generation % 10)/9)
             for i in range(self.n):
                 if self.rng.random() < mutation_rate:
                     child[i] = not child[i]
-            # Dither one randomly selected bit to maintain exploration.
             if self.n and self.rng.random() < 0.15:
                 j = self.rng.randrange(self.n)
                 child[j] = not child[j]
-            next_gen.append(self._individual(child))
-        # Preserve distinct genomes before filling duplicate slots.
+            mask = tuple(bool(self.rng.getrandbits(1)) for _ in p1.geometry.charts)
+            geometry = p1.geometry.recombine(p2.geometry, mask)
+            geometry = mutate_geometry(geometry,
+                self.rng.randrange(1 << 30) + self.generation*131071)
+            next_gen.append(self._individual(child, geometry))
         unique: dict[str, Individual] = {}
         for item in next_gen:
             unique.setdefault(item.digest, item)
-        if len(unique) < self.size:
-            for item in ranked:
-                unique.setdefault(item.digest, item)
-                if len(unique) >= self.size:
-                    break
+        for item in ranked:
+            if len(unique) >= self.size:
+                break
+            unique.setdefault(item.digest, item)
         distinct = list(unique.values())
-        # Keep configured population width when the Boolean space is small.
-        self.members = (distinct + [distinct[i % len(distinct)] for i in range(self.size - len(distinct))])[:self.size]
+        self.members = pareto_survival_order(distinct)
+        if not self.members:
+            raise RuntimeError("M-311 population unexpectedly became empty")
+        if len(self.members) < self.size:
+            self.members += [self.members[i % len(self.members)]
+                             for i in range(self.size-len(self.members))]
+        self.members = self.members[:self.size]
         self.generation += 1
-        return max(self.members, key=self.rank_key)
+        return self.members[0]
+
+    @property
+    def certified_spectral_count(self) -> int:
+        return sum(1 for x in self.members if x.spectral_matrix_sha256 is not None)
 
 
 @dataclass(frozen=True)
