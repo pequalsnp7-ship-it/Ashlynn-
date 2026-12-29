@@ -49,7 +49,7 @@ class FullBroadcastTests(unittest.TestCase):
         self.assertEqual(r["network_acceptance"], "NOT_SUBMITTED")
         r = full_broadcast_report(mode="SOLO", payout_address=PAYOUT,
                                   block_bytes=GENESIS_HEADER + b"\x01" + b"\x00" * 10,
-                                  rpc_submit_result={"result": None})
+                                  rpc_submit_result={"result": None}, submitted=True)
         self.assertEqual(r["network_acceptance"],
                          "SUBMISSION_RESPONSE_RECEIVED_NOT_CHAIN_CONFIRMED")
 
