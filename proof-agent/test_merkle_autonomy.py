@@ -1,11 +1,12 @@
 """Tests for the Merkle-rooted M-311 autonomy coordinator."""
 import unittest
-from fractions import Fraction
-
 from merkle_autonomy import (
     AshlynnAutonomy, BooleanPopulation, DeepNodePruner, MerkleNode, MerkleLedger,
-    WorkItem, boolean_plucker_projection, m311_spectral_participation,
-    validate_cnf, verify_sat_witness,
+    WorkItem, pareto_survival_order, validate_cnf, verify_sat_witness,
+)
+from m311_spectral_bridge import (
+    CoupledM311State, certify_candidate_eigenspace, decode_assignment,
+    encode_assignment, encode_cnf,
 )
 
 
@@ -22,46 +23,54 @@ class MerkleAutonomyTests(unittest.TestCase):
         proof = ledger.inclusion_proof(0)
         self.assertTrue(ledger.verify_inclusion(proof["leaf_hash"], proof, ledger.root))
 
-    def test_boolean_projection_is_exact_klein_feature_and_spectral_score(self):
-        profile = {"eigenvalue": [2, 3], "eigenspace_dimension": 2,
-                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
-        zero = [False] * 8
-        e12 = [True, False, False, False, False, True, False, False]
-        self.assertEqual((0, 0, 0, 0, 0, 0), boolean_plucker_projection(zero))
-        self.assertEqual((1, 0, 0, 0, 0, 0), boolean_plucker_projection(e12))
-        self.assertEqual(Fraction(8, 3), m311_spectral_participation(zero, profile))
-        self.assertEqual(Fraction(16, 3), m311_spectral_participation(e12, profile))
+    def test_assignment_plucker_round_trip_and_klein_invariants(self):
+        bits = (False, True, True, False)
+        frames = encode_assignment(bits)
+        self.assertEqual(bits, decode_assignment(frames))
+        self.assertTrue(all(frame.klein_residual == 0 for frame in frames))
 
-    def test_spectral_participation_changes_population_selection(self):
-        profile = {"eigenvalue": [1, 1], "eigenspace_dimension": 1,
-                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
-        population = BooleanPopulation(8, [], 16, 311,
-            evaluator=lambda bits: m311_spectral_participation(bits, profile))
-        low = population._individual([False] * 8)
-        high = population._individual([True, False, False, False, False, True, False, False])
-        self.assertGreater(high.spectral_score, low.spectral_score)
-        self.assertGreater(population.rank_key(high), population.rank_key(low))
+    def test_run46_certified_eigenspace_changes_pareto_survival(self):
+        # Same exact Run46 smoke fixture: equal clause violations and IHO energy,
+        # but candidate A has a strictly stronger certified top-eigenspace bound.
+        clauses = [[(0, False), (1, False)], [(1, True)]]
+        geometry = CoupledM311State.seed(encode_cnf(2, clauses))
+        candidate_a = (False, False)
+        candidate_b = (True, False)
+        cert_a = certify_candidate_eigenspace(geometry, candidate_a, bits=10)
+        cert_b = certify_candidate_eigenspace(geometry, candidate_b, bits=10)
+        self.assertIsNotNone(cert_a)
+        self.assertIsNotNone(cert_b)
+        self.assertEqual(1, sum(not any(
+            bits[v] == positive for v, positive in clause) for clause in clauses
+            for bits in [candidate_a]))
+        self.assertEqual(cert_a.spectral_separation_lower, cert_b.spectral_separation_lower)
+        self.assertGreater(cert_a.alignment_lower, cert_b.alignment_lower)
+        population = BooleanPopulation(2, [[-1, -2], [2]], 16, 311)
+        ranked_a = population._individual(list(candidate_a), geometry)
+        ranked_b = population._individual(list(candidate_b), geometry)
+        self.assertEqual(ranked_a.violations, ranked_b.violations)
+        self.assertEqual(ranked_a.coupling_energy, ranked_b.coupling_energy)
+        self.assertLess(ranked_a.rank_key, ranked_b.rank_key)
+        self.assertIs(pareto_survival_order([ranked_b, ranked_a])[0], ranked_a)
 
-    def test_spectral_metadata_does_not_change_cnf_identity(self):
-        profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 1,
-                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
-        formula = {"variables": 8, "clauses": []}
-        plain = AshlynnAutonomy(lanes=1).solve_sat(
-            formula, generations=2, population=16, seed=311)
-        ranked = AshlynnAutonomy(lanes=1).solve_sat(
-            {**formula, "m311_spectral": profile},
-            generations=2, population=16, seed=311, spectral_profile=profile)
-        self.assertEqual(plain["artifact"]["cnf_sha256"], ranked["artifact"]["cnf_sha256"])
+    def test_population_geometry_is_mutated_and_remains_plucker_valid(self):
+        population = BooleanPopulation(2, [[-1, -2], [2]], 16, 311)
+        self.assertTrue(population.source_geometry.invariant_report())
+        for member in population.members:
+            self.assertTrue(member.geometry.invariant_report())
+            self.assertEqual(tuple(member.bits), decode_assignment(member.assignment_frames))
 
-    def test_campaign_records_spectral_ranking_as_active(self):
-        profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 3,
-                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
-        engine = AshlynnAutonomy(lanes=100)
-        result = engine.solve_sat({"variables": 8, "clauses": []},
-            generations=2, population=16, seed=311, spectral_profile=profile)
-        self.assertEqual("SAT", result["status"])
-        self.assertTrue(result["artifact"]["spectral_ranking_active"])
-        self.assertEqual(64, len(result["artifact"]["spectral_profile_sha256"]))
+    def test_spectral_certificate_is_candidate_specific_and_fail_closed(self):
+        clauses = [[(0, False), (1, False)], [(1, True)]]
+        geometry = CoupledM311State.seed(encode_cnf(2, clauses))
+        a = certify_candidate_eigenspace(geometry, (False, False), bits=10)
+        b = certify_candidate_eigenspace(geometry, (True, False), bits=10)
+        self.assertIsNotNone(a)
+        self.assertIsNotNone(b)
+        self.assertEqual(a.matrix_sha256, b.matrix_sha256)
+        self.assertNotEqual(a.alignment_lower, b.alignment_lower)
+        empty = CoupledM311State.seed(encode_cnf(2, []))
+        self.assertIsNone(certify_candidate_eigenspace(empty, (False, False), bits=10))
 
     def test_sat_witness_is_independently_checked(self):
         formula = {"variables": 2, "clauses": [[1, 2], [-1, 2]]}
