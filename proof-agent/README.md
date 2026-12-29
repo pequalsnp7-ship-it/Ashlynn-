@@ -88,3 +88,31 @@ Dense exact eigenspace certification is currently capped at 32 literal-factor
 nodes to bound cost. Above that cap, the Boolean/IHO population still runs,
 but spectral ranking is explicitly marked uncertified/inactive. This is an
 engineering cap, not a polynomial-time theorem.
+
+
+## Bitcoin mainnet RPC adapter (Ashlynn1)
+
+The optional controller adapter in `bitcoin_mainnet_rpc.py` talks to a Bitcoin
+mainnet JSON-RPC provider. Configure the endpoint as the environment variable
+`ASHLYNN_BTC_RPC_URL`; never commit the URL or its access token. Run from this
+directory with:
+
+```bash
+export ASHLYNN_BTC_RPC_URL='https://YOUR_BITCOIN_MAINNET_RPC_ENDPOINT'
+python bitcoin_mainnet_rpc.py
+python -m unittest test_bitcoin_mainnet_rpc.py
+```
+
+The adapter requests a SegWit block template using `getblocktemplate`, emits
+credential-free template telemetry, and exposes `submit_block` for a complete
+serialized candidate block produced by a separate hash worker. It checks the
+candidate's 80-byte header and mainnet compact-target proof of work before
+calling `submitblock`. It does not assemble the coinbase/transactions, perform
+ASIC hashing, or independently validate every block-consensus rule.
+
+The three-stage phone governor is MONITOR / PREPARE / ACTIVE. Its worker counts
+are orchestration limits, not measured hash rate. A phone can supervise the
+process; competitive mainnet hashing requires an external ASIC or pool/Stratum
+worker. A JSON-RPC template endpoint alone does not provide that hashing
+capacity. A Lean SHA-256d/PoW theorem receipt is a formal check of the hash and
+target logic, not a proof that a submitted block is accepted by the network.
