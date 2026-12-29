@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
-      - "ASHLYNN_M311_GBT_BOOLEAN_STATE.py"
+      - "ASHLYNN_M311_GBT_BOOLEAN_STATE.py"\n      - "ASHLYNN_M311_TUNING_GOVERNOR.py"
       - "ASHLYNN_GAMMA_LAUNCHER.py"
       - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
       - "ASHLYNN_ASIC_BRIDGE.py"
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile miner components
-        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_M311_GBT_BOOLEAN_STATE.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_M311_GBT_BOOLEAN_STATE.py ASHLYNN_M311_TUNING_GOVERNOR.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
       - name: Run SHA-256d and Boolean header self-test
         run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
       - name: Run GBT transaction and M-311 Boolean-state self-test
