@@ -82,7 +82,7 @@ class MerkleLedger:
             sibling = index - 1 if index % 2 else index + 1
             steps.append({"side": "left" if index % 2 else "right",
                           "hash": level[sibling]})
-            level = [sha256(bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1]))
+            level = [merkle_digest(bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1]))
                      for i in range(0, len(level), 2)]
             index //= 2
         return {"index": original, "leaf_hash": self._leaves[original], "steps": steps}
