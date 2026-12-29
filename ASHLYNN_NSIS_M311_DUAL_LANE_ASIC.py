@@ -207,9 +207,12 @@ def main():
 
     print("Telemetry uses identical fields and the same sampling instant for both lanes.", flush=True)
     while True:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pollers:
+            pool_future = pollers.submit(lane_snapshot, "POOL", pool_device, password)
+            solo_future = pollers.submit(lane_snapshot, "SOLO", solo_device, password)
+            pool_data = pool_future.result()
+            solo_data = solo_future.result()
         stamp = datetime.now(timezone.utc).isoformat()
-        pool_data = lane_snapshot("POOL", pool_device, password)
-        solo_data = lane_snapshot("SOLO", solo_device, password)
         def number(obj, key):
             try:
                 return float(obj[key])
