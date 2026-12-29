@@ -126,17 +126,21 @@ def coinbase_tx(height: int, value: int, payout_script: bytes,
         full = stripped
     return full, sha256d(stripped)
 
-def rpc(url: str, user: str, password: str, method: str, params: list):
+def rpc(url: str, user: str | None, password: str | None, method: str, params: list):
     body = json.dumps({"jsonrpc":"2.0","id":"ashlynn-m311","method":method,"params":params}).encode()
     req = urllib.request.Request(url, body, {"Content-Type":"application/json"})
-    token = base64.b64encode((user+":"+password).encode()).decode()
-    req.add_header("Authorization", "Basic " + token)
+    if user is not None and password is not None:
+        basic = base64.b64encode((user+":"+password).encode()).decode()
+        req.add_header("Authorization", "Basic " + basic)
+    bearer = os.environ.get("CHAINSTACK_RPC_BEARER_TOKEN")
+    if bearer:
+        req.add_header("Authorization", "Bearer " + bearer)
     try:
         with urllib.request.urlopen(req, timeout=90) as response:
             obj = json.loads(response.read())
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Bitcoin Core RPC HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
-    if obj.get("error"): raise RuntimeError(f"Bitcoin Core RPC {method}: {obj['error']}")
+        raise RuntimeError(f"Bitcoin RPC HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
+    if obj.get("error"): raise RuntimeError(f"Bitcoin RPC {method}: {obj['error']}")
     return obj["result"]
 
 def credentials(args):
@@ -144,8 +148,11 @@ def credentials(args):
         with open(args.cookie, encoding="utf-8") as f: line = f.read().strip()
         if ":" not in line: raise ValueError("malformed Bitcoin Core cookie")
         return tuple(line.split(":", 1))
-    if args.rpcuser and args.rpcpassword: return args.rpcuser, args.rpcpassword
-    raise SystemExit("Provide --cookie (recommended) or both --rpcuser and --rpcpassword")
+    user = args.rpcuser or os.environ.get("CHAINSTACK_RPC_USER")
+    password = args.rpcpassword or os.environ.get("CHAINSTACK_RPC_PASSWORD")
+    if bool(user) != bool(password):
+        raise SystemExit("Set both CHAINSTACK_RPC_USER and CHAINSTACK_RPC_PASSWORD, or neither")
+    return user, password
 
 def self_test():
     assert hashlib.sha256(b"abc").hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -180,9 +187,10 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description="Ashlynn NSIS / M-311 Bitcoin Core solo miner")
-    ap.add_argument("--rpcurl", default="http://127.0.0.1:8332/")
+    ap.add_argument("--rpcurl", default=os.environ.get("CHAINSTACK_RPC_URL", "http://127.0.0.1:8332/"), help="RPC URL; set CHAINSTACK_RPC_URL securely")
     ap.add_argument("--rpcuser"); ap.add_argument("--rpcpassword")
-    ap.add_argument("--cookie", help="Bitcoin Core .cookie file (recommended)")
+    ap.add_argument("--cookie", help="Bitcoin Core .cookie file (local node only)")
+    ap.add_argument("--check-connection", action="store_true", help="verify mainnet and GBT, then exit")
     ap.add_argument("--payout-script", help="hex-encoded scriptPubKey; obtain with getaddressinfo")
     ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")
     ap.add_argument("--engine", choices=("m311", "sequential"), default="m311", help="M-311 Boolean-population candidate generation (default) or baseline sequential nonce enumeration")
@@ -192,15 +200,20 @@ def main():
     if args.self_test:
         self_test()
         if not args.payout_script: return
-    if not args.payout_script: raise SystemExit("--payout-script is required for mining")
-    payout = bytes.fromhex(args.payout_script)
-    if not payout: raise SystemExit("payout script cannot be empty")
+    if not args.payout_script and not args.check_connection: raise SystemExit("--payout-script is required for mining")
+    payout = bytes.fromhex(args.payout_script) if args.payout_script else b""
+    if args.payout_script and not payout: raise SystemExit("payout script cannot be empty")
     if args.refresh < 1 or args.report < 1: raise SystemExit("--refresh and --report must be positive")
     user, password = credentials(args)
     info = rpc(args.rpcurl, user, password, "getblockchaininfo", [])
     if info.get("chain") != "main":
         raise SystemExit(f"Refusing non-mainnet node (chain={info.get('chain')!r}); remove this guard only for deliberate testing.")
-    print(f"Connected to Bitcoin Core mainnet. Candidate engine={args.engine}; SHA256d consensus verification enabled; Python CPU is not competitive.", flush=True)
+    print(f"Connected to Bitcoin mainnet RPC. chain=main blocks={info.get('blocks')} headers={info.get('headers')}", flush=True)
+    if args.check_connection:
+        probe = rpc(args.rpcurl, user, password, "getblocktemplate", [{"rules":["segwit"]}])
+        print(f"PASS: mainnet GBT available; height={probe.get('height')} txs={len(probe.get('transactions', []))}; connection test only, no mining started.", flush=True)
+        return
+    print(f"Mining requested. Candidate engine={args.engine}; exact SHA256d verification enabled; Python CPU is not competitive.", flush=True)
     total = 0
     while True:
         tmpl = rpc(args.rpcurl, user, password, "getblocktemplate", [{"rules":["segwit"]}])
