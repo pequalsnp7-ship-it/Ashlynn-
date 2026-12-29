@@ -17,6 +17,7 @@ from typing import Any
 
 from bitcoin_consensus import BitcoinHeader, decode_compact_target, valid_proof_of_work
 from solo_governor import SoloEvidence, SoloGovernor
+from bitcoin_broadcast import full_broadcast_report
 
 
 GBT_PARAMS = [{
@@ -122,6 +123,51 @@ class BitcoinMainnetRPC:
             )
         return self.submit_block(block_hex, workid)
 
+    def submit_block_report(
+        self,
+        block_hex: str,
+        *,
+        payout_address: str,
+        workid: str | None = None,
+    ) -> dict[str, Any]:
+        """Submit a full block and return a lossless report plus chain check."""
+        if not isinstance(block_hex, str) or len(block_hex) % 2:
+            raise ValueError("block_hex must be even-length hexadecimal")
+        try:
+            raw_block = bytes.fromhex(block_hex)
+        except ValueError:
+            raise ValueError("block_hex contains non-hexadecimal characters") from None
+        if len(raw_block) <= 81:
+            raise BitcoinRPCError("broadcast requires a full serialized block, not a header")
+        header = BitcoinHeader.parse(raw_block[:80])
+        if not valid_proof_of_work(header):
+            raise ValueError("candidate header does not satisfy mainnet compact-target PoW")
+        submit_result = self.submit_block(block_hex, workid)
+        active_chain_verified = False
+        chain_check: dict[str, Any] | None = None
+        try:
+            chain_check = self.call("getblockheader", [header.hash_hex(), True])
+            active_chain_verified = (
+                isinstance(chain_check, dict)
+                and type(chain_check.get("confirmations")) is int
+                and chain_check["confirmations"] > 0
+            )
+        except BitcoinRPCError:
+            chain_check = None
+        report = full_broadcast_report(
+            mode="SOLO", payout_address=payout_address, block_bytes=raw_block,
+            rpc_submit_result=submit_result, submitted=True,
+            active_chain_verified=active_chain_verified,
+        )
+        report["candidate"]["header"]["block_hash"] = header.hash_hex()
+        report["node_chain_lookup_raw"] = chain_check
+        report["confirmations_decimal"] = (
+            str(chain_check["confirmations"])
+            if isinstance(chain_check, dict) and type(chain_check.get("confirmations")) is int
+            else None
+        )
+        return report
+
     def submit_block(self, block_hex: str, workid: str | None = None) -> Any:
         if not isinstance(block_hex, str) or len(block_hex) < 160 or len(block_hex) % 2:
             raise ValueError("block_hex must be even-length hex containing an 80-byte header")
@@ -156,16 +202,26 @@ def template_summary(template: dict[str, Any]) -> dict[str, Any]:
     """Safe telemetry only; never includes the RPC endpoint or credentials."""
     bits = int(template["bits"], 16)
     target = decode_compact_target(bits)
+    coinbase_sats = template.get("coinbasevalue")
+    txs = template.get("transactions", [])
     return {
-        "height": int(template["height"]),
-        "previous_block": str(template["previousblockhash"]),
-        "bits": str(template["bits"]),
+        "height_decimal": str(int(template["height"])),
+        "previous_block_hash_full": str(template["previousblockhash"]),
+        "nBits_hex_full": f"{bits:08x}",
+        "target_decimal_full": str(target.target),
+        "target_hex_256_full": f"{target.target:064x}",
         "target_valid": not target.negative and not target.overflow and target.target > 0,
-        "transaction_count": len(template.get("transactions", [])),
-        "coinbase_value_sats": template.get("coinbasevalue"),
-        "workid_present": bool(template.get("workid")),
+        "transaction_count_decimal": str(len(txs)),
+        "transaction_ids_full": [str(tx["txid"]) for tx in txs if "txid" in tx],
+        "coinbase_value_satoshis_full": str(coinbase_sats) if coinbase_sats is not None else None,
+        "coinbase_value_btc_exact": (
+            f"{coinbase_sats // 100000000}.{coinbase_sats % 100000000:08d}"
+            if type(coinbase_sats) is int else None
+        ),
+        "workid_full": str(template["workid"]) if template.get("workid") is not None else None,
         "segwit_rule": "segwit" in template.get("rules", []),
-        "warnings_present": bool(template.get("warnings")),
+        "warnings_full": template.get("warnings"),
+        "display_policy": "FULL_PRECISION_NO_TRUNCATION",
     }
 
 
