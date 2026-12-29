@@ -18,7 +18,8 @@ class FullBroadcastTests(unittest.TestCase):
         self.assertEqual(len(r["header_hex"]), 160)
         self.assertEqual(len(r["sha256d_display_hash"]), 64)
         self.assertEqual(len(r["target_hex_256"]), 64)
-        self.assertEqual(r["nonce_hex"], "1dac2b7c")
+        self.assertEqual(r["nonce_hex"], "7c2bac1d")
+        self.assertEqual(r["nonce_wire_hex"], "1dac2b7c")
         self.assertEqual(r["sha256d_display_hash"],
                          "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f")
 
