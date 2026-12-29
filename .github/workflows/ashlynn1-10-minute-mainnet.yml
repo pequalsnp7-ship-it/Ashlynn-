@@ -1,0 +1,44 @@
+name: Ashlynn1 10-minute Bitcoin mainnet run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mine:
+    name: Ashlynn1 bounded mainnet mining run (10 minutes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CHAINSTACK_RPC_URL: ${{ secrets.CHAINSTACK_RPC_URL }}
+      CHAINSTACK_RPC_USER: ${{ secrets.CHAINSTACK_RPC_USER }}
+      CHAINSTACK_RPC_PASSWORD: ${{ secrets.CHAINSTACK_RPC_PASSWORD }}
+      CHAINSTACK_RPC_BEARER_TOKEN: ${{ secrets.CHAINSTACK_RPC_BEARER_TOKEN }}
+      ASHLYNN_PAYOUT_SCRIPT: ${{ secrets.ASHLYNN_PAYOUT_SCRIPT }}
+    steps:
+      - name: Validate required secrets without printing them
+        shell: bash
+        run: |
+          test -n "$CHAINSTACK_RPC_URL" || { echo "::error::Missing CHAINSTACK_RPC_URL Actions secret"; exit 1; }
+          test -n "$ASHLYNN_PAYOUT_SCRIPT" || { echo "::error::Missing ASHLYNN_PAYOUT_SCRIPT Actions secret (hex scriptPubKey)"; exit 1; }
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile miner
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_M311_MAINNET_ENGINE.py
+      - name: Run Ashlynn1 for at most 10 minutes
+        shell: bash
+        run: |
+          set +e
+          timeout --signal=INT --kill-after=15s 10m python -u ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --payout-script "$ASHLYNN_PAYOUT_SCRIPT" --engine m311 --report 5 --refresh 20
+          code=$?
+          if [ "$code" -eq 124 ] || [ "$code" -eq 130 ]; then
+            echo "Ashlynn1 reached the 10-minute run limit; runner is stopping."
+            exit 0
+          fi
+          exit "$code"
