@@ -85,6 +85,12 @@ jobs:
       - name: Test Bitcoin header serialization and SHA-256d vectors
         run: python3 -m unittest discover -s proof-agent -p 'test_bitcoin_consensus.py' -v
 
+      - name: Test Ashlynn1 exclusive mainnet modes
+        run: python3 -m unittest discover -s proof-agent -p 'test_bitcoin_mode_controller.py' -v
+
+      - name: Compile mainnet mode controller and API
+        run: python3 -m py_compile proof-agent/bitcoin_mode_controller.py proof-agent/test_bitcoin_mode_controller.py proof-agent/app.py
+
       - name: Compile Bitcoin reference implementation
         run: python3 -m py_compile proof-agent/bitcoin_consensus.py proof-agent/test_bitcoin_consensus.py
 
