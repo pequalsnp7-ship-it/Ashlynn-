@@ -36,7 +36,7 @@ Bitcoin proof obligations through a 100-lane scheduler. Lake builds are
 serialized because they share the same build directory; non-build work can run
 concurrently.
 
-The engine records work events and result artifacts in a SHA-256 Merkle ledger
+The engine records work events and result artifacts in a SHA3-256 Merkle ledger
 (`proof-agent/m311-campaign-ledger.json`). Its Boolean population uses
 selection, recombination, mutation, dithering, and diversity retention. The
 deep-node pruner only removes exact duplicate partial states or a partial
@@ -84,7 +84,7 @@ CNF verifier remains the only SAT acceptance gate. The Lean module
 contract; it does not yet prove the Python eigenspace-certificate checker
 sound or refine Python execution into Lean.
 
-Dense exact eigenspace certification is currently capped at 96 literal-factor
+Dense exact eigenspace certification is currently capped at 32 literal-factor
 nodes to bound cost. Above that cap, the Boolean/IHO population still runs,
 but spectral ranking is explicitly marked uncertified/inactive. This is an
 engineering cap, not a polynomial-time theorem.
