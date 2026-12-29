@@ -3,7 +3,7 @@
 Updated: 2026-12-29
 Working branch: `feat/m311-merkle-autonomy-20261229`
 Base: `main`
-Latest observed feature-branch commit in this work: `3796755216a299a8ad8ff03bceed6ab4d2d2fe64`.
+Latest spectral Lean proof adjustment: `ff929948dd2b64f0c7c075c97b546f91a3e9f0b4`; preceding Python/CNF identity test: `3796755216a299a8ad8ff03bceed6ab4d2d2fe64`.
 
 ## This increment — spectral participation in population ranking
 
@@ -36,6 +36,6 @@ The ranking uses Boolean clause fitness first and this exact-rational score seco
 ## Verification ledger
 
 - Previous CI run #1766 (run ID `52511667414`) passed before this spectral-ranking increment. It does **not** verify the files added or changed in this increment.
-- The current spectral Lean module, new Python tests, and expanded theorem-root audit are **NOT YET VERIFIED** by a new CI run. A workflow lookup for latest commit `3796755216a299a8ad8ff03bceed6ab4d2d2fe64` returned no run.
+- The current spectral Lean module, new Python tests, and expanded theorem-root audit are **NOT YET VERIFIED** by a new CI run. Workflow lookups for the latest Python test commit and spectral Lean proof adjustment returned no run.
 - An attempt to create/update a PR through the connected GitHub integration was rejected with HTTP 403 (resource not accessible). No merge or deployment occurred.
 - Do not mark the current increment complete until the new workflow reports Python tests, Lean build, source scan, and theorem-root audit outcomes.
