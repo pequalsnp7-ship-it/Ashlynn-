@@ -95,7 +95,8 @@ theorem klein_scale_preserves_population_score
       |s.eigenvalue| * (s.eigenspace_dimension : ℚ) *
         (1 + eigenvectorParticipation s) *
         (1 + pluckerCoefficientMass (scale c p)) := by
-  simp [spectralParticipationScore, klein_relation_scale, h]
+  have hscale : KleinRelation (scale c p) := klein_relation_scale c p h
+  simp [spectralParticipationScore, hscale]
 
 end Population
 end M311
