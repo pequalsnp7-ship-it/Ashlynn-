@@ -159,6 +159,7 @@ class TemplateTransaction:
     depends: tuple[int, ...]
     fee: int | None
     weight: int | None
+    sigops: int | None
 
 
 @dataclass(frozen=True)
@@ -318,10 +319,13 @@ def ingest_template(template: dict) -> M311TemplateState:
 
         fee = int(item["fee"]) if "fee" in item else None
         weight = int(item["weight"]) if "weight" in item else None
+        sigops = int(item["sigops"]) if "sigops" in item else None
         if fee is not None and fee < 0:
             raise ValueError(f"transaction {zero_index + 1} has negative fee")
         if weight is not None and weight < 0:
             raise ValueError(f"transaction {zero_index + 1} has negative weight")
+        if sigops is not None and sigops < 0:
+            raise ValueError(f"transaction {zero_index + 1} has negative sigops")
 
         parsed_items.append(TemplateTransaction(
             index=zero_index + 1,
@@ -329,6 +333,7 @@ def ingest_template(template: dict) -> M311TemplateState:
             depends=dependencies,
             fee=fee,
             weight=weight,
+            sigops=sigops,
         ))
         txid_wire.append(bytes.fromhex(parsed.txid)[::-1])
         wtxid_wire.append(bytes.fromhex(parsed.wtxid)[::-1])
@@ -345,11 +350,21 @@ def ingest_template(template: dict) -> M311TemplateState:
 
     # Each field boundary remains explicit. Large transaction payloads remain
     # packed; the Boolean sequence is streamed on demand.
+    metadata_bytes = json.dumps(
+        {key: value for key, value in template.items() if key != "transactions"},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+
     fields: list[PackedBooleanField] = [
+        PackedBooleanField("template_metadata_json", metadata_bytes),
         PackedBooleanField("version_le", _uint32_le(version, "version")),
         PackedBooleanField("previous_block_hash_wire", previous_wire),
         PackedBooleanField("nBits_le", bits_wire),
         PackedBooleanField("curtime_le", _uint32_le(curtime, "curtime")),
+        PackedBooleanField("mintime_le", _uint32_le(mintime, "mintime")),
+        PackedBooleanField("maxtime_le", _uint32_le(maxtime if maxtime is not None else 0xFFFFFFFF, "maxtime")),
         PackedBooleanField("height_le", _u64_le(height, "height")),
         PackedBooleanField("coinbase_value_le", _u64_le(coinbase_value, "coinbasevalue")),
         PackedBooleanField("transaction_count", compact_size(len(parsed_items))),
@@ -363,6 +378,12 @@ def ingest_template(template: dict) -> M311TemplateState:
             PackedBooleanField(prefix + ".wtxid_wire", bytes.fromhex(tx.parsed.wtxid)[::-1]),
             PackedBooleanField(prefix + ".depends", _dependency_bytes(tx.depends)),
         ))
+        if tx.fee is not None:
+            fields.append(PackedBooleanField(prefix + ".fee_sats", _u64_le(tx.fee, prefix + ".fee")))
+        if tx.weight is not None:
+            fields.append(PackedBooleanField(prefix + ".weight", _u64_le(tx.weight, prefix + ".weight")))
+        if tx.sigops is not None:
+            fields.append(PackedBooleanField(prefix + ".sigops", _u64_le(tx.sigops, prefix + ".sigops")))
 
     if witness_commitment is not None:
         fields.append(PackedBooleanField(
@@ -426,6 +447,12 @@ def self_test() -> None:
     assert p_segwit.has_witness
     assert p_segwit.txid != p_segwit.wtxid
     assert parse_transaction(p_segwit.raw) == p_segwit
+
+    # First complete transaction supplied in the user's GBT excerpt.
+    supplied_raw = bytes.fromhex("02000000000101a324f6e816f905756e4c5948f0311486466ecdcb1a7b607cd5b355acdd1ae8000100000000fdffffff020000000000000000076a5d0414011400c81e000000000000160014e7814287fccb5873308d520c81c1fb3b2890478c0246304302205a0a456ab2b1caf8ed4b83c8ef0c583fde70a82ed27ec336d697b360004577b0021f66dcf91d91e3aa420b1da23203529aace416923ad3ae53906cbda4c40756b3012102021a1c748a81bb964158cb9b76cf2857ca447613afb0825316e0b7ff6ec4cda500000000")
+    supplied = parse_transaction(supplied_raw)
+    assert supplied.txid == "3c4bf37537f84f8c789121db80c15c74f49470c7b30299c75a5d0f5d86e56b0a"
+    assert supplied.wtxid == "59d796aeff7df51f426ee0922e4e011ec7cd86a5d7aea8ee43c03b09030d0890"
 
     template = {
         "height": 900000,
