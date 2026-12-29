@@ -172,6 +172,7 @@ jobs:
 
           lake env lean --trust=0 M311_Axiom_Audit.lean > m311-kernel-root-output.txt 2>&1
           KERNEL_RC=$?
+          printf '%s\\n' "$KERNEL_RC" > m311-kernel-audit-exit-code.txt
           cat m311-kernel-root-output.txt >> "$REPORT"
           {
             echo
@@ -207,6 +208,7 @@ jobs:
             m311-build-exit-code.txt
             m311-source-scan.txt
             m311-kernel-root-output.txt
+            m311-kernel-audit-exit-code.txt
             m311-kernel-axiom-audit.txt
 
       - name: Enforce build and axiom-audit results
@@ -216,7 +218,11 @@ jobs:
           BUILD_RC=1
           KERNEL_RC=1
           [ -f m311-build-exit-code.txt ] && BUILD_RC=$(cat m311-build-exit-code.txt)
-          [ -f m311-kernel-root-output.txt ] && ! grep -q 'sorryAx' m311-kernel-root-output.txt && KERNEL_RC=0
+          [ -f m311-kernel-audit-exit-code.txt ] && KERNEL_RC=$(cat m311-kernel-audit-exit-code.txt)
+          if grep -q 'sorryAx' m311-kernel-root-output.txt 2>/dev/null; then
+            echo "FAIL: sorryAx dependency found."
+            KERNEL_RC=1
+          fi
           if [ "$BUILD_RC" -ne 0 ]; then
             echo "FAIL: Lean build failed (exit $BUILD_RC)."
             exit 1
