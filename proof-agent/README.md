@@ -139,3 +139,22 @@ python3 proof-agent/bitcoin_hybrid.py --print-asic-config
 Enter the printed Stratum URL, worker username and password into the ASIC's own configuration page. The worker username is `<ASHLYNN_BTC_ADDRESS>.Ashlynn1`. Keep the Chainstack token out of command history where possible; use a local environment manager or secret store.
 
 **Important separation:** Chainstack GBT work is not automatically the same work issued by HashSolo. In this hybrid mode Chainstack independently observes the network while HashSolo supplies ASIC work. A future true self-hosted Stratum bridge would need its own job construction, coinbase/Merkle/witness handling, share-difficulty accounting, stale-job handling and block submission integration. Do not claim that bridge exists until implemented and tested.
+
+
+## Chunked Boolean encoding of the hybrid Bitcoin problem space
+
+See [ASHLYNN1_PROBLEM_SPACE.md](ASHLYNN1_PROBLEM_SPACE.md) for the ten chunk
+contracts and [bitcoin_problem_chunks.py](bitcoin_problem_chunks.py) for the
+tri-state Boolean encoder. Each proposition uses `known` and `value` bits:
+unknown, false, and true remain distinct. Pool share acceptance is explicitly
+not a block-acceptance predicate. Run offline tests with:
+
+```sh
+cd proof-agent
+python3 -m unittest test_bitcoin_problem_chunks.py
+```
+
+These files implement the encoding and tests; they do not establish that live
+network observations, ASIC shares, full-block construction, node acceptance,
+or candidate-specific Lean receipts have passed. Map each chunk's evidence to
+a real run ID before marking it VERIFIED.
