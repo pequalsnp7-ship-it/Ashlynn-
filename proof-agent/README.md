@@ -56,3 +56,38 @@ polynomial UNSAT certificate, SHA-256d/header/target correctness, and the full
 Bitcoin block-validation bridge remain explicit open obligations. The Lean
 workflow now runs a source scan even if compilation fails and runs an explicit
 exported-theorem `#print axioms` audit when the Lean build succeeds.
+
+
+### Exact-rational spectral population ranking
+
+SAT input may include an optional `m311_spectral` profile alongside `variables`
+and `clauses`:
+
+```json
+{
+  "variables": 8,
+  "clauses": [[1, 2], [-1, 3]],
+  "m311_spectral": {
+    "eigenvalue": [2, 3],
+    "eigenspace_dimension": 2,
+    "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]
+  }
+}
+```
+
+All rationals are exact `[numerator, positive_denominator]` pairs; floating-point
+spectral inputs are rejected. The first eight Boolean features are projected to
+two four-vectors and then to six decomposable Plücker coordinates. This is a
+ranking feature projection only: it does not change CNF semantics or the
+independent SAT witness checker. The exact score is
+`|eigenvalue| × eigenspace_dimension × (1 + eigenvector L1 mass) × (1 + Plücker L1 mass)`.
+Clause fitness is the primary population rank; this spectral score is the
+secondary selection coordinate and is preserved by elite retention. The Lean
+contract is `M311_Spectral_Population_Ranking.lean`.
+
+Important boundary: the repository currently has no recovered spectral
+operator or source-backed Boolean-to-manifold encoder. This adapter consumes
+an explicitly supplied spectral profile and a documented eight-bit ranking
+projection; it does not pretend those missing historical definitions have
+been recovered. A campaign without `m311_spectral` records spectral ranking
+as inactive rather than fabricating spectral values.
