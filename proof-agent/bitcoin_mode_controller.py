@@ -42,6 +42,7 @@ class MainnetModeController:
         previous = self.mode.value if self.mode else None
         self.status = "STOPPED"
         self.mode = None
+        self.last_preflight = None
         self.generation += 1
         return {"accepted": True, "status": self.status,
                 "previous_mode": previous, "mode": None}
@@ -54,6 +55,7 @@ class MainnetModeController:
         # A mode switch always tears down the previous selection first.
         if self.mode is not None and self.mode is not selected:
             self.stop()
+        self.last_preflight = None
         self.mode = selected
         self.status = "SELECTED_NOT_RUNNING"
         self.generation += 1
@@ -69,8 +71,15 @@ class MainnetModeController:
         if self.mode is BitcoinMode.OCEAN_POOL:
             endpoint = self.environ.get("ASHLYNN_OCEAN_STRATUM_URL", "")
             address = self.environ.get("ASHLYNN_BTC_ADDRESS", "")
-            parsed = urlparse(endpoint)
-            if parsed.scheme not in ("stratum+tcp", "stratum+ssl") or not parsed.hostname or not parsed.port:
+            try:
+                parsed = urlparse(endpoint)
+                valid_endpoint = (parsed.scheme in ("stratum+tcp", "stratum+ssl")
+                                  and bool(parsed.hostname) and parsed.port is not None
+                                  and 1 <= parsed.port <= 65535)
+            except ValueError:
+                parsed = urlparse("")
+                valid_endpoint = False
+            if not valid_endpoint:
                 checks["pool_endpoint"] = "MISSING_OR_INVALID"
                 blockers.append("Set ASHLYNN_OCEAN_STRATUM_URL to the official Ocean Stratum endpoint.")
             else:
