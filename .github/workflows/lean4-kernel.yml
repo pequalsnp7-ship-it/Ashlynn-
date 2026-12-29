@@ -43,7 +43,7 @@ jobs:
       - name: Independent forbidden-construct scan
         if: always()
         run: |
-          if grep -nE '\\b(sorry|axiom|native_decide|bv_decide|unsafe)\\b' AshlynnBitcoinKernel.lean; then
+          if grep -nE '\b(sorry|axiom|native_decide|bv_decide|unsafe)\b' AshlynnBitcoinKernel.lean; then
             echo "Forbidden proof escape or unsafe construct found"
             exit 1
           fi
@@ -51,21 +51,21 @@ jobs:
       - name: Record SHA-256d proof status
         if: always()
         run: |
-          mkdir -p ../../../../verification-report
+          mkdir -p bitcoin-kernel-report
           {
-            printf 'timestamp_utc: %s\\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            printf 'repository_commit: %s\\n' "$GITHUB_SHA"
-            printf 'run_id: %s\\n' "$GITHUB_RUN_ID"
-            printf 'toolchain: %s\\n' "$(cat lean-toolchain)"
-            printf 'build_step: %s\\n' "${{ steps.sha_build.outcome }}"
-          } > ../../../../verification-report/bitcoin-sha256d-kernel.txt
+            printf 'timestamp_utc: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'repository_commit: %s\n' "$GITHUB_SHA"
+            printf 'run_id: %s\n' "$GITHUB_RUN_ID"
+            printf 'toolchain: %s\n' "$(cat lean-toolchain)"
+            printf 'build_step: %s\n' "${{ steps.sha_build.outcome }}"
+          } > bitcoin-kernel-report/bitcoin-sha256d-kernel.txt
 
       - name: Upload SHA-256d proof record
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bitcoin-sha256d-kernel-${{ github.run_id }}-${{ github.run_attempt }}
-          path: verification-report/bitcoin-sha256d-kernel.txt
+          path: proof-agent/bitcoin-kernel/bitcoin-kernel-report/bitcoin-sha256d-kernel.txt
           if-no-files-found: error
           retention-days: 90
 
