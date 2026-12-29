@@ -15,8 +15,8 @@ jobs:
           python-version: "3.11"
       - name: Compile dashboard backend and worker pool
         run: |
-          python -m py_compile proof-agent/app.py proof-agent/lean_worker_pool.py proof-agent/merkle_autonomy.py proof-agent/autonomous_campaign.py proof-agent/source_audit.py
-          PYTHONPATH=proof-agent python -c "from autonomous_campaign import campaign; from merkle_autonomy import AshlynnAutonomy; assert campaign.snapshot()['status'] == 'idle'; assert AshlynnAutonomy(lanes=100).lanes == 100"
+          python -m py_compile proof-agent/app.py proof-agent/lean_worker_pool.py proof-agent/merkle_autonomy.py proof-agent/m311_spectral_bridge.py proof-agent/autonomous_campaign.py proof-agent/source_audit.py proof-agent/test_merkle_autonomy.py
+          PYTHONPATH=proof-agent python -c "from autonomous_campaign import campaign; from merkle_autonomy import AshlynnAutonomy; assert campaign.snapshot()['status'] == 'idle'; assert AshlynnAutonomy(lanes=100).lanes == 100; from m311_spectral_bridge import encode_cnf, CoupledM311State; assert CoupledM311State.seed(encode_cnf(1, [[(0, True)]])).invariant_report()"
       - name: Validate registered Lean targets against lakefile
         run: |
           python - <<'PY'
