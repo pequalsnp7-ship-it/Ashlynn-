@@ -33,18 +33,19 @@ def evalCNF {n : ℕ} (a : Assignment n) (f : CanonicalCNF n) : Bool :=
 theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
     evalClause a (normalizeClause c) =
       M311.Complexity.SAT.evalClause a c := by
+  apply Bool.eq_iff_iff.mpr
   simp [evalClause, normalizeClause,
-    M311.Complexity.SAT.evalClause,
-    M311.Complexity.SAT.ClauseSatisfied, List.any_eq_true]
+    M311.Complexity.SAT.evalClause, List.any_eq_true]
 
 /-- Finite-set normalization preserves the truth value of the complete CNF. -/
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     evalCNF a (normalizeCNF f) =
       M311.Complexity.SAT.evalCNF a f := by
+  apply Bool.eq_iff_iff.mpr
   change
-    decide (∀ c' ∈ (f.map normalizeClause).toFinset,
-      evalClause a c' = true) =
-      M311.Complexity.SAT.evalCNF a f
+    (∀ c' ∈ (f.map normalizeClause).toFinset,
+      evalClause a c' = true) ↔
+      M311.Complexity.SAT.evalCNF a f = true
   have hmem :
       (∀ c' ∈ (f.map normalizeClause).toFinset,
         evalClause a c' = true) ↔
