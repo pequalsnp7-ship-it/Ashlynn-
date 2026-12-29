@@ -23,6 +23,9 @@ jobs:
       - name: Run exact multivector regression tests
         run: python3 -m unittest discover -s proof-agent -p 'test_research_components.py' -v
 
+      - name: Test Merkle autonomy invariants
+        run: python3 -m unittest discover -s proof-agent -p 'test_merkle_autonomy.py' -v
+
       - name: Install elan and pinned Lean toolchain
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -38,10 +41,33 @@ jobs:
         run: lake exe cache get
 
       - name: Build imported M-311 modules and run kernel checks
+        id: lean_build
         run: |
           lake build
           lake build M311
           lake env lean M311.lean
+
+      - name: Run independent source-level audit
+        if: always()
+        run: |
+          mkdir -p verification-report
+          python3 proof-agent/source_audit.py > verification-report/source-audit.json
+
+      - name: Run exported theorem-root axiom audit
+        if: always() && steps.lean_build.outcome == 'success'
+        run: |
+          mkdir -p verification-report
+          lake env lean M311_Axiom_Audit.lean 2>&1 | tee verification-report/theorem-root-axioms.txt
+          printf 'status: COMPLETED\n' > verification-report/theorem-root-audit-status.txt
+
+      - name: Mark theorem-root audit unavailable when Lean build fails
+        if: always() && steps.lean_build.outcome != 'success'
+        run: |
+          mkdir -p verification-report
+          {
+            printf 'status: UNAVAILABLE_BUILD_FAILED_OR_SKIPPED\n'
+            printf 'detail: theorem roots could not be elaborated; independent source-level audit still ran.\n'
+          } > verification-report/theorem-root-audit-status.txt
 
       - name: Create timestamped verification record
         if: always()
