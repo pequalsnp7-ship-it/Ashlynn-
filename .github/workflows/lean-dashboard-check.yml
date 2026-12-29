@@ -15,7 +15,8 @@ jobs:
           python-version: "3.11"
       - name: Compile dashboard backend and worker pool
         run: |
-          python -m py_compile proof-agent/app.py proof-agent/lean_worker_pool.py
+          python -m py_compile proof-agent/app.py proof-agent/lean_worker_pool.py proof-agent/merkle_autonomy.py proof-agent/autonomous_campaign.py proof-agent/source_audit.py
+          PYTHONPATH=proof-agent python -c "from autonomous_campaign import campaign; from merkle_autonomy import AshlynnAutonomy; assert campaign.snapshot()['status'] == 'idle'; assert AshlynnAutonomy(lanes=100).lanes == 100"
       - name: Validate registered Lean targets against lakefile
         run: |
           python - <<'PY'
