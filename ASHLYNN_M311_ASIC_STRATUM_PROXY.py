@@ -155,6 +155,9 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                                 "clean": bool(params[8]),
                             }
                             with state_lock:
+                                job["_extranonce1"] = extranonce1
+                                job["_extranonce2_size"] = extranonce2_size
+                                job["_difficulty"] = str(difficulty)
                                 if job["clean"]:
                                     jobs.clear()
                                 jobs[job["job_id"]] = job
@@ -252,6 +255,15 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
             job = jobs.get(str(job_id))
         if job is None:
             print("ASIC", peer, "share precheck=UNVERIFIED (job not in cache); relaying unchanged",
+                  flush=True)
+            return
+        # Difficulty and extranonce are captured per job so delayed shares are
+        # checked against the exact Stratum context that created that work.
+        extranonce1 = job.get("_extranonce1", extranonce1)
+        extranonce2_size = job.get("_extranonce2_size", extranonce2_size)
+        difficulty = job.get("_difficulty", str(difficulty))
+        if extranonce1 is None or extranonce2_size is None:
+            print("ASIC", peer, "share precheck=UNVERIFIED (job context incomplete); relaying unchanged",
                   flush=True)
             return
         try:
