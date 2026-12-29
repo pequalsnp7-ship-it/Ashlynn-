@@ -116,3 +116,26 @@ process; competitive mainnet hashing requires an external ASIC or pool/Stratum
 worker. A JSON-RPC template endpoint alone does not provide that hashing
 capacity. A Lean SHA-256d/PoW theorem receipt is a formal check of the hash and
 target logic, not a proof that a submitted block is accepted by the network.
+
+
+## Ashlynn1 hybrid Bitcoin supervisor
+
+`bitcoin_hybrid.py` combines two separate mainnet paths without conflating them:
+
+- **Chainstack Bitcoin RPC:** read-only `getblocktemplate` observer for height, previous block, nBits and transaction-count telemetry.
+- **HashSolo Stratum V1:** ASIC job/share endpoint at `stratum.goover.dev:3333`. Configure the ASIC directly; this controller does not proxy or rewrite pool jobs.
+- **Ashlynn1 governor:** `--tier 1` MONITOR, `--tier 2` PREPARE, or `--tier 3` ACTIVE. These control supervisor polling and whether the ASIC configuration is presented; they do not create hash rate.
+- **Honest telemetry:** pool TCP reachability is not authentication; accepted shares are not a found block; only explicit node/pool block acceptance counts as acceptance.
+
+Set secrets locally (never commit them):
+
+```sh
+export ASHLYNN_BTC_RPC_URL='https://<your-chainstack-bitcoin-mainnet-endpoint>'
+export ASHLYNN_BTC_ADDRESS='<your-bitcoin-mainnet-payout-address>'
+python3 proof-agent/bitcoin_hybrid.py --tier 2 --once
+python3 proof-agent/bitcoin_hybrid.py --print-asic-config
+```
+
+Enter the printed Stratum URL, worker username and password into the ASIC's own configuration page. The worker username is `<ASHLYNN_BTC_ADDRESS>.Ashlynn1`. Keep the Chainstack token out of command history where possible; use a local environment manager or secret store.
+
+**Important separation:** Chainstack GBT work is not automatically the same work issued by HashSolo. In this hybrid mode Chainstack independently observes the network while HashSolo supplies ASIC work. A future true self-hosted Stratum bridge would need its own job construction, coinbase/Merkle/witness handling, share-difficulty accounting, stale-job handling and block submission integration. Do not claim that bridge exists until implemented and tested.
