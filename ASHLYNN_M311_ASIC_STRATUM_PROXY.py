@@ -141,6 +141,8 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                         elif method == "mining.set_extranonce" and len(params) >= 2:
                             next_extranonce1 = bytes.fromhex(params[0])
                             next_extranonce2_size = int(params[1])
+                            if not 0 <= next_extranonce2_size <= 16:
+                                raise ValueError("unsupported extranonce2 size")
                             with state_lock:
                                 extranonce1 = next_extranonce1
                                 extranonce2_size = next_extranonce2_size
@@ -192,6 +194,7 @@ class ASICProxyHandler(socketserver.BaseRequestHandler):
                                     "Plucker=", str(snap.plucker_coordinate),
                                     "Plucker_residual=", snap.plucker_residual,
                                     "nonce_origin_telemetry_only=%08x" % snap.nonce_origin,
+                                    "snap_extranonce2_input=zeros_placeholder",
                                     "ASIC_nonce_scheduler=authoritative",
                                     flush=True,
                                 )
