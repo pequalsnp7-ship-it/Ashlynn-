@@ -33,14 +33,9 @@ def evalCNF {n : ℕ} (a : Assignment n) (f : CanonicalCNF n) : Bool :=
 theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
     evalClause a (normalizeClause c) =
       M311.Complexity.SAT.evalClause a c := by
-  unfold evalClause normalizeClause
-  simp only [Finset.mem_toFinset]
-  have h :
-      (∃ l ∈ c, M311.Complexity.SAT.evalLiteral a l = true) ↔
-        M311.Complexity.SAT.evalClause a c = true := by
-    simpa [M311.Complexity.SAT.ClauseSatisfied] using
-      (M311.Complexity.SAT.evalClause_correct a c).symm
-  cases hval : M311.Complexity.SAT.evalClause a c <;> simp [h, hval]
+  simp [evalClause, normalizeClause,
+    M311.Complexity.SAT.evalClause,
+    M311.Complexity.SAT.ClauseSatisfied]
 
 /-- Finite-set normalization preserves the truth value of the complete CNF. -/
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
@@ -71,9 +66,9 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
         M311.Complexity.SAT.evalCNF a f = true := by
     constructor
     · intro h
-      apply M311.Complexity.SAT.evalCNF_correct.mpr
-      intro c hc
-      exact (M311.Complexity.SAT.evalClause_correct a c).mp (h c hc)
+      exact (M311.Complexity.SAT.evalCNF_correct a f).mpr
+        (fun c hc =>
+          (M311.Complexity.SAT.evalClause_correct a c).mp (h c hc))
     · intro h c hc
       exact (M311.Complexity.SAT.evalClause_correct a c).mpr
         ((M311.Complexity.SAT.evalCNF_correct a f).mp h c hc)
