@@ -207,7 +207,7 @@ jobs:
         id: run43_build
         run: |
           set -o pipefail
-          lake build 2>&1 | tee run43-lake-build.log
+          lake build Run43 2>&1 | tee run43-lake-build.log
 
       - name: Replay Run 43 theorem-root axiom audit
         if: always() && steps.run43_build.outcome == 'success'
