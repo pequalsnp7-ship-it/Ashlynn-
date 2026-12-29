@@ -394,7 +394,8 @@ class AshlynnAutonomy:
                         "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
             return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
                 "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
-                "deep_nodes_pruned": len(pruner.pruned)}
+                "deep_nodes_pruned": len(pruner.pruned),
+                "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
 
         outcomes: list[dict[str, Any]] = []
         winner: dict[str, Any] | None = None
