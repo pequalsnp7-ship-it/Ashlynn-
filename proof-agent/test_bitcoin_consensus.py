@@ -69,6 +69,31 @@ class BitcoinConsensusTests(unittest.TestCase):
         self.assertNotEqual(header.hash_hex(), tampered.hash_hex())
         self.assertFalse(valid_proof_of_work(tampered))
 
+    def test_seeded_random_headers_match_independent_sha256d_reference(self):
+        # Deterministic randomized differential coverage; no flaky system RNG.
+        import hashlib
+        import random
+
+        rng = random.Random(3112026)
+        for index in range(128):
+            raw = bytes(rng.getrandbits(8) for _ in range(80))
+            header = BitcoinHeader.parse(raw)
+            self.assertEqual(80, len(header.serialize()), f"sample {index}")
+            self.assertEqual(raw, header.serialize(), f"sample {index}")
+            expected = hashlib.sha256(hashlib.sha256(raw).digest()).digest()
+            self.assertEqual(expected, double_sha256(raw), f"sample {index}")
+            self.assertEqual(expected[::-1].hex(), header.hash_hex(), f"sample {index}")
+
+    def test_sha256d_padding_boundary_payloads(self):
+        # Exercise SHA-256's one-/two-block padding boundaries independently
+        # of the fixed 80-byte Bitcoin header vector.
+        import hashlib
+
+        for size in (0, 1, 55, 56, 63, 64, 65, 79, 80, 119, 120, 127, 128, 129):
+            payload = bytes((i * 37 + size) & 0xFF for i in range(size))
+            expected = hashlib.sha256(hashlib.sha256(payload).digest()).digest()
+            self.assertEqual(expected, double_sha256(payload), f"payload size {size}")
+
 
 if __name__ == "__main__":
     unittest.main()
