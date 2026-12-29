@@ -342,7 +342,9 @@ class AshlynnAutonomy:
                   population: int = 256, seed: int = 311,
                   spectral_profile: dict[str, Any] | None = None) -> dict[str, Any]:
         n, clauses = validate_cnf(formula)
-        formula_hash = sha256(canonical(formula))
+        # Hash only the Boolean instance: spectral ranking metadata must never
+        # change the identity or semantics of the CNF being certified.
+        formula_hash = sha256(canonical({"variables": n, "clauses": clauses}))
         spectral_profile_hash = sha256(canonical(spectral_profile)) if spectral_profile is not None else None
         if spectral_profile is not None:
             validate_spectral_profile(spectral_profile)
