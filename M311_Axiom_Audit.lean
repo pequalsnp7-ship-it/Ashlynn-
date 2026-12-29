@@ -25,7 +25,9 @@ The CI source scan runs separately even if this file cannot be compiled.
 #print axioms M311.Bitcoin.Entry11.minkowski_value_preserved
 #print axioms M311.Bitcoin.Entry11.nsis_seb_preserves_cycle_order
 
-#print axioms M311.Population.boolean_projection_is_on_klein
-#print axioms M311.Population.spectral_participation_nonnegative
-#print axioms M311.Population.boolean_projection_has_participation
-#print axioms M311.Population.spectral_dominance_transitive
+#print axioms M311.Population.alignment_is_primary_rank_coordinate
+#print axioms M311.Population.separation_is_secondary_rank_coordinate
+#print axioms M311.Population.stronger_alignment_precedes_within_front
+#print axioms M311.Population.stronger_separation_precedes_when_alignment_equal
+#print axioms M311.Population.pareto_dominance_preserves_spectral_bounds
+#print axioms M311.Population.eigenspace_bounds_nonnegative
