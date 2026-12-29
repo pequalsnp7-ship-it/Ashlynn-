@@ -1,0 +1,145 @@
+"""Bitcoin mainnet RPC adapter for Ashlynn1.
+
+The RPC URL is supplied only through ASHLYNN_BTC_RPC_URL. Never print it:
+Chainstack-style URLs may contain bearer credentials. This module obtains
+getblocktemplate work and submits a fully serialized candidate block supplied
+by an external hash worker. It does not pretend that an RPC endpoint performs
+hashing, assemble coinbase transactions, or validate every consensus rule.
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+from bitcoin_consensus import BitcoinHeader, decode_compact_target, valid_proof_of_work
+
+
+GBT_PARAMS = [{
+    "mode": "template",
+    "capabilities": ["coinbasetxn", "workid", "coinbase/append"],
+    "rules": ["segwit"],
+}]
+
+
+class BitcoinRPCError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class GovernorState:
+    tier: int
+    label: str
+    max_parallel_workers: int
+    poll_seconds: int
+
+
+GOVERNOR = {
+    1: GovernorState(1, "MONITOR", 1, 30),
+    2: GovernorState(2, "PREPARE", 2, 10),
+    3: GovernorState(3, "ACTIVE", 3, 2),
+}
+
+
+class BitcoinMainnetRPC:
+    """Small JSON-RPC client; endpoint credentials remain outside the repo."""
+
+    def __init__(self, endpoint: str | None = None, timeout: int = 20):
+        self.endpoint = endpoint or os.environ.get("ASHLYNN_BTC_RPC_URL", "")
+        if not self.endpoint.startswith("https://"):
+            raise ValueError("ASHLYNN_BTC_RPC_URL must be a configured HTTPS endpoint")
+        self.timeout = timeout
+        self._request_id = 0
+
+    def call(self, method: str, params: list[Any] | None = None) -> Any:
+        self._request_id += 1
+        body = json.dumps({
+            "jsonrpc": "1.0", "id": self._request_id,
+            "method": method, "params": params or [],
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            self.endpoint, data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            # Do not include request URL: it may contain an access token.
+            raise BitcoinRPCError(f"Bitcoin RPC HTTP status {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise BitcoinRPCError(f"Bitcoin RPC transport/JSON failure: {type(exc).__name__}") from None
+        if payload.get("error") is not None:
+            err = payload["error"]
+            raise BitcoinRPCError(
+                f"Bitcoin RPC error code={err.get('code')} message={err.get('message', 'unknown')}"
+            )
+        if "result" not in payload:
+            raise BitcoinRPCError("Bitcoin RPC response omitted result")
+        return payload["result"]
+
+    def get_block_template(self) -> dict[str, Any]:
+        result = self.call("getblocktemplate", GBT_PARAMS)
+        required = ("previousblockhash", "bits", "curtime", "height", "transactions")
+        missing = [key for key in required if key not in result]
+        if missing:
+            raise BitcoinRPCError("GBT response missing required fields: " + ", ".join(missing))
+        if "segwit" not in result.get("rules", []):
+            raise BitcoinRPCError("GBT response did not negotiate SegWit")
+        return result
+
+    def submit_block(self, block_hex: str, workid: str | None = None) -> Any:
+        if not isinstance(block_hex, str) or len(block_hex) < 160 or len(block_hex) % 2:
+            raise ValueError("block_hex must be even-length hex containing an 80-byte header")
+        try:
+            raw = bytes.fromhex(block_hex)
+        except ValueError as exc:
+            raise ValueError("block_hex contains non-hexadecimal characters") from exc
+        header = BitcoinHeader.parse(raw[:80])
+        if not valid_proof_of_work(header):
+            raise ValueError("candidate header does not satisfy mainnet compact-target PoW")
+        params: list[Any] = [block_hex]
+        if workid is not None:
+            params.append({"workid": workid})
+        return self.call("submitblock", params)
+
+
+def governor_state(tier: int) -> GovernorState:
+    """Three discrete phone-operable resource tiers; no claim of extra hash rate."""
+    try:
+        return GOVERNOR[tier]
+    except KeyError:
+        raise ValueError("governor tier must be 1 (monitor), 2 (prepare), or 3 (active)") from None
+
+
+def template_summary(template: dict[str, Any]) -> dict[str, Any]:
+    """Safe telemetry only; never includes the RPC endpoint or credentials."""
+    bits = int(template["bits"], 16)
+    target = decode_compact_target(bits)
+    return {
+        "height": int(template["height"]),
+        "previous_block": str(template["previousblockhash"]),
+        "bits": str(template["bits"]),
+        "target_valid": not target.negative and not target.overflow and target.target > 0,
+        "transaction_count": len(template.get("transactions", [])),
+        "coinbase_value_sats": template.get("coinbasevalue"),
+        "workid_present": bool(template.get("workid")),
+        "segwit_rule": "segwit" in template.get("rules", []),
+        "warnings_present": bool(template.get("warnings")),
+    }
+
+
+def main() -> int:
+    rpc = BitcoinMainnetRPC()
+    template = rpc.get_block_template()
+    print(json.dumps({"worker": "Ashlynn1", "network": "bitcoin-mainnet",
+                      "template": template_summary(template)}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
