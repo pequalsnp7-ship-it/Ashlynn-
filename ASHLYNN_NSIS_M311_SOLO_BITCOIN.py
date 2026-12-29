@@ -2,13 +2,15 @@
 """
 ASHLYNN NSIS / M-311 — Bitcoin Mainnet solo miner (Bitcoin Core GBT).
 
-Consensus work is exact Bitcoin SHA256d over the serialized 80-byte header.
-M-311 Boolean encoding is exposed for state/audit; the checked-in Lean Entry11
-file specifies controller invariants, not a proven SHA-256 shortcut or recovered
-Newton-rotor recurrence. Therefore no controller heuristic alters the hash test.
+Candidate generation is delegated to a configured Channel-37 / 64-cycle M-311
+engine through ASHLYNN_M311_ROTOR_ADAPTER.py. The adapter enforces the 640-bit
+Boolean boundary and refuses nonce-scan fallback. The adapter does not supply
+the missing Newton Rotor equations: the configured engine must implement them.
+Bitcoin SHA256d and target comparison remain independent and authoritative.
 
-Python 3.10+, standard library only. CPU Python is for validation, not competitive
-hashrate; connect a real ASIC separately for practical mining.
+Python 3.10+, standard library only. A valid M-311 engine module is required;
+without it this program fails closed rather than silently running a conventional
+nonce scanner.
 """
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error
@@ -208,8 +210,7 @@ def main():
         if not 0 <= mintime <= maxtime <= 0xffffffff: raise RuntimeError("invalid GBT time bounds")
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}", flush=True)
         started = last_report = time.monotonic()
-        # Encode the template's initial 80-byte state once. Do not allocate 640
-        # Boolean objects per hash; that would needlessly throttle the scanner.
+        # Encode the exact template header before handing it to the M-311 engine.
         initial_time = max(mintime, min(int(time.time()), maxtime))
         initial_header = (struct.pack("<I", version) + prev + root +
                           struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
@@ -252,7 +253,6 @@ def main():
                 "refreshing the template. No nonce-scan fallback is enabled.",
                 flush=True,
             )
-        # New GBT gives a fresh parent/transaction set; fresh coinbase extranonce
-        # changes the merkle root so the next scan does not repeat the same header.
+        # A fresh GBT and coinbase extranonce produce a new rotor input state.
 if __name__ == "__main__":
     main()
