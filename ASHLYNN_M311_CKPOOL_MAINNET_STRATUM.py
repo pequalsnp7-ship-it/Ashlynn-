@@ -257,6 +257,7 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
     nonce_cursor = 0
     nonce_origin = 0
     snap_state = None
+    last_snap_key = None
     lane_groups = [
         [lane for lane in range(lane_count) if lane % worker_count == worker]
         for worker in range(worker_count)
@@ -274,9 +275,12 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                 nonce_cursor = 0
                 extranonce_counter = 0
             en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
-            if snap_state is None or job["job_id"] != last_job_id or nonce_cursor == 0:
-                snap_state = build_m311_snap(job, client.extranonce1, en2, cycle=64)
+            snap_extranonce1 = client.extranonce1
+            snap_key = (job["job_id"], job["prevhash"], snap_extranonce1, en2)
+            if snap_key != last_snap_key:
+                snap_state = build_m311_snap(job, snap_extranonce1, en2, cycle=64)
                 nonce_origin = snap_state.nonce_origin
+                last_snap_key = snap_key
                 print("M-311 SNAP step=64 cycle=59..63 channel=37",
                       "frequency=", float(snap_state.frequency),
                       "multiplier=", float(snap_state.multiplier),
@@ -291,7 +295,6 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
             share_target = min((1 << 256) - 1,
                                int(Decimal(DIFF1_TARGET) /
                                    Decimal(str(job_difficulty))))
-            snap_extranonce1 = client.extranonce1
             prefix = build_header(job, snap_extranonce1, en2,
                                   job["ntime"], 0)[:76]
             batch_limit = min(lane_count * 128, 32768)
@@ -337,8 +340,10 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                     extranonce_counter = 0
                 nonce_cursor = 0
                 en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
-                snap_state = build_m311_snap(job, client.extranonce1, en2, cycle=64)
+                snap_extranonce1 = client.extranonce1
+                snap_state = build_m311_snap(job, snap_extranonce1, en2, cycle=64)
                 nonce_origin = snap_state.nonce_origin
+                last_snap_key = (job["job_id"], job["prevhash"], snap_extranonce1, en2)
     elapsed = max(time.time() - start, 1e-9)
     print("STOP hashes=", total, "H/s=", round(total/elapsed, 2),
           "pool_accepted=", client.accepted,
