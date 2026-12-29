@@ -42,10 +42,6 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     evalCNF a (normalizeCNF f) =
       M311.Complexity.SAT.evalCNF a f := by
   apply Bool.eq_iff_iff.mpr
-  change
-    (∀ c' ∈ (f.map normalizeClause).toFinset,
-      evalClause a c' = true) ↔
-      M311.Complexity.SAT.evalCNF a f = true
   have hmem :
       (∀ c' ∈ (f.map normalizeClause).toFinset,
         evalClause a c' = true) ↔
@@ -74,8 +70,8 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     · intro h c hc
       exact (M311.Complexity.SAT.evalClause_correct a c).mpr
         ((M311.Complexity.SAT.evalCNF_correct a f).mp h c hc)
-  cases hval : M311.Complexity.SAT.evalCNF a f <;>
-    simp [hmem, htruth, hval]
+  simpa only [evalCNF, normalizeCNF, decide_eq_true_eq] using
+    hmem.trans htruth
 
 /-- Exact model count in the canonical finite-set representation. -/
 def modelCount {n : ℕ} (f : CanonicalCNF n) : ℕ :=
