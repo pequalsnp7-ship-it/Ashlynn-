@@ -3,7 +3,7 @@ name: Ashlynn miner software self-test # validates source only; no hardware acce
 on:
   push:
     paths:
-      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"\n      - "ASHLYNN_M311_MAINNET_ENGINE.py"
       - "ASHLYNN_GAMMA_LAUNCHER.py"
       - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
       - "ASHLYNN_ASIC_BRIDGE.py"
@@ -22,6 +22,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile miner components
-        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
-      - name: Run SHA-256d and Boolean chunk self-test
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_M311_MAINNET_ENGINE.py ASHLYNN_GAMMA_LAUNCHER.py ASHLYNN_DISCOVER_BITAXE_GAMMA.py ASHLYNN_ASIC_BRIDGE.py
+      - name: Run SHA-256d, Boolean chunk, and M-311 population self-tests
         run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
