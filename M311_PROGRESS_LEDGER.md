@@ -1,6 +1,6 @@
 # Ashlynn NSIS / M-311 — Progress Ledger
 
-Updated: 2026-12-29
+Updated: 2026-12-29\nLatest certificate-receipt integration commit: `f35fcd31c381e7f18d3b3311d2ddce32a8674908`
 Working branch: `feat/m311-merkle-autonomy-20261229`
 Base branch: `main`
 
@@ -25,7 +25,7 @@ Recovered and inspected the user's Library archive:
 | Population spectral survival | ADDED | Pareto axes: clause violations minimized, IHO coupling energy minimized, certified alignment maximized, spectral separation maximized. Alignment and separation lead within-front ranking. |
 | Geometry evolution | ADDED | Source-preserving Plücker shear mutation and factor-level geometry recombination are part of each member's state. |
 | 100-lane campaign | ADDED | Independent lane seeds; bounded dense eigenspace certification capped at 32 literal-factor nodes; cubic-cost budget scales population and active lanes. |
-| Merkle proof records | RETAINED | SHA3-256 Merkle ledger and inclusion proofs; work/results committed as events. |
+| Merkle proof records | RETAINED / EXTENDED | SHA3-256 Merkle ledger and inclusion proofs; SAT receipt now carries the full exact-rational eigenspace certificate, matrix digest, and assignment Plücker frames. |
 | Lean ranking contract | ADDED — NOT YET KERNEL-VERIFIED | `M311_Spectral_Population_Ranking.lean` formalizes exact rational certified-bound fields, Pareto axes, and rank-key order. |
 | Theorem-root axiom audit | UPDATED — NOT YET EXECUTED | `M311_Axiom_Audit.lean` includes the new ranking contract roots. |
 | Python regression tests | ADDED — NOT YET EXECUTED ON THIS COMMIT | Covers Run46 smoke fixture, candidate-specific alignment, Pareto ordering, assignment Plücker round trip, and source-preserving geometry. |
@@ -48,6 +48,6 @@ The exact matrix and rational checks are source-level executable Python. The new
 ## Verification receipt
 
 - Previous CI run #1766 (run ID `52511667414`) passed before the Run46 bridge integration and does **not** verify this increment.
-- Current Run46 bridge Python tests, Lean build, source scan, and theorem-root axiom audit are **NOT YET VERIFIED** by a new CI run.
+- Current Run46 bridge Python tests, Lean build, source scan, and theorem-root axiom audit are **NOT YET VERIFIED** by a new CI run. The latest push-event lookup for the feature branch returned no workflow run.
 - A prior attempt to create/update the draft PR through the GitHub integration returned HTTP 403; no merge or deployment occurred.
 - Keep the current work on the feature branch. Do not call this increment kernel-verified until a new run builds `M311_Spectral_Population_Ranking.lean`, executes all Python tests, and completes the theorem-root audit.
