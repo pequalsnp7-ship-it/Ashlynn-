@@ -38,6 +38,7 @@ class MerkleAutonomyTests(unittest.TestCase):
         engine = AshlynnAutonomy(lanes=100)
         result = engine.solve_sat(formula, generations=5, population=16, seed=311)
         self.assertEqual("SAT", result["status"])
+        self.assertEqual(100, result["active_lanes"])
         self.assertTrue(result["artifact"]["verified"])
         self.assertEqual(64, len(result["artifact_sha256"]))
         self.assertEqual(64, len(result["merkle_root"]))
