@@ -1,9 +1,18 @@
 name: Ashlynn miner software self-test # validates source only; no hardware access
 
 on:
+  pull_request:
+    paths:
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_M311_MAINNET_ENGINE.py"
+      - "ASHLYNN_GAMMA_LAUNCHER.py"
+      - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
+      - "ASHLYNN_ASIC_BRIDGE.py"
+      - ".github/workflows/ashlynn-miner-selftest.yml"
   push:
     paths:
-      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"\n      - "ASHLYNN_M311_MAINNET_ENGINE.py"
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - "ASHLYNN_M311_MAINNET_ENGINE.py"
       - "ASHLYNN_GAMMA_LAUNCHER.py"
       - "ASHLYNN_DISCOVER_BITAXE_GAMMA.py"
       - "ASHLYNN_ASIC_BRIDGE.py"
