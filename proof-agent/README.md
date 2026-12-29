@@ -183,3 +183,28 @@ Run the offline suite from this directory:
 ```sh
 python -m unittest -v
 ```
+
+
+## Full-precision Bitcoin broadcast records
+
+`bitcoin_broadcast.py` provides lossless broadcast records. It emits the
+complete 160-character 80-byte header, full 64-character SHA-256d display hash,
+full 256-bit target, exact nonce and field encodings, complete block bytes,
+full transaction IDs, the complete payout address, and satoshi/BTC values to
+eight decimal places. It does not abbreviate large numbers or hashes.
+
+`BitcoinMainnetRPC.submit_block_report(...)` submits a complete serialized
+block, preserves the raw `submitblock` response, then queries
+`getblockheader` for active-chain confirmation. A null `submitblock`
+response alone is not labeled confirmed. Header-only input is explicitly
+labeled `HEADER_ONLY_NOT_A_BLOCK` and cannot be submitted by the report path.
+
+Offline regression tests:
+
+```sh
+python -m unittest -v test_bitcoin_broadcast.py test_bitcoin_mainnet_rpc.py
+```
+
+Full-precision formatting is implemented; live ASIC hashing, live block
+submission, and active-chain confirmation still require a connected mainnet
+node, external hash worker, and a real candidate block.
