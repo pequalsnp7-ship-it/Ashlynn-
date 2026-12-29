@@ -18,7 +18,7 @@ jobs:
     name: Lean 4 elaboration, kernel checking, and theorem-root axiom audit
     # Set repository variable M311_RUNNER to an available larger-runner label
     # (for example, an 8-core runner) when the GitHub plan supports it.
-    runs-on: ${{ vars.M311_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.M311_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - name: Checkout private repository
