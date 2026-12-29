@@ -46,7 +46,7 @@ jobs:
         id: lean_build
         run: |
           set -o pipefail
-          lake build 2>&1 | tee run43-lake-build.log
+          lake build Run43 2>&1 | tee run43-lake-build.log
 
       - name: Replay theorem-root kernel audit
         if: always() && steps.lean_build.outcome == 'success'
