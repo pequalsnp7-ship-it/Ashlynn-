@@ -73,6 +73,18 @@ body{padding-bottom:126px!important}
  <div id="btc-inspect-status" role="status" style="margin:8px 0;color:#b7c9d2;font-size:13px">Ready. Nothing has been submitted.</div>
  <pre id="btc-full-output" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-height:520px;overflow:auto;background:#101820;padding:12px;border-radius:8px">No candidate loaded.</pre>
 </section>
+
+<section id="ashlynn-mainnet-modes" style="max-width:1100px;margin:14px auto;background:#172b36;border:1px solid #5c7c8a;border-radius:14px;padding:14px">
+ <h2>Ashlynn1 Bitcoin Mainnet</h2>
+ <p style="color:#b7c9d2;font-size:13px">Choose one mode. Switching modes stops the previous selection. M-311 remains hardware-independent. Mainnet start stays blocked until the external ASIC/job bridge reports real work telemetry.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <button id="btc-mode-ocean">OCEAN POOL</button><button id="btc-mode-solo">SOLO</button>
+  <button id="btc-mode-preflight">PREFLIGHT</button><button id="btc-mode-start">START MAINNET</button><button id="btc-mode-stop" class="stop">STOP</button>
+ </div>
+ <div id="btc-mode-state" role="status" style="font-weight:800">Loading mode status…</div>
+ <pre id="btc-mode-report" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#101820;padding:12px;border-radius:8px">No mainnet preflight yet.</pre>
+</section>
+
 <script type="text/babel">
 function App(){
  const [s,setS]=React.useState({}),[a,setA]=React.useState({}),[count,setCount]=React.useState(4),[busy,setBusy]=React.useState(false),[err,setErr]=React.useState(""),[formulaText,setFormulaText]=React.useState("");
@@ -204,4 +216,40 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
  });
 })();
 </script>
+
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const state=$("btc-mode-state"), report=$("btc-mode-report");
+ if(!state||!report)return;
+ let busy=false;
+ async function request(path,payload){
+  if(busy)return;
+  busy=true;
+  try{
+   const r=await fetch(path,{method:payload===undefined?'GET':'POST',
+    headers:{'Content-Type':'application/json'},
+    body:payload===undefined?undefined:JSON.stringify(payload)});
+   const data=await r.json();
+   state.textContent=(data.status||data.error||'REQUEST COMPLETE')+(r.ok?'':' · BLOCKED');
+   report.textContent=JSON.stringify(data,null,2);
+   return data;
+  }catch(e){state.textContent='CONTROL API UNAVAILABLE';report.textContent=e.message}
+  finally{busy=false}
+ }
+ async function refresh(){
+  try{const r=await fetch('/api/bitcoin/status');const d=await r.json();
+   state.textContent=(d.mode||'NO MODE SELECTED')+' · '+(d.status||'UNKNOWN');
+   report.textContent=JSON.stringify(d,null,2);
+  }catch(e){state.textContent='STATUS UNAVAILABLE'}
+ }
+ $('btc-mode-ocean').onclick=()=>request('/api/bitcoin/mode',{mode:'OCEAN_POOL'}).then(refresh);
+ $('btc-mode-solo').onclick=()=>request('/api/bitcoin/mode',{mode:'SOLO'}).then(refresh);
+ $('btc-mode-preflight').onclick=()=>request('/api/bitcoin/preflight',{}).then(refresh);
+ $('btc-mode-start').onclick=()=>request('/api/bitcoin/start',{}).then(refresh);
+ $('btc-mode-stop').onclick=()=>request('/api/bitcoin/stop',{}).then(refresh);
+ refresh();setInterval(refresh,3000);
+})();
+</script>
+
 </body></html>
