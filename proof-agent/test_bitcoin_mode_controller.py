@@ -44,6 +44,20 @@ class MainnetModeControllerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.preflight()
 
+    def test_switch_clears_previous_mode_preflight(self):
+        c = MainnetModeController({})
+        c.preflight("SOLO")
+        c.select("OCEAN_POOL")
+        self.assertIsNone(c.snapshot()["preflight"])
+
+    def test_malformed_pool_port_is_reported_not_raised(self):
+        c = MainnetModeController({
+            "ASHLYNN_OCEAN_STRATUM_URL": "stratum+tcp://pool.example:invalid",
+            "ASHLYNN_BTC_ADDRESS": "bc1qexample",
+        })
+        p = c.preflight("OCEAN_POOL")
+        self.assertEqual(p.checks["pool_endpoint"], "MISSING_OR_INVALID")
+
     def test_stop_clears_mode(self):
         c = MainnetModeController({})
         c.select("SOLO")
