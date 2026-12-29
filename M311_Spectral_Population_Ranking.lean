@@ -74,9 +74,7 @@ theorem stronger_separation_precedes_when_alignment_equal
     (rankKey a).1.1 = (rankKey b).1.1 ∧
       (rankKey a).1.2 < (rankKey b).1.2 := by
   simp [rankKey, hAlign]
-  constructor
-  · rfl
-  · linarith
+  exact hSep
 
 theorem pareto_dominance_preserves_spectral_bounds
     (a b : RankedCandidate) (h : paretoDominates a b) :
