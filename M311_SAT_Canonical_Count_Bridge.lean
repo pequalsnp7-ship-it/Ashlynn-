@@ -35,7 +35,7 @@ theorem evalClause_normalize {n : ℕ} (a : Assignment n) (c : Clause n) :
       M311.Complexity.SAT.evalClause a c := by
   simp [evalClause, normalizeClause,
     M311.Complexity.SAT.evalClause,
-    M311.Complexity.SAT.ClauseSatisfied]
+    M311.Complexity.SAT.ClauseSatisfied, List.any_eq_true]
 
 /-- Finite-set normalization preserves the truth value of the complete CNF. -/
 theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
@@ -53,7 +53,8 @@ theorem evalCNF_normalize {n : ℕ} (a : Assignment n) (f : CNF n) :
     · intro h c hc
       have hnormalized :
           normalizeClause c ∈ (f.map normalizeClause).toFinset := by
-        simp [List.mem_toFinset, List.mem_map, hc]
+        exact List.mem_toFinset.mpr
+          (List.mem_map.mpr ⟨c, hc, rfl⟩)
       simpa only [evalClause_normalize] using
         h (normalizeClause c) hnormalized
     · intro h c' hc'
