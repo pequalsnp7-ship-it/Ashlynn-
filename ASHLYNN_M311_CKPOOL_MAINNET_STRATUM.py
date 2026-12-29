@@ -251,6 +251,22 @@ class Stratum:
         raise TimeoutError("mining.submit response timed out")
 
 
+def partition_lanes(lane_count: int, worker_count: int) -> tuple[tuple[int, ...], ...]:
+    """Assign every logical lane to exactly one CPU worker, without overlap."""
+    if not 1 <= lane_count <= 1000:
+        raise ValueError("lane_count must be in 1..1000")
+    if worker_count < 1:
+        raise ValueError("worker_count must be positive")
+    groups = tuple(
+        tuple(lane for lane in range(lane_count) if lane % worker_count == worker)
+        for worker in range(worker_count)
+    )
+    flattened = [lane for group in groups for lane in group]
+    if sorted(flattened) != list(range(lane_count)):
+        raise AssertionError("lane partition lost or duplicated a logical lane")
+    return groups
+
+
 def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
               report_every):
     start = time.time()
@@ -261,10 +277,7 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
     nonce_origin = 0
     snap_state = None
     last_snap_key = None
-    lane_groups = [
-        [lane for lane in range(lane_count) if lane % worker_count == worker]
-        for worker in range(worker_count)
-    ]
+    lane_groups = partition_lanes(lane_count, worker_count)
     print("M-311 logical lanes:", lane_count,
           "| active CPU worker processes:", worker_count, flush=True)
     with ProcessPoolExecutor(max_workers=worker_count) as executor:
@@ -371,9 +384,9 @@ def main():
     ap.add_argument("--port", type=int, default=3333)
     ap.add_argument("--user", default="bc1qk8m5tjulfndxz2x843sjncxh8qsmqgq66ymkgp.keke1")
     ap.add_argument("--password", default="x")
-    ap.add_argument("--agents", type=int, default=1000,
-                    help="1..1000 logical nonce lanes")
-    ap.add_argument("--workers", type=int, default=(os.cpu_count() or 1),
+    ap.add_argument("--agents", type=int, default=100,
+                    help="1..1000 logical nonce lanes (default: all 100 Ashlynn lanes)")
+    ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1),
                     help="parallel CPU worker processes (default: up to 8)")
     ap.add_argument("--self-test", action="store_true",
                     help="run local M-311 startup checks without connecting to a pool")
@@ -389,6 +402,16 @@ def main():
         ap.error("runtime, hash cap and report interval must be positive")
     if args.self_test:
         m311_self_test()
+        lane_groups = partition_lanes(100, min(8, os.cpu_count() or 1))
+        lane_results = [
+            scan_agent_group((bytes(76), (1 << 256) - 1, 0xfffffffc,
+                              0, 1009, 100, group))
+            for group in lane_groups
+        ]
+        lane_hits = [nonce for group in lane_results for nonce, _ in group]
+        expected_hits = [nonce_at_snap(0xfffffffc, i) for i in range(1009)]
+        if sorted(lane_hits) != sorted(expected_hits) or len(lane_hits) != len(set(lane_hits)):
+            raise AssertionError("100-lane coverage failed: missing or duplicate nonce offsets")
         sample_job = {
             "job_id": "startup-self-test", "prevhash": "00" * 32,
             "version": "20000000", "nbits": "1d00ffff", "ntime": "65a00000",
@@ -401,6 +424,9 @@ def main():
               "IHO=", str(sample_snap.iho_coordinate),
               "nonce_origin=%08x" % sample_snap.nonce_origin,
               "Plucker_residual=", sample_snap.plucker_residual,
+              "100_LANES=PASS",
+              "lane_coverage=1009/1009",
+              "worker_groups=", len(lane_groups),
               flush=True)
         return
     print("Connecting to CKPool Solo mainnet:", args.host, args.port,
