@@ -393,7 +393,7 @@ def main():
             "job_id": "startup-self-test", "prevhash": "00" * 32,
             "version": "20000000", "nbits": "1d00ffff", "ntime": "65a00000",
         }
-        sample_snap = build_m311_snap(sample_job, b"\x01", b"\\x00\\x00", cycle=64)
+        sample_snap = build_m311_snap(sample_job, b"\x01", b"\x00\x00", cycle=64)
         print("MINER STARTUP SELF-TEST PASS",
               "step=", sample_snap.snap_step,
               "frequency=", str(sample_snap.frequency),
