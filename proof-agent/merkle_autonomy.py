@@ -140,8 +140,8 @@ def verify_sat_witness(variables: int, clauses: list[list[int]], assignment: lis
 def validate_cnf(formula: dict[str, Any]) -> tuple[int, list[list[int]]]:
     n = formula.get("variables")
     clauses = formula.get("clauses")
-    if type(n) is not int or not 1 <= n <= 1_000_000 or not isinstance(clauses, list):
-        raise ValueError("CNF requires 1..1,000,000 variables and a clause list")
+    if type(n) is not int or not 1 <= n <= 65_536 or not isinstance(clauses, list):
+        raise ValueError("CNF requires 1..65,536 variables and a clause list")
     for clause in clauses:
         if not isinstance(clause, list):
             raise ValueError("CNF clauses must be literal lists (an empty clause is false)")
@@ -279,16 +279,19 @@ class AshlynnAutonomy:
                   population: int = 256, seed: int = 311) -> dict[str, Any]:
         n, clauses = validate_cnf(formula)
         formula_hash = sha256(canonical(formula))
-        active_lanes = self.lanes
+        # Bound per-campaign Boolean storage. Small CNFs use all 100 lanes;
+        # larger formulas reduce population width/lane count rather than OOM.
+        population_size = max(16, min(4096, int(population), max(16, 2_000_000 // n)))
+        active_lanes = min(self.lanes, max(1, 2_000_000 // (population_size * n)))
         generation_budget = max(1, min(100_000, generations))
         self.ledger.append("SAT_CAMPAIGN_STARTED", {"cnf_sha256": formula_hash,
             "variables": n, "clauses": len(clauses), "generations_per_lane": generation_budget,
-            "population_per_lane": population, "active_lanes": active_lanes, "seed": seed})
+            "population_per_lane": population_size, "active_lanes": active_lanes, "seed": seed})
 
         cancel = threading.Event()
 
         def run_lane(lane: int) -> dict[str, Any]:
-            pop = BooleanPopulation(n, clauses, population, seed + lane)
+            pop = BooleanPopulation(n, clauses, population_size, seed + lane)
             pruner = DeepNodePruner()
             prune_records = 0
             for _ in range(generation_budget):
