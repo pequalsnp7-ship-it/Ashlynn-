@@ -31,6 +31,9 @@ class SnapGovernorTests(unittest.TestCase):
         self.assertEqual(len(a.phases), 256)
         self.assertEqual(a.snap_step, 64)
         self.assertEqual(a.frequency, CHANNEL_CROSSING)
+        self.assertEqual(a.mode, "high")
+        self.assertEqual(a.rotor_plane, (0, 3))
+        self.assertEqual(a.rotor_angle_pi_fraction, Fraction(1, 1))
         self.assertEqual(a.plucker_residual, 0)
 
     def test_extranonce_changes_nonce_order_not_pow_rule(self):
