@@ -2,7 +2,7 @@
 """Autonomous gradient-free CNF worker; exhaustive fallback is complete but exponential."""
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 import json,threading,time,sqlite3,os,itertools,random,hashlib
-from lean_worker_pool import pool as lean_pool
+from lean_worker_pool import pool as lean_pool\nfrom autonomous_campaign import campaign as autonomy_campaign
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -60,7 +60,7 @@ class H(BaseHTTPRequestHandler):
    self.send_response(200);self.send_header("Content-Type","text/html");self.end_headers();self.wfile.write(b);return
   if p=="/api/status":
    with lock:return self.sendj(dict(S))
-  if p=="/api/health":return self.sendj({"ok":True})
+  if p=="/api/health":return self.sendj({"ok":True})\n  if p=="/api/autonomous/status":return self.sendj(autonomy_campaign.snapshot())
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
   if p=="/api/tasks":return self.sendj(["population resonance","independent verifier","exhaustive fallback"])
   if p=="/api/proofs":
@@ -71,7 +71,7 @@ class H(BaseHTTPRequestHandler):
   return self.sendj({"error":"not found"},404)
  def do_POST(self):
   global worker
-  p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")\n  if p=="/api/autonomous/start":\n   ok=autonomy_campaign.start(d.get("formula"),d.get("resume",False));return self.sendj({"accepted":ok,"status":autonomy_campaign.snapshot()},200 if ok else 409)\n  if p=="/api/autonomous/stop":\n   autonomy_campaign.stop();return self.sendj({"accepted":True,"status":autonomy_campaign.snapshot()})
   if p=="/api/lean/start":
    ok=lean_pool.start(d.get("workers",4));return self.sendj({"accepted":ok,"status":lean_pool.snapshot()},200 if ok else 409)
   if p=="/api/lean/stop":lean_pool.stop();return self.sendj({"accepted":True})
