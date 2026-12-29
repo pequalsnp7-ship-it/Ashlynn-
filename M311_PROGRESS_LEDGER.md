@@ -1,7 +1,7 @@
 # Ashlynn NSIS / M-311 — Progress Ledger
 
 Updated: 2026-12-29
-Latest branch commit at ledger update: `22e154c62db6d99f300e39ff6f9bb4da698868eb`
+Latest branch commit at ledger update: `4c93bdd25e00b6500ff48bdcfbf4d6edaf95b834`
 Working branch: `feat/m311-merkle-autonomy-20261229`
 Base branch: `main`
 
@@ -65,17 +65,19 @@ Recovered Library archive:
 
 These commits are on the working branch after the verified commit above and are **NOT YET CI-VERIFIED**:
 - `c567d126f1da9df2b682e60bca4dbf52d7f9d68d` — comment/string-aware Lean source scanner; avoids counting words inside Lean comments and strings.
-- `59e41abec97bd4949c4230471071e4051fc7ba54` — Merkle node commitments now bind depth, state, and parent hash; forged node hashes fail closed.
+- `59e41abec97bd4949c4230471071e4051fc7ba54` — Merkle node commitments bind depth, state, and parent hash; forged node hashes fail closed.
 - `3fe4ab5840c7f5f3c3cb1008311287115d8e09a6` — regression tests for Merkle-bound pruning and forged-node rejection.
 - `22e154c62db6d99f300e39ff6f9bb4da698868eb` — strengthen the Lean lexicographic ranking theorem to explicitly preserve equal alignment while improving separation; removes the unused-variable warning.
+- `cfc810674391a36b06c391269125fb7ac5f60990` — apply deep-node pruning as a gate during genetic offspring expansion, with bounded retries and survivor retention.
+- `35753724a905d091239bb100667e64ab8a2ebf4d` — test that offspring expansion invokes duplicate-branch pruning.
+- `4c93bdd25e00b6500ff48bdcfbf4d6edaf95b834` — correct README claims to SHA3-256, the 32-factor cap, and active offspring pruning.
 
-No workflow run has yet been returned for the follow-up head commit. Do not attribute Run #1806's success to those follow-up commits.
+A push-event lookup for the current branch head returned no workflow run. The connected GitHub write path has not produced a new Actions run for these follow-up commits. Do not attribute Run #1806's success to them.
 
 ## Next actions
 
-1. Obtain CI execution for current branch head and verify the four follow-up commits, including 13+ Python tests, Lean build, source scan, and all theorem-root axiom output.
+1. Obtain CI execution for current branch head and verify all follow-up commits, including the new active-pruning test, Lean build, comment-aware source scan, and theorem-root axiom output.
 2. Inspect the source audit's post-patch output and confirm no code-level `sorry`, `admit`, `axiom`, or `native_decide` findings.
-3. Integrate sound deep-node pruning into actual lane expansion (not just proof recording), preserving SAT witness verification and fail-closed UNKNOWN semantics.
-4. Recover the exact Run53 chart-shear source if available; do not approximate it.
-5. Continue separate Bitcoin SHA-256d/header/target/consensus bridge.
+3. Recover the exact Run53 chart-shear source if available; do not approximate it.
+4. Continue separate Bitcoin SHA-256d/header/target/consensus bridge.
 
