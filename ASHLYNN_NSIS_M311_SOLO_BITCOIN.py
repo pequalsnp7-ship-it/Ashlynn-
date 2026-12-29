@@ -217,7 +217,8 @@ def main():
         maxtime = int(tmpl.get("maxtime", 0xffffffff))
         if not 0 <= mintime <= maxtime <= 0xffffffff: raise RuntimeError("invalid GBT time bounds")
         print(f"height={tmpl['height']} txs={len(txs)} bits={tmpl['bits']} target={target:064x}", flush=True)
-        started = last_report = time.monotonic()\n        epoch_hashes = 0
+        started = last_report = time.monotonic()
+        epoch_hashes = 0
         # Encode the template's initial 80-byte state once. Do not allocate 640
         # Boolean objects per hash; that would needlessly throttle the scanner.
         initial_time = max(mintime, min(int(time.time()), maxtime))
