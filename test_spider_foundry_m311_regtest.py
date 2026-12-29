@@ -57,7 +57,7 @@ class BridgeUnitTests(unittest.TestCase):
         for worker in range(workers):
             lanes = [lane for lane in range(agents) if lane % workers == worker]
             all_hits.extend(stratum.scan_agent_group(
-                (prefix, (1 << 256) - 1, 1000, count, agents, lanes)))
+                (prefix, (1 << 256) - 1, 1000, 0, count, agents, lanes)))
         nonces = sorted(nonce for nonce, _ in all_hits)
         self.assertEqual(nonces, list(range(1000, 1000 + count)))
         self.assertEqual(len(nonces), len(set(nonces)))
