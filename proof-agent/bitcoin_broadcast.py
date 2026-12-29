@@ -68,6 +68,7 @@ def full_broadcast_report(
     transaction_ids: list[str] | None = None,
     rpc_submit_result: Any = None,
     active_chain_verified: bool = False,
+    submitted: bool = False,
 ) -> dict[str, Any]:
     if mode not in ("SOLO", "OCEAN_POOL"):
         raise ValueError("mode must be SOLO or OCEAN_POOL")
@@ -103,7 +104,7 @@ def full_broadcast_report(
         "network_acceptance": (
             "CONFIRMED_ACTIVE_CHAIN" if active_chain_verified else
             ("SUBMISSION_RESPONSE_RECEIVED_NOT_CHAIN_CONFIRMED"
-             if rpc_submit_result is not None else "NOT_SUBMITTED")
+             if submitted else "NOT_SUBMITTED")
         ),
         "display_policy": "FULL_PRECISION_NO_TRUNCATION",
     }
