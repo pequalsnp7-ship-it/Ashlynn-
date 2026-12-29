@@ -41,13 +41,13 @@ class MerkleLedger:
         self._lock = threading.RLock()
 
     def append(self, kind: str, payload: dict[str, Any]) -> str:
-        record = {"seq": len(self._records), "time_ns": time.time_ns(),
-                  "kind": kind, "payload": payload}
-        leaf = sha256(canonical(record))
         with self._lock:
+            record = {"seq": len(self._records), "time_ns": time.time_ns(),
+                      "kind": kind, "payload": payload}
+            leaf = sha256(canonical(record))
             self._records.append(record)
             self._leaves.append(leaf)
-        return leaf
+            return leaf
 
     @property
     def root(self) -> str:
@@ -105,8 +105,8 @@ def validate_cnf(formula: dict[str, Any]) -> tuple[int, list[list[int]]]:
     if type(n) is not int or not 1 <= n <= 1_000_000 or not isinstance(clauses, list):
         raise ValueError("CNF requires 1..1,000,000 variables and a clause list")
     for clause in clauses:
-        if not isinstance(clause, list) or not clause:
-            raise ValueError("CNF clauses must be nonempty literal lists")
+        if not isinstance(clause, list):
+            raise ValueError("CNF clauses must be literal lists (an empty clause is false)")
         if any(type(lit) is not int or lit == 0 or abs(lit) > n for lit in clause):
             raise ValueError("CNF literals must be nonzero signed variable indices")
     return n, clauses
@@ -168,7 +168,9 @@ class BooleanPopulation:
                 unique.setdefault(item.digest, item)
                 if len(unique) >= self.size:
                     break
-        self.members = list(unique.values())[:self.size]
+        distinct = list(unique.values())
+        # Keep configured population width when the Boolean space is small.
+        self.members = (distinct + [distinct[i % len(distinct)] for i in range(self.size - len(distinct))])[:self.size]
         self.generation += 1
         return max(self.members, key=lambda x: (x.score, x.digest))
 
