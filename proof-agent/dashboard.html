@@ -21,6 +21,45 @@ body{padding-bottom:126px!important}
 #m311-live-dock[data-expanded="true"] #m311-live-detail{display:block}
 @media(max-width:560px){#m311-live-dock{padding:9px 10px;font-size:12px}.dock-hide-mobile{display:none}body{padding-bottom:145px!important}}
 </style></head><body><main id="root"></main>
+<style>
+#ashlynn-engine-controls{max-width:1100px;margin:14px auto;background:#172b36;border:1px solid #5c7c8a;border-radius:14px;padding:14px}
+#ashlynn-engine-controls h2{margin:0 0 6px}
+#ashlynn-engine-controls .engine-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#ashlynn-engine-controls button{padding:10px 13px}
+#ashlynn-engine-controls button.selected{outline:2px solid #81c8b0}
+#ashlynn-engine-controls button.stop{background:#f2c9bd}
+#ashlynn-engine-controls .engine-metric{background:#101f28;border-radius:9px;padding:10px;min-width:105px}
+#ashlynn-engine-controls .engine-metric strong{display:block;font-size:20px}
+#ashlynn-engine-controls .engine-note{color:#b7c9d2;font-size:12px}
+#ashlynn-engine-controls #engine-state{font-weight:800}
+</style>
+<section id="ashlynn-engine-controls" aria-live="polite">
+ <h2>Ashlynn1 Autonomous Engine</h2>
+ <div class="engine-note">M-311 campaign supervisor · 100 execution lanes · up to 500 logical agent slots</div>
+ <div class="engine-row">
+  <button id="engine-start">START</button><button id="engine-stop" class="stop">STOP</button>
+  <span>Engine: <span id="engine-state">CONNECTING</span></span>
+ </div>
+ <div class="engine-row">
+  <strong>3-block governor:</strong>
+  <button data-block="1" class="engine-block">1 · MONITOR</button>
+  <button data-block="2" class="engine-block">2 · PREPARE</button>
+  <button data-block="3" class="engine-block">3 · ACTIVE</button>
+ </div>
+ <div class="engine-row">
+  <strong>Workload volume:</strong>
+  <button id="engine-volume-down" aria-label="Volume down">−</button>
+  <span id="engine-volume" style="font-size:22px;font-weight:800">10/10</span>
+  <button id="engine-volume-up" aria-label="Volume up">+</button>
+ </div>
+ <div class="engine-row">
+  <div class="engine-metric"><span class="engine-note">Allocated lanes</span><strong id="engine-lanes">—</strong></div>
+  <div class="engine-metric"><span class="engine-note">Logical agents</span><strong id="engine-agents">—</strong></div>
+  <div class="engine-metric"><span class="engine-note">ASIC status</span><strong id="engine-asic">—</strong></div>
+  <div class="engine-metric"><span class="engine-note">Chainstack RPC</span><strong id="engine-rpc">—</strong></div>
+ </div>
+ <div id="engine-message" class="engine-note">Start runs the autonomous M-311 proof campaign. Stop interrupts the campaign safely.</div>
+</section>
 <script type="text/babel">
 function App(){
  const [s,setS]=React.useState({}),[a,setA]=React.useState({}),[count,setCount]=React.useState(4),[busy,setBusy]=React.useState(false),[err,setErr]=React.useState(""),[formulaText,setFormulaText]=React.useState("");
@@ -89,6 +128,40 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
   }
  }
  update();setInterval(update,1200);
+})();
+</script>
+
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ let busy=false;
+ async function call(path,data){
+  const r=await fetch(path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'Control request failed');return j;
+ }
+ function render(s){
+  const g=s.governor||{},hy=s.hybrid||{};
+  $('engine-state').textContent=s.status||'UNKNOWN';
+  $('engine-volume').textContent=(g.volume??'—')+'/10';
+  $('engine-lanes').textContent=(g.lanes??'—')+' / 100';
+  $('engine-agents').textContent=(g.agents??'—')+' / 500';
+  $('engine-asic').textContent=hy.asic_hashing||'UNKNOWN';
+  $('engine-rpc').textContent=hy.rpc_endpoint_configured?'CONFIGURED':'NOT SET';
+  document.querySelectorAll('.engine-block').forEach(b=>b.classList.toggle('selected',Number(b.dataset.block)===g.block));
+  $('engine-start').disabled=busy||!!s.desired_running;
+  $('engine-stop').disabled=busy||!s.desired_running;
+  $('engine-message').textContent=(s.last_action||'READY')+' · '+(g.name||'')+
+    ' · '+(s.agent_semantics||'');
+ }
+ async function refresh(){try{render(await call('/api/engine/status'))}catch(e){$('engine-message').textContent=e.message}}
+ async function act(path,data){if(busy)return;busy=true;refreshButtons();try{render(await call(path,data))}catch(e){$('engine-message').textContent=e.message}finally{busy=false;refreshButtons();refresh()}}
+ function refreshButtons(){$('engine-start').disabled=busy;$('engine-stop').disabled=busy}
+ $('engine-start').onclick=()=>act('/api/engine/start',{});
+ $('engine-stop').onclick=()=>act('/api/engine/stop',{});
+ $('engine-volume-up').onclick=()=>act('/api/engine/volume',{direction:'up'});
+ $('engine-volume-down').onclick=()=>act('/api/engine/volume',{direction:'down'});
+ document.querySelectorAll('.engine-block').forEach(b=>b.onclick=()=>act('/api/engine/governor',{block:Number(b.dataset.block)}));
+ refresh();setInterval(refresh,1500);
 })();
 </script>
 </body></html>
