@@ -58,36 +58,33 @@ workflow now runs a source scan even if compilation fails and runs an explicit
 exported-theorem `#print axioms` audit when the Lean build succeeds.
 
 
-### Exact-rational spectral population ranking
+### Run46 certified eigenspace participation
 
-SAT input may include an optional `m311_spectral` profile alongside `variables`
-and `clauses`:
+The SAT population now uses the recovered Run46/Run52 M-311 geometry path,
+not an externally supplied scalar profile. Each member carries its explicit
+Boolean assignment frames and a source-preserving Plücker factor chart. The
+canonical additive-IHO operator uses exact integer weights: shared-variable
+incidence plus shared-clause incidence, multiplied by one plus the absolute
+integer bivector inner product; its diagonal is the exact weighted degree.
 
-```json
-{
-  "variables": 8,
-  "clauses": [[1, 2], [-1, 3]],
-  "m311_spectral": {
-    "eigenvalue": [2, 3],
-    "eigenspace_dimension": 2,
-    "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]
-  }
-}
-```
+Jacobi computes only a proposed top eigenvector. The certificate checker
+converts its binary64 coordinates to exact dyadic rationals, checks the
+Rayleigh residual exactly, bounds the top eigenvalue with exact rational LDL
+tests, and derives a conservative top-eigenspace angle/alignment lower bound
+and spectral-separation lower bound. Candidate assignment/polarity signs are
+projected onto that certified eigenspace. Failed/repeated/uncertified cases
+fail closed and receive no positive spectral advantage.
 
-All rationals are exact `[numerator, positive_denominator]` pairs; floating-point
-spectral inputs are rejected. The first eight Boolean features are projected to
-two four-vectors and then to six decomposable Plücker coordinates. This is a
-ranking feature projection only: it does not change CNF semantics or the
-independent SAT witness checker. The exact score is
-`|eigenvalue| × eigenspace_dimension × (1 + eigenvector L1 mass) × (1 + Plücker L1 mass)`.
-Clause fitness is the primary population rank; this spectral score is the
-secondary selection coordinate and is preserved by elite retention. The Lean
-contract is `M311_Spectral_Population_Ranking.lean`.
+Population survival is Pareto-based over clause violations (minimize), exact
+IHO coupling energy (minimize), certified eigenspace alignment (maximize),
+and spectral separation (maximize). Within each nondominated front the
+alignment and separation bounds lead the rank key. The independent original
+CNF verifier remains the only SAT acceptance gate. The Lean module
+`M311_Spectral_Population_Ranking.lean` formalizes the Pareto/rank-key
+contract; it does not yet prove the Python eigenspace-certificate checker
+sound or refine Python execution into Lean.
 
-Important boundary: the repository currently has no recovered spectral
-operator or source-backed Boolean-to-manifold encoder. This adapter consumes
-an explicitly supplied spectral profile and a documented eight-bit ranking
-projection; it does not pretend those missing historical definitions have
-been recovered. A campaign without `m311_spectral` records spectral ranking
-as inactive rather than fabricating spectral values.
+Dense exact eigenspace certification is currently capped at 96 literal-factor
+nodes to bound cost. Above that cap, the Boolean/IHO population still runs,
+but spectral ranking is explicitly marked uncertified/inactive. This is an
+engineering cap, not a polynomial-time theorem.
