@@ -1,0 +1,34 @@
+name: Ashlynn1 mainnet RPC connection check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mainnet-rpc-check:
+    name: Verify Chainstack Bitcoin mainnet and GBT
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CHAINSTACK_RPC_URL: ${{ secrets.CHAINSTACK_RPC_URL }}
+      CHAINSTACK_RPC_USER: ${{ secrets.CHAINSTACK_RPC_USER }}
+      CHAINSTACK_RPC_PASSWORD: ${{ secrets.CHAINSTACK_RPC_PASSWORD }}
+      CHAINSTACK_RPC_BEARER_TOKEN: ${{ secrets.CHAINSTACK_RPC_BEARER_TOKEN }}
+    steps:
+      - name: Check required endpoint secret without printing it
+        shell: bash
+        run: |
+          if [ -z "$CHAINSTACK_RPC_URL" ]; then
+            echo "::error::Add CHAINSTACK_RPC_URL in repository Actions secrets."
+            exit 1
+          fi
+      - name: Checkout Ashlynn1
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Bitcoin mainnet RPC and SegWit block template
+        run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --check-connection
