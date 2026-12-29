@@ -1,6 +1,30 @@
 #!/usr/bin/env python3
 import os, socket, json, time, threading, hashlib, struct, urllib.request, urllib.parse, statistics, math, sys
-from m311_boolean_state import M311_P_STAR, m311_encode, m311_decode
+M311_BITS = 311
+M311_P_STAR = (1 << M311_BITS) - 45
+
+def _strict_int(value, name):
+    if type(value) is not int:
+        raise TypeError(f"{name} must be an int (bool is not accepted)")
+    return value
+
+def m311_encode(value):
+    value = _strict_int(value, "value")
+    if not 0 <= value < M311_P_STAR:
+        raise ValueError(f"value must satisfy 0 <= value < {M311_P_STAR}")
+    return tuple(bool((value >> i) & 1) for i in range(M311_BITS))
+
+def m311_decode(bits):
+    if not isinstance(bits, (tuple, list)):
+        raise TypeError("bits must be a tuple or list")
+    if len(bits) != M311_BITS:
+        raise ValueError(f"bits must contain exactly {M311_BITS} coordinates")
+    if any(type(bit) is not bool for bit in bits):
+        raise TypeError("every coordinate must be a strict bool")
+    value = sum((1 << i) for i, bit in enumerate(bits) if bit)
+    if value >= M311_P_STAR:
+        raise ValueError("decoded bit vector is outside the admissible M-311 domain")
+    return value
 
 POOL_ADDRESS = os.getenv('POOL_ADDRESS','bc1qupmzqwsqlnrau0cn9kjljrkevf54sltv9utrte')
 WORKER_NAME = os.getenv('WORKER_NAME','ailene1')
