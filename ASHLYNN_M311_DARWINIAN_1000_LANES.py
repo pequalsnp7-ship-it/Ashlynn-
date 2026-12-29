@@ -308,8 +308,9 @@ class _DeterministicTestRandom:
     def random(self) -> float:
         return self._rng.random()
 
-    def randrange(self, stop: int) -> int:
-        return self._rng.randrange(stop)
+    def randrange(self, start: int, stop: int | None = None) -> int:
+        # Match random.Random.randrange(start[, stop]) for seeded self-tests.
+        return self._rng.randrange(start) if stop is None else self._rng.randrange(start, stop)
 
 
 def test_only_fitness(lane: Lane) -> float:
