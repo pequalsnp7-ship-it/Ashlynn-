@@ -72,12 +72,12 @@ These commits are on the working branch after the verified commit above and are 
 - `35753724a905d091239bb100667e64ab8a2ebf4d` — test that offspring expansion invokes duplicate-branch pruning.
 - `4c93bdd25e00b6500ff48bdcfbf4d6edaf95b834` — correct README claims to SHA3-256, the 32-factor cap, and active offspring pruning.
 
-A push-event lookup for the current branch head returned no workflow run. The connected GitHub write path has not produced a new Actions run for these follow-up commits. Do not attribute Run #1806's success to them.
+Run #1815 (ID `52555288378`) executed on commit `b6659503d1b39b0607c43773db69a6eb5c871f85`. Python tests passed (4 research tests + 14 autonomy tests, including active pruning). Lean build failed only in `M311_Spectral_Population_Ranking.lean:77`: after simplification the remaining goal was exactly `hSep`; an unnecessary `constructor` failed. The independent source scan completed with 0 findings across 15 Lean files. The theorem-root audit was correctly marked unavailable because the build failed. Artifact ID `18158192983`, SHA-256 `e115c548ec299732e8a0d3f55da759de51dc883308a48d084f165f1d6dad0d62`. Follow-up fix commit `20c3b8f1dc2c0348861dc38ee27a66c964aeb2b1` replaces the failing constructor branch with `exact hSep`. Its CI run has not yet been returned; do not attribute Run #1815's Python/source-scan success to the corrected Lean file.
 
 ## Next actions
 
-1. Obtain CI execution for current branch head and verify all follow-up commits, including the new active-pruning test, Lean build, comment-aware source scan, and theorem-root axiom output.
-2. Inspect the source audit's post-patch output and confirm no code-level `sorry`, `admit`, `axiom`, or `native_decide` findings.
+1. Verify commit `20c3b8f1dc2c0348861dc38ee27a66c964aeb2b1` with a fresh CI run; confirm Lean build and theorem-root audit.
+2. Keep the 0-finding source scan and 18 passing Python tests as evidence only for Run #1815's tested commit.
 3. Recover the exact Run53 chart-shear source if available; do not approximate it.
 4. Continue separate Bitcoin SHA-256d/header/target/consensus bridge.
 
