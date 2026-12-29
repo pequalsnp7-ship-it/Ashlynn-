@@ -226,7 +226,7 @@ def _positive_definite_at(q: Matrix, threshold: Fraction) -> bool:
     return True
 
 @lru_cache(maxsize=512)
-def _top_eigenvalue_interval(q: Matrix, bits: int = 12) -> tuple[Fraction, Fraction]:
+def _top_eigenvalue_interval(q: Matrix, bits: int = 20) -> tuple[Fraction, Fraction]:
     n = len(q)
     if n == 0:
         return Fraction(0), Fraction(0)
@@ -266,7 +266,7 @@ class EigenspaceSelectionCertificate:
     simple_top_eigenspace: bool
 
 def certify_candidate_eigenspace(state: CoupledM311State, assignment: Sequence[bool],
-                                 bits: int = 12) -> Optional[EigenspaceSelectionCertificate]:
+                                 bits: int = 20) -> Optional[EigenspaceSelectionCertificate]:
     """Fail-closed exact-dyadic residual and certified top-eigenspace alignment."""
     q = tuple(tuple(int(x) for x in row) for row in state.coupling_operator())
     n = len(q)
