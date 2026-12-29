@@ -44,7 +44,7 @@ theorem no_evidence_is_unresolved (f : CNF n) :
     report f none = .unresolvedResonance := rfl
 
 theorem unresolved_ne_unsat (f : CNF n) :
-    Outcome.unresolvedResonance ≠ Outcome.verifiedUNSAT := by
+    Outcome.unresolvedResonance (f := f) ≠ Outcome.verifiedUNSAT (f := f) := by
   intro h
   cases h
 
