@@ -11,7 +11,7 @@ Python 3.10+, standard library only. CPU Python is for validation, not competiti
 hashrate; connect a real ASIC separately for practical mining.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error
+import argparse, base64, hashlib, json, os, struct, time, urllib.request, urllib.error\nfrom ASHLYNN_M311_MAINNET_ENGINE import Candidate, iter_m311_candidates
 
 def sha256d(data: bytes) -> bytes:
     return hashlib.sha256(hashlib.sha256(data).digest()).digest()
@@ -172,7 +172,7 @@ def main():
     ap.add_argument("--rpcuser"); ap.add_argument("--rpcpassword")
     ap.add_argument("--cookie", help="Bitcoin Core .cookie file (recommended)")
     ap.add_argument("--payout-script", help="hex-encoded scriptPubKey; obtain with getaddressinfo")
-    ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")
+    ap.add_argument("--refresh", type=int, default=20, help="refresh work after this many seconds")\n    ap.add_argument("--engine", choices=("m311", "sequential"), default="m311", help="M-311 Boolean-population candidate generation (default) or baseline sequential nonce enumeration")
     ap.add_argument("--report", type=int, default=5, help="print status every N seconds")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
@@ -212,30 +212,54 @@ def main():
                           struct.pack("<I", initial_time) + bits_le + struct.pack("<I", 0))
         boolean_state = header_boolean_state(initial_header)
         print(f"M-311 Boolean header state: {len(boolean_state)} bits", flush=True)
-        nonce = 0
-        while nonce <= 0xffffffff:
-            now = int(time.time())
-            block_time = max(mintime, min(now, maxtime))
-            header = (struct.pack("<I", version) + prev + root +
-                      struct.pack("<I", block_time) + bits_le + struct.pack("<I", nonce))
-            # The byte header is the canonical serialization; SHA256d is the
-            # independent, consensus-exact verifier for every candidate.
-            digest = sha256d(header)
+        def make_header(candidate_nonce: int) -> bytes:
+            candidate_time = max(mintime, min(int(time.time()), maxtime))
+            return (struct.pack("<I", version) + prev + root +
+                    struct.pack("<I", candidate_time) + bits_le +
+                    struct.pack("<I", candidate_nonce))
+
+        if args.engine == "m311":
+            # Fixed-template Boolean slice: 608 header coordinates are
+            # constrained by the Bitcoin Core template; 32 nonce coordinates
+            # are evolved as a 100-member population. SHA256d remains the
+            # exact fitness and independent consensus gate. No hash shortcut.
+            candidate_stream = iter_m311_candidates(
+                make_header, target, population_size=100
+            )
+            print("engine=M311 Boolean population; lanes=100; verifier=independent SHA256d", flush=True)
+        else:
+            def sequential_candidates():
+                for candidate_nonce in range(0x100000000):
+                    candidate_header = make_header(candidate_nonce)
+                    candidate_digest = sha256d(candidate_header)
+                    yield Candidate(candidate_nonce, candidate_header,
+                                    candidate_digest,
+                                    int.from_bytes(candidate_digest, "little"))
+            candidate_stream = sequential_candidates()
+            print("engine=sequential baseline", flush=True)
+
+        for candidate in candidate_stream:
+            nonce, header, digest = candidate.nonce, candidate.header, candidate.digest
             total += 1
-            if int.from_bytes(digest, "little") <= target:
+            # Never trust population fitness alone: re-run the independent
+            # canonical SHA256d check immediately before a possible submission.
+            verified_digest = sha256d(header)
+            if verified_digest != digest:
+                raise RuntimeError("candidate digest disagrees with independent SHA256d verifier")
+            if int.from_bytes(verified_digest, "little") <= target:
                 block = header + varint(1 + len(txs)) + cb_full + b"".join(bytes.fromhex(t["data"]) for t in txs)
                 result = rpc(args.rpcurl, user, password, "submitblock", [block.hex()])
                 print("submitblock:", repr(result), flush=True)
                 if result is None: print("Bitcoin Core accepted the block; verify it is on the active main chain.", flush=True)
                 else: print("Node rejected candidate:", result, flush=True)
                 break
-            nonce += 1
             tick = time.monotonic()
             if tick - last_report >= args.report:
                 elapsed = max(tick - started, 1e-9)
                 print(f"hashes={total} rate={total/elapsed:.2f} H/s nonce={nonce}", flush=True)
                 last_report = tick
-            if tick - started >= args.refresh: break
+            if tick - started >= args.refresh:
+                break
         # New GBT gives a fresh parent/transaction set; fresh coinbase extranonce
         # changes the merkle root so the next scan does not repeat the same header.
 if __name__ == "__main__":
