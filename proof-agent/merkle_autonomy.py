@@ -263,6 +263,7 @@ class BooleanPopulation:
             mutate_geometry(self.source_geometry, seed+i+1))
             for i in range(self.size)]
         self.generation = 0
+        self.last_prune_proofs: list[dict[str, Any]] = []
 
     def _score(self, bits: list[bool]) -> int:
         return sum(any(bits[abs(lit)-1] == (lit > 0) for lit in clause)
@@ -295,11 +296,16 @@ class BooleanPopulation:
             trace_square, trace, alignment, separation,
             cert.matrix_sha256 if cert is not None else None, cert)
 
-    def evolve(self) -> Individual:
+    def evolve(self, pruner: DeepNodePruner | None = None) -> Individual:
         ranked = pareto_survival_order(self.members)
         elite_count = max(2, self.size//10)
         next_gen = list(ranked[:elite_count])
-        while len(next_gen) < self.size:
+        self.last_prune_proofs = []
+        attempts = 0
+        # Bounded offspring generation: pruned prefix branches are not scored or
+        # admitted. If the branch budget is exhausted, retain ranked survivors.
+        while len(next_gen) < self.size and attempts < self.size*8:
+            attempts += 1
             pool = ranked[:max(elite_count, self.size//2)]
             p1, p2 = self.rng.choice(pool), self.rng.choice(pool)
             child = p1.bits[:]
@@ -313,12 +319,23 @@ class BooleanPopulation:
             if self.n and self.rng.random() < 0.15:
                 j = self.rng.randrange(self.n)
                 child[j] = not child[j]
+            if pruner is not None and self.n:
+                prefix = max(1, min(self.n, max(1, self.n // 3)))
+                partial = {"assignment": {str(i + 1): child[i] for i in range(prefix)}}
+                parent_hash = sha256(canonical({"parents": [p1.digest, p2.digest]}))
+                node_hash = DeepNodePruner.commitment(prefix, partial, parent_hash)
+                node = MerkleNode(node_hash, prefix, partial, parent_hash)
+                was_pruned, certificate = pruner.inspect(node, self.n, self.clauses)
+                if was_pruned:
+                    if certificate is not None:
+                        self.last_prune_proofs.append(certificate)
+                    continue
             mask = tuple(bool(self.rng.getrandbits(1)) for _ in p1.geometry.charts)
             geometry = p1.geometry.recombine(p2.geometry, mask)
             geometry = mutate_geometry(geometry,
                 self.rng.randrange(1 << 30) + self.generation*131071)
             next_gen.append(self._individual(child, geometry))
-        unique: dict[str, Individual] = {}
+        unique: dict[str, Individual] = {};
         for item in next_gen:
             unique.setdefault(item.digest, item)
         for item in ranked:
@@ -460,18 +477,15 @@ class AshlynnAutonomy:
                         "best_alignment_lower": str(best.eigenspace_alignment_lower),
                         "best_matrix_sha256": best.spectral_matrix_sha256,
                         "best_spectral_certificate": best.spectral_certificate_receipt}
-                best = pop.evolve()
-                prefix = max(1, min(n, max(1, n // 3)))
-                for candidate in pop.members[:min(4, len(pop.members))]:
-                    partial = {"assignment": {str(i + 1): candidate.bits[i] for i in range(prefix)}}
-                    node_hash = DeepNodePruner.commitment(prefix, partial, None)
-                    node = MerkleNode(node_hash, prefix, partial, None)
-                    was_pruned, certificate = pruner.inspect(node, n, clauses)
-                    if was_pruned and prune_records < 16:
-                        self.ledger.append("DEEP_NODE_PRUNED", {
-                            "lane": lane, "node_hash": node_hash, "depth": prefix,
-                            "certificate": certificate})
-                        prune_records += 1
+                best = pop.evolve(pruner)
+                for certificate in pop.last_prune_proofs:
+                    if prune_records >= 16:
+                        break
+                    self.ledger.append("DEEP_NODE_PRUNED", {
+                        "lane": lane, "node_hash": certificate.get("node_hash"),
+                        "depth": certificate.get("depth", max(1, n // 3)),
+                        "certificate": certificate})
+                    prune_records += 1
                 if verify_sat_witness(n, clauses, best.bits):
                     return {"status": "SAT", "lane": lane,
                         "assignment": [bool(v) for v in best.bits],
