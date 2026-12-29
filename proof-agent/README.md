@@ -158,3 +158,28 @@ These files implement the encoding and tests; they do not establish that live
 network observations, ASIC shares, full-block construction, node acceptance,
 or candidate-specific Lean receipts have passed. Map each chunk's evidence to
 a real run ID before marking it VERIFIED.
+
+
+## Ashlynn1 Solo three-stage governor
+
+The Solo Bitcoin RPC path now reads its governor profile directly from
+`solo_governor.py`; Ocean Pool mode remains a separate mode and is not
+controlled by this Solo policy module.
+
+| Tier | State | Lanes | Logical agents | Template poll | Solo behavior |
+|---|---|---:|---:|---:|---|
+| 1 | MONITOR | 1 | 50 | 30 s | Read-only monitoring; no hashing or submission |
+| 2 | PREPARE | 25 | 250 | 10 s | Validate/stage work; no hashing or submission |
+| 3 | ACTIVE | 100 | 500 | 2 s | Hashing and submission gates may open only with live evidence |
+
+The ACTIVE hashing gate requires Bitcoin mainnet identity, a fresh template,
+and a connected external hash worker. The guarded block-submission entry point
+additionally requires a full block, candidate-specific valid PoW, and
+independent node consensus validation. Unknown evidence fails closed. The
+policy module does not create an ASIC connection or claim a miner is running.
+
+Run the offline suite from this directory:
+
+```sh
+python -m unittest -v
+```
