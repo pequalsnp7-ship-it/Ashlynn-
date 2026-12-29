@@ -37,8 +37,13 @@ class BitcoinMainnetRPCTests(unittest.TestCase):
             "coinbasevalue": 312500000,
         }
         summary = template_summary(template)
-        self.assertEqual(summary["height"], 900000)
-        self.assertEqual(summary["transaction_count"], 2)
+        self.assertEqual(summary["height_decimal"], "900000")
+        self.assertEqual(summary["transaction_count_decimal"], "2")
+        self.assertEqual(len(summary["target_hex_256_full"]), 64)
+        self.assertEqual(summary["coinbase_value_satoshis_full"], "312500000")
+        self.assertEqual(summary["coinbase_value_btc_exact"], "3.12500000")
+        self.assertEqual(len(summary["previous_block_hash_full"]), 64)
+        self.assertEqual(len(summary["transaction_ids_full"]), 0)
         self.assertTrue(summary["target_valid"])
         self.assertTrue(summary["segwit_rule"])
         self.assertNotIn("endpoint", summary)
