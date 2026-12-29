@@ -33,6 +33,12 @@ def sha256(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
+def merkle_digest(value: bytes) -> str:
+    # SHA3-256 is used for the tamper-evident work ledger; this is hash-based
+    # integrity, not a post-quantum digital signature or an external timestamp.
+    return hashlib.sha3_256(value).hexdigest()
+
+
 class MerkleLedger:
     """Append-only content-addressed event ledger with a reproducible root."""
     def __init__(self) -> None:
@@ -44,7 +50,7 @@ class MerkleLedger:
         with self._lock:
             record = {"seq": len(self._records), "time_ns": time.time_ns(),
                       "kind": kind, "payload": payload}
-            leaf = sha256(canonical(record))
+            leaf = merkle_digest(canonical(record))
             self._records.append(record)
             self._leaves.append(leaf)
             return leaf
@@ -54,11 +60,11 @@ class MerkleLedger:
         with self._lock:
             level = list(self._leaves)
         if not level:
-            return sha256(b"")
+            return merkle_digest(b"")
         while len(level) > 1:
             if len(level) % 2:
                 level.append(level[-1])
-            level = [sha256(bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1]))
+            level = [merkle_digest(bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1]))
                      for i in range(0, len(level), 2)]
         return level[0]
 
@@ -87,9 +93,9 @@ class MerkleLedger:
         for step in proof.get("steps", []):
             sibling = step["hash"]
             if step["side"] == "left":
-                current = sha256(bytes.fromhex(sibling) + bytes.fromhex(current))
+                current = merkle_digest(bytes.fromhex(sibling) + bytes.fromhex(current))
             elif step["side"] == "right":
-                current = sha256(bytes.fromhex(current) + bytes.fromhex(sibling))
+                current = merkle_digest(bytes.fromhex(current) + bytes.fromhex(sibling))
             else:
                 return False
         return current == expected_root
@@ -98,7 +104,7 @@ class MerkleLedger:
         with self._lock:
             records = list(self._records)
             leaves = list(self._leaves)
-        return {"format": "M311-MERKLE-LEDGER-1", "root": self.root,
+        return {"format": "M311-MERKLE-LEDGER-SHA3-256-1", "root": self.root,
                 "leaf_hashes": leaves, "records": records}
 
 
