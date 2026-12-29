@@ -2,6 +2,7 @@ import M311_SAT_Witness_Verifier
 import M311_SAT_Population_Bridge
 import M311_Progress_Rank_Contract
 import M311_Plucker_Klein
+import M311_Spectral_Population_Ranking
 import M311_Bitcoin_Entry11_NSIS_Bridge
 
 /-!
@@ -23,3 +24,8 @@ The CI source scan runs separately even if this file cannot be compiled.
 #print axioms M311.Geometry.klein_relation_scale
 #print axioms M311.Bitcoin.Entry11.minkowski_value_preserved
 #print axioms M311.Bitcoin.Entry11.nsis_seb_preserves_cycle_order
+
+#print axioms M311.Population.boolean_projection_is_on_klein
+#print axioms M311.Population.spectral_participation_nonnegative
+#print axioms M311.Population.boolean_projection_has_participation
+#print axioms M311.Population.spectral_dominance_transitive
