@@ -22,6 +22,7 @@ TARGETS = [
     ("M311_Plucker_Klein", "Plücker/Klein invariant"),
     ("M311_Bitcoin_Entry11_Frequency_IHO_SEB", "Bitcoin Entry11 frequency/IHO/SEB"),
     ("M311_Bitcoin_Entry11_NSIS_Bridge", "Bitcoin Entry11 NSIS bridge"),
+    ("M311_Bitcoin_Header_Consensus", "Bitcoin 80-byte header and compact-target contract"),
     ("M311", "Aggregate M-311 import root"),
 ]
 OPEN_OBLIGATIONS = [
@@ -29,8 +30,9 @@ OPEN_OBLIGATIONS = [
     ("POLY-SAT-02", "Complete efficient SAT reachability without exhaustive fallback"),
     ("POLY-SAT-03", "Polynomial UNSAT decision with independently checkable certificate"),
     ("M311-MANIFOLD-01", "Connect verified PHG/Gr(2,4)/IHO/SEB spectral participation to population ranking"),
-    ("BTC-SHA256D-01", "Exact SHA-256d implementation and Lean proof for the 80-byte header"),
-    ("BTC-POW-01", "Compact nBits decoding, target bounds, endianness, and ValidPoW kernel proof"),
+    ("BTC-HEADER-01", "Kernel-check the 80-byte header serialization, little-endian digest interpretation, and compact nBits contract"),
+    ("BTC-SHA256D-01", "Implement SHA-256 compression and double hashing in Lean; prove correspondence to the 80-byte header digest"),
+    ("BTC-POW-01", "Connect the proved SHA-256d function to ValidPoW and prove the genesis-header target comparison"),
     ("BTC-BLOCK-01", "Full block/transaction/Merkle-root/consensus-validity bridge"),
 ]
 
