@@ -4,6 +4,7 @@ import M311_Progress_Rank_Contract
 import M311_Plucker_Klein
 import M311_Spectral_Population_Ranking
 import M311_Bitcoin_Entry11_NSIS_Bridge
+import M311_Bitcoin_Header_Consensus
 
 /-!
 Independent exported-root axiom audit.
@@ -24,6 +25,10 @@ The CI source scan runs separately even if this file cannot be compiled.
 #print axioms M311.Geometry.klein_relation_scale
 #print axioms M311.Bitcoin.Entry11.minkowski_value_preserved
 #print axioms M311.Bitcoin.Entry11.nsis_seb_preserves_cycle_order
+#print axioms M311.Bitcoin.Consensus.genesis_compact_target_exact
+#print axioms M311.Bitcoin.Consensus.genesis_compact_target_flags
+#print axioms M311.Bitcoin.Consensus.validPoW_hash_below_target
+#print axioms M311.Bitcoin.Consensus.validPoW_requires_admissible_compact_target
 
 #print axioms M311.Population.alignment_is_primary_rank_coordinate
 #print axioms M311.Population.separation_is_secondary_rank_coordinate
