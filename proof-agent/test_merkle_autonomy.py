@@ -72,6 +72,21 @@ class MerkleAutonomyTests(unittest.TestCase):
         empty = CoupledM311State.seed(encode_cnf(2, []))
         self.assertIsNone(certify_candidate_eigenspace(empty, (False, False), bits=10))
 
+    def test_genetic_offspring_expansion_applies_deep_node_pruning(self):
+        population = BooleanPopulation(2, [[-1, -2], [2]], 16, 311)
+        pruner = DeepNodePruner()
+        # Seed both possible one-variable prefixes as already explored branches.
+        for value in (False, True):
+            state = {"assignment": {"1": value}}
+            node = MerkleNode(DeepNodePruner.commitment(1, state, None), 1, state, None)
+            pruned, proof = pruner.inspect(node, 2, [])
+            self.assertFalse(pruned)
+        best = population.evolve(pruner)
+        self.assertIsNotNone(best)
+        self.assertGreater(len(population.last_prune_proofs), 0)
+        self.assertTrue(all(p["kind"] == "EXACT_DUPLICATE_STATE"
+                            for p in population.last_prune_proofs))
+
     def test_sat_witness_is_independently_checked(self):
         formula = {"variables": 2, "clauses": [[1, 2], [-1, 2]]}
         self.assertTrue(verify_sat_witness(2, formula["clauses"], [False, True]))
