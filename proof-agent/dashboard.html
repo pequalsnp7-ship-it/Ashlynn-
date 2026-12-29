@@ -60,6 +60,19 @@ body{padding-bottom:126px!important}
  </div>
  <div id="engine-message" class="engine-note">Start runs the autonomous M-311 proof campaign. Stop interrupts the campaign safely.</div>
 </section>
+<section id="bitcoin-full-broadcast" style="max-width:1100px;margin:14px auto;background:#172b36;border:1px solid #5c7c8a;border-radius:14px;padding:14px">
+ <h2>Bitcoin full-precision broadcast inspector</h2>
+ <p style="color:#b7c9d2;font-size:13px">Displays every byte and full-width value. An 80-byte header is explicitly not a complete block. Inspection does not submit or broadcast a candidate.</p>
+ <label for="btc-payout">Full payout address</label>
+ <input id="btc-payout" value="bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp" style="display:block;width:100%;margin:6px 0 10px;padding:10px;background:#101820;color:#edf4f7;border:1px solid #527080;border-radius:8px">
+ <label for="btc-header">80-byte header hex (160 hex characters)</label>
+ <textarea id="btc-header" rows="3" spellcheck="false" placeholder="Paste the complete 160-character header hex" style="display:block;width:100%;margin:6px 0 10px;padding:10px;background:#101820;color:#edf4f7;border:1px solid #527080;border-radius:8px;overflow-wrap:anywhere"></textarea>
+ <label for="btc-block">Full serialized block hex (optional; includes header and transactions)</label>
+ <textarea id="btc-block" rows="4" spellcheck="false" placeholder="Paste the complete serialized block hex" style="display:block;width:100%;margin:6px 0 10px;padding:10px;background:#101820;color:#edf4f7;border:1px solid #527080;border-radius:8px;overflow-wrap:anywhere"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="btc-inspect">INSPECT FULL VALUES</button><button id="btc-clear" class="stop">CLEAR</button></div>
+ <div id="btc-inspect-status" role="status" style="margin:8px 0;color:#b7c9d2;font-size:13px">Ready. Nothing has been submitted.</div>
+ <pre id="btc-full-output" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-height:520px;overflow:auto;background:#101820;padding:12px;border-radius:8px">No candidate loaded.</pre>
+</section>
 <script type="text/babel">
 function App(){
  const [s,setS]=React.useState({}),[a,setA]=React.useState({}),[count,setCount]=React.useState(4),[busy,setBusy]=React.useState(false),[err,setErr]=React.useState(""),[formulaText,setFormulaText]=React.useState("");
@@ -162,6 +175,33 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
  $('engine-volume-down').onclick=()=>act('/api/engine/volume',{direction:'down'});
  document.querySelectorAll('.engine-block').forEach(b=>b.onclick=()=>act('/api/engine/governor',{block:Number(b.dataset.block)}));
  refresh();setInterval(refresh,1500);
+})();
+</script>
+<script>
+(()=> {
+ const byId=id=>document.getElementById(id);
+ const inspect=byId("btc-inspect"), clear=byId("btc-clear");
+ if(!inspect||!clear)return;
+ inspect.addEventListener("click",async()=>{
+  const status=byId("btc-inspect-status"),out=byId("btc-full-output");
+  inspect.disabled=true;status.textContent="Inspecting exact bytes…";
+  try{
+   const payload={mode:"SOLO",payout_address:byId("btc-payout").value,
+    header_hex:byId("btc-header").value.trim(),block_hex:byId("btc-block").value.trim()};
+   const response=await fetch("/api/bitcoin/inspect",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Inspection failed");
+   out.textContent=JSON.stringify(data,null,2);
+   status.textContent="Full values rendered. This action did not submit or broadcast the candidate.";
+  }catch(error){status.textContent=error.message;out.textContent="No report generated."}
+  finally{inspect.disabled=false}
+ });
+ clear.addEventListener("click",()=>{
+  byId("btc-header").value="";byId("btc-block").value="";
+  byId("btc-full-output").textContent="No candidate loaded.";
+  byId("btc-inspect-status").textContent="Cleared. Nothing has been submitted.";
+ });
 })();
 </script>
 </body></html>
