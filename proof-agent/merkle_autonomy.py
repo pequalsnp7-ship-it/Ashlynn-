@@ -229,7 +229,7 @@ def pareto_survival_order(population: list[Individual]) -> list[Individual]:
 
 class BooleanPopulation:
     """M-311 factor/Plucker/IHO population with Run46 certified eigenspace survival."""
-    MAX_CERTIFIED_FACTOR_NODES = 96
+    MAX_CERTIFIED_FACTOR_NODES = 32
 
     def __init__(self, variables: int, clauses: list[list[int]], population: int, seed: int):
         self.n, self.clauses = variables, clauses
@@ -260,7 +260,7 @@ class BooleanPopulation:
         trace, trace_square = geometry.spectral_invariants()
         eigenvalues, _ = geometry.eigensystem()
         principal = eigenvalues[0] if eigenvalues else 0.0
-        cert = (certify_candidate_eigenspace(geometry, assignment, bits=10)
+        cert = (certify_candidate_eigenspace(geometry, assignment, bits=20)
                 if self.spectral_enabled else None)
         alignment = cert.alignment_lower if cert is not None else Fraction(-1)
         separation = cert.spectral_separation_lower if cert is not None else Fraction(-1)
