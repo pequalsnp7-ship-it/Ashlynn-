@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from bitcoin_consensus import BitcoinHeader, decode_compact_target, valid_proof_of_work
+from solo_governor import SoloEvidence, SoloGovernor
 
 
 GBT_PARAMS = [{
@@ -91,6 +92,31 @@ class BitcoinMainnetRPC:
         if "segwit" not in result.get("rules", []):
             raise BitcoinRPCError("GBT response did not negotiate SegWit")
         return result
+
+    def submit_block_guarded(
+        self,
+        block_hex: str,
+        *,
+        governor: SoloGovernor,
+        evidence: SoloEvidence,
+        workid: str | None = None,
+    ) -> Any:
+        """Solo-only submission path; fail closed unless the tier-3 gate passes.
+
+        Evidence must be candidate-specific and independently obtained. The
+        normal submit_block method remains a low-level RPC primitive; Solo
+        orchestration should call this guarded entry point.
+        """
+        if not isinstance(governor, SoloGovernor):
+            raise TypeError("governor must be a SoloGovernor")
+        if not isinstance(evidence, SoloEvidence):
+            raise TypeError("evidence must be SoloEvidence")
+        if not governor.submission_authorized(evidence):
+            raise BitcoinRPCError(
+                "Solo block submission blocked: governor is not ACTIVE or "
+                "mainnet/template/worker/full-block/PoW/node-consensus evidence is incomplete"
+            )
+        return self.submit_block(block_hex, workid)
 
     def submit_block(self, block_hex: str, workid: str | None = None) -> Any:
         if not isinstance(block_hex, str) or len(block_hex) < 160 or len(block_hex) % 2:
