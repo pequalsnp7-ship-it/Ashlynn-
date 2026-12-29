@@ -1,0 +1,25 @@
+name: Ashlynn dual-lane ASIC controller self-test
+
+on:
+  push:
+    branches: [m311-bitcoin-template-state]
+    paths:
+      - "ASHLYNN_NSIS_M311_DUAL_LANE_ASIC.py"
+      - ".github/workflows/dual-lane-python.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile single-file controller
+        run: python -m py_compile ASHLYNN_NSIS_M311_DUAL_LANE_ASIC.py
+      - name: Run offline dual-lane self-test
+        run: python ASHLYNN_NSIS_M311_DUAL_LANE_ASIC.py --self-test
