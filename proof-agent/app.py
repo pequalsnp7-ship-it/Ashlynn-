@@ -7,6 +7,9 @@ from autonomous_campaign import campaign as autonomy_campaign
 from engine_control import engine as ashlynn_engine
 from bitcoin_broadcast import full_broadcast_report
 from bitcoin_mode_controller import controller as bitcoin_modes
+
+# Boot into Solo selection; selection is not a claim that mining has started.
+bitcoin_modes.select("SOLO")
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
