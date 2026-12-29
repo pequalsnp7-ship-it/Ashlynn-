@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 import argparse
 import hashlib
 import json
@@ -126,6 +127,53 @@ class LaneResult:
     artifact_hash: str | None = None
 
 
+def validate_spectral_profile(profile: dict[str, Any]) -> tuple[Fraction, int, tuple[Fraction, ...]]:
+    """Read exact rational spectral data; floats are deliberately rejected."""
+    if not isinstance(profile, dict):
+        raise ValueError("m311_spectral must be an object")
+    def rational(value: Any) -> Fraction:
+        if (not isinstance(value, list) or len(value) != 2 or
+                any(type(x) is not int for x in value) or value[1] <= 0):
+            raise ValueError("spectral rationals must be [integer_numerator, positive_denominator]")
+        return Fraction(value[0], value[1])
+    eigenvalue = rational(profile.get("eigenvalue"))
+    dimension = profile.get("eigenspace_dimension")
+    vector = profile.get("eigenvector")
+    if type(dimension) is not int or dimension < 0:
+        raise ValueError("eigenspace_dimension must be a nonnegative integer")
+    if not isinstance(vector, list) or len(vector) != 4:
+        raise ValueError("eigenvector must contain exactly four rational coordinates")
+    return eigenvalue, dimension, tuple(rational(x) for x in vector)
+
+
+def boolean_plucker_projection(bits: list[bool]) -> tuple[int, int, int, int, int, int]:
+    """Eight-bit parity projection used only for ranking, never SAT semantics."""
+    features = [False] * 8
+    for index, bit in enumerate(bits):
+        features[index % 8] ^= bool(bit)
+    u = [int(x) for x in features[:4]]
+    v = [int(x) for x in features[4:]]
+    p12 = u[0] * v[1] - u[1] * v[0]
+    p13 = u[0] * v[2] - u[2] * v[0]
+    p14 = u[0] * v[3] - u[3] * v[0]
+    p23 = u[1] * v[2] - u[2] * v[1]
+    p24 = u[1] * v[3] - u[3] * v[1]
+    p34 = u[2] * v[3] - u[3] * v[2]
+    assert p12 * p34 - p13 * p24 + p14 * p23 == 0
+    return (p12, p13, p14, p23, p24, p34)
+
+
+def m311_spectral_participation(bits: list[bool],
+        profile: dict[str, Any]) -> Fraction:
+    """Exact score matching M311_Spectral_Population_Ranking.lean."""
+    eigenvalue, dimension, eigenvector = validate_spectral_profile(profile)
+    plucker = boolean_plucker_projection(bits)
+    vector_mass = sum((abs(x) for x in eigenvector), Fraction(0))
+    plucker_mass = sum(abs(x) for x in plucker)
+    return (abs(eigenvalue) * dimension *
+        (1 + vector_mass) * (1 + plucker_mass))
+
+
 def verify_sat_witness(variables: int, clauses: list[list[int]], assignment: list[bool]) -> bool:
     if len(assignment) != variables or any(type(v) is not bool for v in assignment):
         return False
@@ -155,12 +203,18 @@ class Individual:
     bits: list[bool]
     score: int
     digest: str
+    spectral_score_num: int = 0
+    spectral_score_den: int = 1
+
+    @property
+    def spectral_score(self) -> Fraction:
+        return Fraction(self.spectral_score_num, self.spectral_score_den)
 
 
 class BooleanPopulation:
-    """Gradient-free population evolution; heuristic score is not proof evidence."""
+    """Boolean fitness plus exact-rational M-311 spectral participation ranking."""
     def __init__(self, variables: int, clauses: list[list[int]], population: int,
-                 seed: int, evaluator: Callable[[list[bool]], dict[str, float]] | None = None):
+                 seed: int, evaluator: Callable[[list[bool]], Fraction] | None = None):
         self.n, self.clauses = variables, clauses
         self.size = max(16, min(4096, population))
         self.rng = random.Random(seed)
@@ -174,12 +228,23 @@ class BooleanPopulation:
                    for clause in self.clauses)
 
     def _individual(self, bits: list[bool]) -> Individual:
-        return Individual(bits, self._score(bits), sha256(canonical([int(x) for x in bits])))
+        spectral = self.evaluator(bits) if self.evaluator else Fraction(0)
+        spectral = Fraction(spectral)
+        return Individual(bits, self._score(bits),
+            sha256(canonical([int(x) for x in bits])),
+            spectral.numerator, spectral.denominator)
+
+    @staticmethod
+    def rank_key(item: Individual) -> tuple[int, Fraction, str]:
+        # Boolean clause fitness remains primary; spectral participation is an
+        # actual secondary selection coordinate, not diagnostic-only telemetry.
+        return (item.score, item.spectral_score, item.digest)
 
     def evolve(self) -> Individual:
-        ranked = sorted(self.members, key=lambda x: (x.score, x.digest), reverse=True)
+        ranked = sorted(self.members, key=self.rank_key, reverse=True)
         elite_count = max(2, self.size // 10)
-        next_gen = [Individual(x.bits[:], x.score, x.digest) for x in ranked[:elite_count]]
+        next_gen = [Individual(x.bits[:], x.score, x.digest,
+            x.spectral_score_num, x.spectral_score_den) for x in ranked[:elite_count]]
         # Selection pressure, recombination, mutation, dithering, and diversity retention.
         while len(next_gen) < self.size:
             pool = ranked[:max(elite_count, self.size // 2)]
@@ -210,7 +275,7 @@ class BooleanPopulation:
         # Keep configured population width when the Boolean space is small.
         self.members = (distinct + [distinct[i % len(distinct)] for i in range(self.size - len(distinct))])[:self.size]
         self.generation += 1
-        return max(self.members, key=lambda x: (x.score, x.digest))
+        return max(self.members, key=self.rank_key)
 
 
 @dataclass(frozen=True)
@@ -276,9 +341,14 @@ class AshlynnAutonomy:
             self.ledger.append("WORK_QUEUED", asdict(item))
 
     def solve_sat(self, formula: dict[str, Any], generations: int = 500,
-                  population: int = 256, seed: int = 311) -> dict[str, Any]:
+                  population: int = 256, seed: int = 311,
+                  spectral_profile: dict[str, Any] | None = None) -> dict[str, Any]:
         n, clauses = validate_cnf(formula)
         formula_hash = sha256(canonical(formula))
+        spectral_profile_hash = sha256(canonical(spectral_profile)) if spectral_profile is not None else None
+        if spectral_profile is not None:
+            validate_spectral_profile(spectral_profile)
+        evaluator = (lambda bits: m311_spectral_participation(bits, spectral_profile)) if spectral_profile is not None else None
         # Bound per-campaign Boolean storage. Small CNFs use all 100 lanes;
         # larger formulas reduce population width/lane count rather than OOM.
         population_size = max(16, min(4096, int(population), max(16, 2_000_000 // n)))
@@ -286,19 +356,22 @@ class AshlynnAutonomy:
         generation_budget = max(1, min(100_000, generations))
         self.ledger.append("SAT_CAMPAIGN_STARTED", {"cnf_sha256": formula_hash,
             "variables": n, "clauses": len(clauses), "generations_per_lane": generation_budget,
-            "population_per_lane": population_size, "active_lanes": active_lanes, "seed": seed})
+            "population_per_lane": population_size, "active_lanes": active_lanes, "seed": seed,
+            "spectral_ranking_active": evaluator is not None,
+            "spectral_profile_sha256": spectral_profile_hash})
 
         cancel = threading.Event()
 
         def run_lane(lane: int) -> dict[str, Any]:
-            pop = BooleanPopulation(n, clauses, population_size, seed + lane)
+            pop = BooleanPopulation(n, clauses, population_size, seed + lane, evaluator=evaluator)
             pruner = DeepNodePruner()
             prune_records = 0
             for _ in range(generation_budget):
                 if cancel.is_set():
                     return {"status": "CANCELLED", "lane": lane, "generation": pop.generation,
                         "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
-                        "deep_nodes_pruned": len(pruner.pruned)}
+                        "deep_nodes_pruned": len(pruner.pruned),
+                        "best_spectral_score": str(best.spectral_score)}
                 best = pop.evolve()
                 # Prefix assignments form partial subspace nodes. Only exact duplicate
                 # states or a clause explicitly falsified by the fixed prefix are pruned.
@@ -317,7 +390,8 @@ class AshlynnAutonomy:
                     return {"status": "SAT", "lane": lane,
                         "assignment": [bool(v) for v in best.bits],
                         "generation": pop.generation,
-                        "deep_nodes_pruned": len(pruner.pruned)}
+                        "deep_nodes_pruned": len(pruner.pruned),
+                "best_spectral_score": str(max(pop.members, key=pop.rank_key).spectral_score)}
             return {"status": "UNKNOWN", "lane": lane, "generation": pop.generation,
                 "best_satisfied_clauses": max((x.score for x in pop.members), default=0),
                 "deep_nodes_pruned": len(pruner.pruned)}
@@ -341,7 +415,10 @@ class AshlynnAutonomy:
                 "method": "M311_PARALLEL_BOOLEAN_POPULATION",
                 "winning_lane": winner["lane"],
                 "generation": winner["generation"],
-                "deep_nodes_pruned": winner["deep_nodes_pruned"]}
+                "deep_nodes_pruned": winner["deep_nodes_pruned"],
+                "spectral_ranking_active": evaluator is not None,
+                "spectral_profile_sha256": spectral_profile_hash,
+                "spectral_score": winner.get("best_spectral_score", "0/1")}
             artifact_hash = sha256(canonical(artifact))
             self.ledger.append("SAT_WITNESS_VERIFIED", {"artifact": artifact,
                 "artifact_sha256": artifact_hash})
@@ -354,7 +431,9 @@ class AshlynnAutonomy:
             "active_lanes": active_lanes, "lanes_completed": len(outcomes),
             "best_satisfied_clauses": max((x.get("best_satisfied_clauses", 0) for x in outcomes), default=0),
             "total_clauses": len(clauses),
-            "deep_nodes_pruned": sum(x.get("deep_nodes_pruned", 0) for x in outcomes)}
+            "deep_nodes_pruned": sum(x.get("deep_nodes_pruned", 0) for x in outcomes),
+            "spectral_ranking_active": evaluator is not None,
+            "spectral_profile_sha256": spectral_profile_hash}
         self.ledger.append("SAT_CAMPAIGN_UNKNOWN", outcome)
         outcome["merkle_root"] = self.ledger.root
         return outcome
