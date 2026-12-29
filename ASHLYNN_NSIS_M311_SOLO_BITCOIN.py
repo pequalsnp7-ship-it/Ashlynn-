@@ -256,6 +256,7 @@ def main():
         for candidate in candidate_stream:
             nonce, header, digest = candidate.nonce, candidate.header, candidate.digest
             total += 1
+            epoch_hashes += 1
             # Never trust population fitness alone: re-run the independent
             # canonical SHA256d check immediately before a possible submission.
             verified_digest = sha256d(header)
