@@ -70,8 +70,9 @@ class MerkleAutonomyTests(unittest.TestCase):
         engine = AshlynnAutonomy()
         engine.add(WorkItem("btc-sha256d", "bitcoin", "SHA-256d proof", {"target": "M311_Bitcoin"}))
         exported = engine.save()
-        self.assertEqual(1, len(exported["merkle_ledger"]["records"]))
-        self.assertEqual("WORK_QUEUED", exported["merkle_ledger"]["records"][0]["kind"])
+        self.assertEqual(2, len(exported["merkle_ledger"]["records"]))
+        self.assertEqual("ENGINE_CREATED", exported["merkle_ledger"]["records"][0]["kind"])
+        self.assertEqual("WORK_QUEUED", exported["merkle_ledger"]["records"][1]["kind"])
 
 
 if __name__ == "__main__":
