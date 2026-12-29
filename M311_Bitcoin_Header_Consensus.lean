@@ -50,7 +50,7 @@ def serializeHeader (header : Header80) : ByteVec 80 :=
 
 /-- Interpret digest bytes in Bitcoin's little-endian proof-of-work integer order. -/
 def littleEndianInteger (digest : ByteVec 32) : Nat :=
-  ∑ i in Finset.range 32, (digest ⟨i, by omega⟩).toNat * 256 ^ i
+  ∑ i : Fin 32, (digest i).toNat * 256 ^ i.val
 
 structure CompactTarget where
   target : Nat
