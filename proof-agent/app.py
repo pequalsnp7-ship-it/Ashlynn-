@@ -6,6 +6,7 @@ from lean_worker_pool import pool as lean_pool
 from autonomous_campaign import campaign as autonomy_campaign
 from engine_control import engine as ashlynn_engine
 from bitcoin_broadcast import full_broadcast_report
+from bitcoin_mode_controller import controller as bitcoin_modes
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -58,6 +59,7 @@ class H(BaseHTTPRequestHandler):
   if p=="/api/health":return self.sendj({"ok":True})
   if p=="/api/autonomous/status":return self.sendj(autonomy_campaign.snapshot())
   if p=="/api/engine/status":return self.sendj(ashlynn_engine.snapshot())
+  if p=="/api/bitcoin/status":return self.sendj(bitcoin_modes.snapshot())
   if p=="/api/lean/status":return self.sendj(lean_pool.snapshot())
   if p=="/api/tasks":return self.sendj(["M-311 Boolean population","independent verifier","Merkle-rooted proof campaign","Bitcoin proof obligations"])
   if p=="/api/proofs":
@@ -69,6 +71,20 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global worker
   p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/bitcoin/mode":
+   try:return self.sendj(bitcoin_modes.select(d.get("mode","")))
+   except ValueError as e:return self.sendj({"error":str(e)},400)
+  if p=="/api/bitcoin/preflight":
+   try:
+    result=bitcoin_modes.preflight(d.get("mode"))
+    return self.sendj({"mode":result.mode,"status":result.status,"checks":result.checks,"blockers":list(result.blockers)})
+   except ValueError as e:return self.sendj({"error":str(e)},400)
+  if p=="/api/bitcoin/stop":return self.sendj(bitcoin_modes.stop())
+  if p=="/api/bitcoin/start":
+   try:
+    result=bitcoin_modes.preflight(d.get("mode"))
+    return self.sendj({"accepted":False,"status":result.status,"checks":result.checks,"blockers":list(result.blockers),"note":"Preflight only; no ASIC worker is started by this API."},409)
+   except ValueError as e:return self.sendj({"error":str(e)},400)
   if p=="/api/bitcoin/inspect":
    try:
     payout=d.get("payout_address") or os.environ.get("ASHLYNN_BTC_ADDRESS","bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp")
