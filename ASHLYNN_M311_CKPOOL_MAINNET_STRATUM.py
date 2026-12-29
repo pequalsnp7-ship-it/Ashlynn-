@@ -26,7 +26,9 @@ from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 
 from M311_Bitcoin_Snap_Governor import (
-    ThreeBlockGovernor, build_m311_snap, nonce_at_snap,
+    ThreeBlockGovernor, build_m311_snap, nonce_at_snap, BLOCK_SIZE,
+    LOGICAL_AGENTS, TRANSITION_5E8, SNAP_REFERENCE, MINKOWSKI_SIGNATURE,
+    EIGENVALUES, CLIFFORD_DIMENSION,
 )
 
 MASK32 = 0xffffffff
@@ -285,9 +287,18 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                       "frequency=", float(snap_state.frequency),
                       "multiplier=", float(snap_state.multiplier),
                       "hysteresis=0.05 IHO=", float(snap_state.iho_index),
+                      "IHO_q=", float(snap_state.iho_coordinate),
+                      "Plucker=", float(snap_state.plucker_coordinate),
                       "H_topo_ref=0.8935 PluckerResidual=", snap_state.plucker_residual,
+                      "SEB_transition=588.8 5e8_marker=", TRANSITION_5E8,
+                      "snap_reference=", float(SNAP_REFERENCE),
                       "nonce_origin=%08x" % nonce_origin,
-                      "T256=", len(snap_state.phases), flush=True)
+                      "T256=", len(snap_state.phases),
+                      "Cl(3,1,1)_dimension=", CLIFFORD_DIMENSION,
+                      "Minkowski=", MINKOWSKI_SIGNATURE,
+                      "eigenvalues=", tuple(float(x) for x in EIGENVALUES),
+                      "logical_agents=", LOGICAL_AGENTS, "(mapping scale only)",
+                      flush=True)
             network_target = compact_target(job["nbits"])
             job_difficulty = client.difficulty
             if not math.isfinite(job_difficulty) or job_difficulty <= 0:
@@ -297,7 +308,7 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                                    Decimal(str(job_difficulty))))
             prefix = build_header(job, snap_extranonce1, en2,
                                   job["ntime"], 0)[:76]
-            batch_limit = min(lane_count * 128, 32768)
+            batch_limit = min(lane_count * 128, BLOCK_SIZE)
             count = min(batch_limit, (1 << 32) - nonce_cursor,
                         max_hashes - total)
             tasks = [
