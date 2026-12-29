@@ -1,9 +1,11 @@
 """Tests for the Merkle-rooted M-311 autonomy coordinator."""
 import unittest
+from fractions import Fraction
 
 from merkle_autonomy import (
-    AshlynnAutonomy, DeepNodePruner, MerkleNode, MerkleLedger,
-    WorkItem, validate_cnf, verify_sat_witness,
+    AshlynnAutonomy, BooleanPopulation, DeepNodePruner, MerkleNode, MerkleLedger,
+    WorkItem, boolean_plucker_projection, m311_spectral_participation,
+    validate_cnf, verify_sat_witness,
 )
 
 
@@ -19,6 +21,36 @@ class MerkleAutonomyTests(unittest.TestCase):
         self.assertEqual(64, len(ledger.root))
         proof = ledger.inclusion_proof(0)
         self.assertTrue(ledger.verify_inclusion(proof["leaf_hash"], proof, ledger.root))
+
+    def test_boolean_projection_is_exact_klein_feature_and_spectral_score(self):
+        profile = {"eigenvalue": [2, 3], "eigenspace_dimension": 2,
+                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
+        zero = [False] * 8
+        e12 = [True, False, False, False, False, True, False, False]
+        self.assertEqual((0, 0, 0, 0, 0, 0), boolean_plucker_projection(zero))
+        self.assertEqual((1, 0, 0, 0, 0, 0), boolean_plucker_projection(e12))
+        self.assertEqual(Fraction(8, 3), m311_spectral_participation(zero, profile))
+        self.assertEqual(Fraction(16, 3), m311_spectral_participation(e12, profile))
+
+    def test_spectral_participation_changes_population_selection(self):
+        profile = {"eigenvalue": [1, 1], "eigenspace_dimension": 1,
+                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
+        population = BooleanPopulation(8, [], 16, 311,
+            evaluator=lambda bits: m311_spectral_participation(bits, profile))
+        low = population._individual([False] * 8)
+        high = population._individual([True, False, False, False, False, True, False, False])
+        self.assertGreater(high.spectral_score, low.spectral_score)
+        self.assertGreater(population.rank_key(high), population.rank_key(low))
+
+    def test_campaign_records_spectral_ranking_as_active(self):
+        profile = {"eigenvalue": [1, 2], "eigenspace_dimension": 3,
+                   "eigenvector": [[1, 1], [0, 1], [0, 1], [0, 1]]}
+        engine = AshlynnAutonomy(lanes=100)
+        result = engine.solve_sat({"variables": 8, "clauses": []},
+            generations=2, population=16, seed=311, spectral_profile=profile)
+        self.assertEqual("SAT", result["status"])
+        self.assertTrue(result["artifact"]["spectral_ranking_active"])
+        self.assertEqual(64, len(result["artifact"]["spectral_profile_sha256"]))
 
     def test_sat_witness_is_independently_checked(self):
         formula = {"variables": 2, "clauses": [[1, 2], [-1, 2]]}
