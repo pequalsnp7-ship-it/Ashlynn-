@@ -22,22 +22,39 @@ with open(sys.argv[1], encoding="utf-8") as stream:
     log = stream.read()
 
 allowed = {"propext", "Classical.choice", "Quot.sound", "Lean.ofReduceBool"}
-reports = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", log)
-if len(reports) != 16:
-    print(f"FAIL: expected 16 V7 theorem axiom-dependency reports, found {len(reports)}", file=sys.stderr)
+
+# Lean emits both axiom-dependent and axiom-free #print axioms reports.
+report_pattern = re.compile(
+    r"depends on axioms:\s*\[([^\]]*)\]"
+    r"|does not depend on any axioms"
+)
+matches = list(report_pattern.finditer(log))
+if len(matches) != 17:
+    print(
+        f"FAIL: expected 17 V7 theorem axiom reports "
+        f"(including axiom-free reports), found {len(matches)}",
+        file=sys.stderr,
+    )
     sys.exit(1)
 
 unexpected = set()
-for report in reports:
+for match in matches:
+    report = match.group(1)
+    if report is None:
+        continue
     for item in report.split(","):
         axiom = item.strip()
         if axiom and axiom not in allowed:
             unexpected.add(axiom)
+
 if unexpected:
     print("FAIL: unreviewed axioms in V7 theorem dependency closure:", file=sys.stderr)
     for axiom in sorted(unexpected):
         print(f"  {axiom}", file=sys.stderr)
     sys.exit(1)
 
-print(f"PASS: {len(reports)} V7 theorem axiom closures checked; only allowlisted axioms found.")
+print(
+    f"PASS: all {len(matches)} V7 theorem axiom reports checked "
+    "(including axiom-free theorem); only allowlisted axioms found."
+)
 PY
