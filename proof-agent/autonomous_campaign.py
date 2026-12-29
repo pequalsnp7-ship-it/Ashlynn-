@@ -49,7 +49,8 @@ class Campaign:
         with self.lock:
             return dict(self.status)
 
-    def start(self, formula: dict[str, Any] | None = None, resume: bool = False) -> bool:
+    def start(self, formula: dict[str, Any] | None = None, resume: bool = False,
+              lanes: int = 100, logical_agents: int = 500) -> bool:
         with self.lock:
             if self.thread and self.thread.is_alive():
                 return False
@@ -57,7 +58,11 @@ class Campaign:
             self.status = {"status": "running", "started": time.time(), "finished": None,
                 "results": [], "output": "Campaign started; work is dispatched to 100 logical lanes.",
                 "merkle_root": None, "ledger_path": str(ROOT / "proof-agent" / "m311-campaign-ledger.json")}
-            self.thread = threading.Thread(target=self._run, args=(formula,), daemon=True,
+            lanes = max(1, min(100, int(lanes)))
+            logical_agents = max(1, min(500, int(logical_agents)))
+            self.status["lanes"] = lanes
+            self.status["logical_agents"] = logical_agents
+            self.thread = threading.Thread(target=self._run, args=(formula, lanes, logical_agents), daemon=True,
                 name="m311-autonomous-campaign")
             self.thread.start()
             return True
@@ -129,8 +134,8 @@ class Campaign:
                 str(result), result.get("artifact_sha256"))
         return LaneResult(lane, item.work_id, "UNKNOWN", "No handler registered for this work domain.")
 
-    def _run(self, formula: dict[str, Any] | None) -> None:
-        engine = AshlynnAutonomy(lanes=100,
+    def _run(self, formula: dict[str, Any] | None, lanes: int, logical_agents: int) -> None:
+        engine = AshlynnAutonomy(lanes=lanes, logical_capacity=logical_agents,
             ledger_path=str(ROOT / "proof-agent" / "m311-campaign-ledger.json"))
         for target, title in TARGETS:
             engine.add(WorkItem("LEAN-" + target, "lean_build", title, {"target": target}, 100))
