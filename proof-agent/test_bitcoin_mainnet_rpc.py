@@ -12,6 +12,13 @@ class BitcoinMainnetRPCTests(unittest.TestCase):
         self.assertEqual(governor_state(1).label, "MONITOR")
         self.assertEqual(governor_state(2).label, "PREPARE")
         self.assertEqual(governor_state(3).label, "ACTIVE")
+        self.assertEqual(governor_state(1).max_parallel_workers, 1)
+        self.assertEqual(governor_state(2).max_parallel_workers, 25)
+        self.assertEqual(governor_state(3).max_parallel_workers, 100)
+        self.assertEqual(governor_state(3).max_logical_agents, 500)
+        self.assertFalse(governor_state(1).hashing_permitted)
+        self.assertTrue(governor_state(3).hashing_permitted)
+        self.assertTrue(governor_state(3).submission_permitted)
         with self.assertRaises(ValueError):
             governor_state(0)
         with self.assertRaises(ValueError):
