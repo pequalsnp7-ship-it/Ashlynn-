@@ -5,6 +5,7 @@ import json,threading,time,sqlite3,os,random,hashlib
 from lean_worker_pool import pool as lean_pool
 from autonomous_campaign import campaign as autonomy_campaign
 from engine_control import engine as ashlynn_engine
+from bitcoin_broadcast import full_broadcast_report
 D=os.path.dirname(__file__);DB=os.path.join(D,"agent.sqlite3");lock=threading.RLock();stop=threading.Event();worker=None
 S={"status":"idle","result":"UNKNOWN","generation":0,"evaluations":0,"best_score":0,"proof":None,"formula":None,"variables":0}
 def log(k,m):
@@ -68,6 +69,24 @@ class H(BaseHTTPRequestHandler):
  def do_POST(self):
   global worker
   p=self.path;d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+  if p=="/api/bitcoin/inspect":
+   try:
+    payout=d.get("payout_address") or os.environ.get("ASHLYNN_BTC_ADDRESS","bc1q97zwu5tfzfz9e6c3jkjhecrcrp5cec00slj6rp")
+    header_hex=d.get("header_hex") or ""
+    block_hex=d.get("block_hex") or ""
+    header=bytes.fromhex(header_hex) if header_hex else None
+    block=bytes.fromhex(block_hex) if block_hex else None
+    txids=d.get("transaction_ids",[])
+    if not isinstance(txids,list) or any(not isinstance(x,str) for x in txids):
+     return self.sendj({"error":"transaction_ids must be an array of full hex strings"},400)
+    report=full_broadcast_report(
+     mode=d.get("mode","SOLO"),payout_address=payout,
+     header_bytes=header,block_bytes=block,
+     coinbase_value_sats=d.get("coinbase_value_sats"),
+     transaction_ids=txids,
+    )
+    return self.sendj(report)
+   except (ValueError,TypeError) as e:return self.sendj({"error":str(e)},400)
   if p=="/api/engine/start":return self.sendj(ashlynn_engine.start())
   if p=="/api/engine/stop":return self.sendj(ashlynn_engine.stop())
   if p=="/api/engine/volume":
