@@ -62,6 +62,9 @@ class M311Snap:
     plucker_coordinate: Fraction
     frequency: Fraction
     multiplier: Fraction
+    mode: str
+    rotor_plane: tuple[int, int]
+    rotor_angle_pi_fraction: Fraction
     cycle: int
     snap_step: int
     nonce_origin: int
@@ -114,6 +117,15 @@ class ThreeBlockGovernor:
 
     def snapshot(self) -> tuple[BlockTemplate, ...]:
         return tuple(self.history)
+
+
+def next_frequency_mode(current: str, next_frequency: Fraction) -> str:
+    """Exact two-threshold SEB hysteresis transition."""
+    if current == "low":
+        return "high" if CHANNEL_CROSSING <= next_frequency else "low"
+    if current == "high":
+        return "low" if next_frequency <= RELEASE_THRESHOLD else "high"
+    raise ValueError("frequency mode must be 'low' or 'high'")
 
 
 def _rol32(value: int, shift: int) -> int:
@@ -226,7 +238,14 @@ def build_m311_snap(job: dict, extranonce1: bytes, extranonce2: bytes,
             (CHANNEL_CROSSING - CHANNEL_START) * Fraction(snap_cycle - 58, 5)
         )
     frequency = CHANNEL_CROSSING
-    multiplier = MULTIPLIER_HIGH if frequency >= CHANNEL_CROSSING else MULTIPLIER_LOW
+    mode = next_frequency_mode("low", frequency)
+    multiplier = MULTIPLIER_HIGH if mode == "high" else MULTIPLIER_LOW
+    # Newton/Lorentz rotor calibration from the supplied guide: plane (0,3),
+    # angle = ((mu - 32.0) / 1.5) * pi. Keep the exact pi multiplier rational.
+    rotor_plane = (0, 3)
+    rotor_angle_pi_fraction = (multiplier - MULTIPLIER_LOW) / (
+        MULTIPLIER_HIGH - MULTIPLIER_LOW
+    )
 
     phase_fold = sum((i + 1) * value for i, value in enumerate(phases))
     rational_fold = (
@@ -250,6 +269,9 @@ def build_m311_snap(job: dict, extranonce1: bytes, extranonce2: bytes,
         plucker_coordinate=plucker_coordinate,
         frequency=frequency,
         multiplier=multiplier,
+        mode=mode,
+        rotor_plane=rotor_plane,
+        rotor_angle_pi_fraction=rotor_angle_pi_fraction,
         cycle=SNAP_CYCLES[-1],
         snap_step=SNAP_STEP,
         nonce_origin=nonce_origin,
@@ -284,6 +306,9 @@ def self_test() -> None:
     assert len(snap.boolean_factors) == 256 and len(snap.phases) == 256
     assert snap.plucker_residual == 0 and snap.bridge_reversible
     assert snap.snap_step == 64 and snap.frequency == CHANNEL_CROSSING
+    assert snap.mode == "high" and snap.multiplier == MULTIPLIER_HIGH
+    assert snap.rotor_plane == (0, 3) and snap.rotor_angle_pi_fraction == 1
+    assert next_frequency_mode("high", RELEASE_THRESHOLD) == "low"
     assert PLUCKER_LOW <= snap.plucker_coordinate <= PLUCKER_HIGH
     assert snap.nonce_origin in range(NONCE_SPACE)
 
