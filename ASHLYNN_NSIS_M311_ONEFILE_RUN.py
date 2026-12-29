@@ -65,7 +65,7 @@ def run_checks():
         "29ab5f49" + "ffff001d" + "1dac2b7c")
     digest = sha256d(genesis)[::-1].hex()
     record("Bitcoin genesis SHA256d",
-           digest == "000000000019d6689c085ae165831e934ff763ae46a2c172b3f1b60a8ce26f",
+           digest == "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
            "genesis header digest independently matches Bitcoin reference")
 
     chunks = encode_header(genesis)
