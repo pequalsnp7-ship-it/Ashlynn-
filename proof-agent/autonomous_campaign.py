@@ -122,7 +122,8 @@ class Campaign:
             result = engine.solve_sat(item.payload["formula"],
                 generations=item.payload.get("generations", 500),
                 population=item.payload.get("population", 256),
-                seed=item.payload.get("seed", 311))
+                seed=item.payload.get("seed", 311),
+                spectral_profile=item.payload["formula"].get("m311_spectral"))
             return LaneResult(lane, item.work_id, result["status"],
                 str(result), result.get("artifact_sha256"))
         return LaneResult(lane, item.work_id, "UNKNOWN", "No handler registered for this work domain.")
