@@ -160,6 +160,7 @@ def main():
     p.add_argument("--apply", action="store_true",
                    help="explicitly configure device 1=POOL and device 2=SOLO")
     p.add_argument("--once", action="store_true", help="emit one telemetry sample and exit")
+    p.add_argument("--self-test", action="store_true", help="offline protocol/configuration checks; no network access")
     p.add_argument("--password-env", default="BITAXE_PASSWORD",
                    help="environment variable for AxeOS HTTP Basic password")
     p.add_argument("--show-help-env", action="store_true",
@@ -169,6 +170,14 @@ def main():
         print("POOL: ASHLYNN_POOL_HOST, ASHLYNN_POOL_PORT, ASHLYNN_POOL_USER, ASHLYNN_POOL_PASSWORD")
         print("SOLO: ASHLYNN_SOLO_HOST, ASHLYNN_SOLO_PORT, ASHLYNN_SOLO_USER, ASHLYNN_SOLO_PASSWORD")
         print("Optional AxeOS password: " + args.password_env)
+        return 0
+    if args.self_test:
+        pool_test = pool_config("pool.example", 3333, "pool.worker", "x")
+        solo_test = pool_config("solo.example", 3333, "solo.worker", "x")
+        assert pool_test["stratumProtocol"] == solo_test["stratumProtocol"] == "SV1"
+        assert pool_test["stratumUser"] != solo_test["stratumUser"]
+        assert pool_test["stratumURL"] != solo_test["stratumURL"]
+        print("PASS: separate POOL/SOLO lane configuration; shared Stratum V1 schema; no network or mining performed.")
         return 0
     if args.interval < 2:
         p.error("--interval must be at least 2 seconds")
