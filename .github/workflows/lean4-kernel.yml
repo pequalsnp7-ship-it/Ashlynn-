@@ -13,6 +13,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  bitcoin-sha256d-kernel:
+    name: Bitcoin SHA-256d and PoW kernel proof (Lean 4.33.1)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proof-agent/bitcoin-kernel
+    steps:
+      - name: Checkout Ashlynn NSIS
+        uses: actions/checkout@v4
+
+      - name: Install pinned Lean 4.33.1
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.1
+          "$HOME/.elan/bin/lean" --version
+
+      - name: Resolve pinned SHA-256 proof dependency
+        run: lake update
+
+      - name: Build SHA-256 specification and refinement
+        id: sha_build
+        run: lake build AshlynnBitcoinKernel
+
+      - name: Kernel-check SHA-256d and Bitcoin PoW bridge
+        run: lake env lean AshlynnBitcoinKernel.lean
+
+      - name: Independent forbidden-construct scan
+        if: always()
+        run: |
+          if grep -nE '\\b(sorry|axiom|native_decide|bv_decide|unsafe)\\b' AshlynnBitcoinKernel.lean; then
+            echo "Forbidden proof escape or unsafe construct found"
+            exit 1
+          fi
+
+      - name: Record SHA-256d proof status
+        if: always()
+        run: |
+          mkdir -p ../../../../verification-report
+          {
+            printf 'timestamp_utc: %s\\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'repository_commit: %s\\n' "$GITHUB_SHA"
+            printf 'run_id: %s\\n' "$GITHUB_RUN_ID"
+            printf 'toolchain: %s\\n' "$(cat lean-toolchain)"
+            printf 'build_step: %s\\n' "${{ steps.sha_build.outcome }}"
+          } > ../../../../verification-report/bitcoin-sha256d-kernel.txt
+
+      - name: Upload SHA-256d proof record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitcoin-sha256d-kernel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification-report/bitcoin-sha256d-kernel.txt
+          if-no-files-found: error
+          retention-days: 90
+
   verify:
     name: Lean 4 elaboration and kernel checking
     runs-on: ubuntu-latest
