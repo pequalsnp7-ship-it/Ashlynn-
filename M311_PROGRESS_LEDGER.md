@@ -2,40 +2,52 @@
 
 Updated: 2026-12-29
 Working branch: `feat/m311-merkle-autonomy-20261229`
-Base: `main`
-Latest spectral Lean proof adjustment: `ff929948dd2b64f0c7c075c97b546f91a3e9f0b4`; preceding Python/CNF identity test: `3796755216a299a8ad8ff03bceed6ab4d2d2fe64`.
+Base branch: `main`
 
-## This increment — spectral participation in population ranking
+## Current increment: recovered Run46 eigenspace ranking integrated into 100-lane engine
 
-| Item | Status | Evidence / boundary |
+### Source provenance
+
+Recovered and inspected the user's Library archive:
+- `Ashlynn_NSIS_M311_Run52_Executed_2026-12-20.zip`
+- SHA-256: `2f1b4d1d36f1be00797a7b6c19dbf2f194aac9984b26c004dd08f8979cce04ed`
+- The archive contains the Run16 Boolean population, Run14 exact factor/IHO geometry, and Run46 certified eigenspace-selection source.
+- The Run53 resumption report records a subsequent assignment-conditioned Plücker → additive IHO → certified eigenspace-ranking patch. That later source patch itself was not present in the recovered Run52 archive; this branch does not claim to have reproduced its exact shear rule.
+
+### Implemented on this branch
+
+| Item | Status | Details |
 |---|---|---|
-| Exact-rational Lean ranking contract | ADDED — NOT YET KERNEL-VERIFIED | `M311_Spectral_Population_Ranking.lean` |
-| Boolean-to-Gr(2,4) feature projection | ADDED — NOT THE SAT ENCODER | Eight Boolean features form two vectors in Z⁴; their decomposable bivector satisfies the Klein relation by the existing Plücker theorem. |
-| Spectral participation functional | ADDED — NEW FORMALIZED FUNCTIONAL | Exact rational score couples eigenvalue, eigenspace dimension, eigenvector L1 mass, and six Plücker coefficients. Off-Klein states score zero. |
-| Population ranking integration | ADDED — NOT YET EXECUTED IN CI | Exact `Fraction` score is a secondary selection coordinate after clause fitness; it affects parent pool ordering, elite retention, and best-member selection. |
-| Dashboard/campaign profile input | ADDED | Optional `m311_spectral` object; rational values are numerator/denominator pairs; floating-point values are rejected. |
-| Python regression tests | ADDED — NOT YET EXECUTED ON THIS COMMIT | Checks Klein projection, exact score values, ranking influence, campaign metadata, and confirms spectral metadata does not alter the CNF identity hash. |
-| Lean theorem-root audit | UPDATED — NOT YET EXECUTED ON THIS COMMIT | `M311_Axiom_Audit.lean` now prints axioms for the new ranking roots. |
-| Workflow registration | ADDED | The Lean workflow builds aggregate `M311` and then runs theorem-root audit if build succeeds; source scan is always-run. |
+| Exact Boolean-factor / Plücker source encoding | ADDED | Immutable source literal factors, integer 2×4 frames, six exact minors, Klein residual validation. |
+| Additive IHO operator | ADDED | Exact integer shared-variable + shared-clause incidence, geometric bivector overlap, symmetric signless-Laplacian-style matrix with weighted-degree diagonal. |
+| Candidate assignment geometry | ADDED | Explicit per-variable Gr(2,4) assignment frames; strict decode round trip; Klein relation checked. |
+| Run46 top-eigenspace certificate | ADDED | Jacobi is proposal only; binary64 vector converted to exact dyadic rationals; exact residual; rational LDL top-eigenvalue interval; conservative angle/alignment and spectral-separation lower bounds. |
+| Population spectral survival | ADDED | Pareto axes: clause violations minimized, IHO coupling energy minimized, certified alignment maximized, spectral separation maximized. Alignment and separation lead within-front ranking. |
+| Geometry evolution | ADDED | Source-preserving Plücker shear mutation and factor-level geometry recombination are part of each member's state. |
+| 100-lane campaign | ADDED | Independent lane seeds; bounded dense eigenspace certification capped at 32 literal-factor nodes; cubic-cost budget scales population and active lanes. |
+| Merkle proof records | RETAINED | SHA3-256 Merkle ledger and inclusion proofs; work/results committed as events. |
+| Lean ranking contract | ADDED — NOT YET KERNEL-VERIFIED | `M311_Spectral_Population_Ranking.lean` formalizes exact rational certified-bound fields, Pareto axes, and rank-key order. |
+| Theorem-root axiom audit | UPDATED — NOT YET EXECUTED | `M311_Axiom_Audit.lean` includes the new ranking contract roots. |
+| Python regression tests | ADDED — NOT YET EXECUTED ON THIS COMMIT | Covers Run46 smoke fixture, candidate-specific alignment, Pareto ordering, assignment Plücker round trip, and source-preserving geometry. |
 
-## Exact score contract
+### Run46 certificate boundary
 
-For a recovered spectral profile (s) and Plücker coordinates (p):
+The certificate's alignment lower bound is candidate-specific: it projects the assignment/polarity sign vector over the immutable source factors onto the certified simple top eigenspace. It is used in selection, not treated as SAT evidence. A missing, repeated, or uncertified eigenspace fails closed and receives no positive spectral advantage.
 
-`score(s,p) = |eigenvalue| × eigenspaceDimension × (1 + L1(eigenvector)) × (1 + L1(p))`
+The exact matrix and rational checks are source-level executable Python. The new Lean file formalizes the ranking contract only; it does not yet prove the Python LDL/Jacobi certificate checker sound or prove a Python-to-Lean refinement.
 
-The ranking uses Boolean clause fitness first and this exact-rational score second. The SAT certificate's CNF hash is computed only from the variable count and clauses; spectral metadata is separately hashed and cannot alter CNF identity. It is a selection heuristic, not a theorem that spectral participation improves SAT-solving complexity.
+### Explicit remaining gaps
 
-## Source-recovery limits — still open
+- The exact Run53 assignment-conditioned chart shear rule is described in the resumption report but not present in the recovered Run52 archive; do not invent it.
+- The original PHG/IHO spectral operator derivation and full Newton Rotor / Information-Lagrangian / Channel-37 recurrence are not reconstructed by this increment.
+- Channel-37 coordinate remains an external input in the recovered transition; universal SEB engagement/reachability is not proved.
+- The 32-factor cap is an implementation limit for dense exact eigenspace certification, not a complexity theorem.
+- No complete polynomial SAT/UNSAT decision theorem, uniform polynomial generation bound, or worst-case polynomial bit bound is established.
+- Bitcoin SHA-256d/header/target/consensus proof obligations remain separate and open.
 
-- The repository's recovered `SpectralState` contains eigenvalue, eigenvector, and eigenspace dimension, but the original PHG/IHO spectral operator and its derivation are not present in the inspected source.
-- The eight-bit Plücker projection is a ranking feature only. It is not the historical Boolean-to-manifold encoder and does not replace the CNF or alter witness semantics.
-- No claim is made that the historical spectral equations have been recovered or that this adapter proves polynomial-time SAT.
-- Polynomial worst-case bit complexity, complete efficient UNSAT decision, and full SHA-256d/Bitcoin consensus proofs remain open.
+## Verification receipt
 
-## Verification ledger
-
-- Previous CI run #1766 (run ID `52511667414`) passed before this spectral-ranking increment. It does **not** verify the files added or changed in this increment.
-- The current spectral Lean module, new Python tests, and expanded theorem-root audit are **NOT YET VERIFIED** by a new CI run. Workflow lookups for the latest Python test commit and spectral Lean proof adjustment returned no run.
-- An attempt to create/update a PR through the connected GitHub integration was rejected with HTTP 403 (resource not accessible). No merge or deployment occurred.
-- Do not mark the current increment complete until the new workflow reports Python tests, Lean build, source scan, and theorem-root audit outcomes.
+- Previous CI run #1766 (run ID `52511667414`) passed before the Run46 bridge integration and does **not** verify this increment.
+- Current Run46 bridge Python tests, Lean build, source scan, and theorem-root axiom audit are **NOT YET VERIFIED** by a new CI run.
+- A prior attempt to create/update the draft PR through the GitHub integration returned HTTP 403; no merge or deployment occurred.
+- Keep the current work on the feature branch. Do not call this increment kernel-verified until a new run builds `M311_Spectral_Population_Ranking.lean`, executes all Python tests, and completes the theorem-root audit.
