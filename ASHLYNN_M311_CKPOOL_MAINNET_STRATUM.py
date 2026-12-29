@@ -25,6 +25,10 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 
+from M311_Bitcoin_Snap_Governor import (
+    ThreeBlockGovernor, build_m311_snap, nonce_at_snap,
+)
+
 MASK32 = 0xffffffff
 DIFF1_TARGET = 0xffff << (8 * (0x1d - 3))
 
@@ -86,12 +90,12 @@ def build_header(job: dict, extranonce1: bytes, extranonce2: bytes,
 
 def scan_agent_group(args):
     """Scan disjoint M-311 logical nonce lanes in one CPU worker process."""
-    prefix, share_target, base_nonce, count, agent_count, lanes = args
+    prefix, share_target, nonce_origin, base_offset, count, agent_count, lanes = args
     hits = []
     for lane in lanes:
         offset = lane
         while offset < count:
-            nonce = base_nonce + offset
+            nonce = nonce_at_snap(nonce_origin, base_offset + offset)
             digest = sha256d(prefix + struct.pack("<I", nonce))
             if int.from_bytes(digest, "little") <= share_target:
                 hits.append((nonce, digest.hex()))
@@ -117,6 +121,7 @@ class Stratum:
         self.rejected = 0
         self.submitted = 0
         self.last_message = time.time()
+        self.three_block_governor = ThreeBlockGovernor()
 
     def connect(self):
         self.sock = socket.create_connection((self.host, self.port), self.timeout)
@@ -188,6 +193,9 @@ class Stratum:
                 "clean": bool(params[8])
             }
             self.ntime = params[7]
+            is_new_block = self.three_block_governor.observe(self.job, time.time())
+            print("Three-block governor:", self.three_block_governor.depth,
+                  "/3 templates; new block template=", is_new_block, flush=True)
             print("New job:", self.job["job_id"], "clean=",
                   self.job["clean"], "network target=",
                   hex(compact_target(self.job["nbits"])), flush=True)
@@ -206,7 +214,15 @@ class Stratum:
             return
         self.handle_message(msg)
 
-    def submit(self, job, extranonce2, ntime, nonce, digest, net_target):
+    def submit(self, job, extranonce1, extranonce2, ntime, nonce, digest,
+               share_target, net_target):
+        header = build_header(job, extranonce1, extranonce2, ntime, nonce)
+        verified_digest = sha256d(header)
+        if verified_digest != digest:
+            raise RuntimeError("Independent SHA-256d recomputation disagreed with worker digest")
+        if int.from_bytes(verified_digest, "little") > share_target:
+            raise RuntimeError("Refusing to submit a header that misses the live share target")
+        digest = verified_digest
         params = [self.user, job["job_id"], extranonce2.hex(),
                   ntime, "%08x" % nonce]
         self.submitted += 1
@@ -239,6 +255,8 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
     extranonce_counter = 0
     last_job_id = None
     nonce_cursor = 0
+    nonce_origin = 0
+    snap_state = None
     lane_groups = [
         [lane for lane in range(lane_count) if lane % worker_count == worker]
         for worker in range(worker_count)
@@ -256,6 +274,16 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                 nonce_cursor = 0
                 extranonce_counter = 0
             en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
+            if snap_state is None or job["job_id"] != last_job_id or nonce_cursor == 0:
+                snap_state = build_m311_snap(job, client.extranonce1, en2, cycle=64)
+                nonce_origin = snap_state.nonce_origin
+                print("M-311 SNAP step=64 cycle=59..63 channel=37",
+                      "frequency=", float(snap_state.frequency),
+                      "multiplier=", float(snap_state.multiplier),
+                      "hysteresis=0.05 IHO=", float(snap_state.iho_index),
+                      "H_topo_ref=0.8935 PluckerResidual=", snap_state.plucker_residual,
+                      "nonce_origin=%08x" % nonce_origin,
+                      "T256=", len(snap_state.phases), flush=True)
             network_target = compact_target(job["nbits"])
             job_difficulty = client.difficulty
             if not math.isfinite(job_difficulty) or job_difficulty <= 0:
@@ -263,13 +291,14 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
             share_target = min((1 << 256) - 1,
                                int(Decimal(DIFF1_TARGET) /
                                    Decimal(str(job_difficulty))))
-            prefix = build_header(job, client.extranonce1, en2,
+            snap_extranonce1 = client.extranonce1
+            prefix = build_header(job, snap_extranonce1, en2,
                                   job["ntime"], 0)[:76]
             batch_limit = min(lane_count * 128, 32768)
             count = min(batch_limit, (1 << 32) - nonce_cursor,
                         max_hashes - total)
             tasks = [
-                (prefix, share_target, nonce_cursor, count, lane_count, lanes)
+                (prefix, share_target, nonce_origin, nonce_cursor, count, lane_count, lanes)
                 for lanes in lane_groups
             ]
             results = list(executor.map(scan_agent_group, tasks))
@@ -285,8 +314,10 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
             for hits in results:
                 for nonce, digest_hex in hits:
                     digest = bytes.fromhex(digest_hex)
-                    client.submit(job, en2, job["ntime"], nonce, digest,
-                                  network_target)
+                    if client.job is not job or client.extranonce1 != snap_extranonce1:
+                        continue
+                    client.submit(job, snap_extranonce1, en2, job["ntime"], nonce,
+                                  digest, share_target, network_target)
             elapsed = max(time.time() - start, 1e-9)
             if total and total % report_every < batch_limit:
                 print("TELEMETRY hashes=", total, "H/s=", round(total/elapsed, 2),
@@ -305,6 +336,9 @@ def mine_loop(client, lane_count, worker_count, max_runtime, max_hashes,
                 if extranonce_counter >= (1 << (8 * client.extranonce2_size)):
                     extranonce_counter = 0
                 nonce_cursor = 0
+                en2 = extranonce_counter.to_bytes(client.extranonce2_size, "big")
+                snap_state = build_m311_snap(job, client.extranonce1, en2, cycle=64)
+                nonce_origin = snap_state.nonce_origin
     elapsed = max(time.time() - start, 1e-9)
     print("STOP hashes=", total, "H/s=", round(total/elapsed, 2),
           "pool_accepted=", client.accepted,
