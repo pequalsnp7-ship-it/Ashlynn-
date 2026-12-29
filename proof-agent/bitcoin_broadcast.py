@@ -34,6 +34,7 @@ def full_header_record(header_bytes: bytes) -> dict[str, Any]:
         "nBits_hex": f"{header.bits:08x}",
         "nonce_decimal": str(header.nonce),
         "nonce_hex": f"{header.nonce:08x}",
+        "nonce_wire_hex": header_bytes[76:80].hex(),
         "sha256d_raw_digest_hex": raw_digest.hex(),
         "sha256d_display_hash": raw_digest[::-1].hex(),
         "pow_integer_decimal": str(header.hash_integer()),
