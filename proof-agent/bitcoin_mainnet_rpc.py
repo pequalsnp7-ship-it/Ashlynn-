@@ -111,6 +111,14 @@ class BitcoinMainnetRPC:
             raise TypeError("governor must be a SoloGovernor")
         if not isinstance(evidence, SoloEvidence):
             raise TypeError("evidence must be SoloEvidence")
+        if not isinstance(block_hex, str):
+            raise TypeError("block_hex must be a hexadecimal full block")
+        try:
+            raw_block = bytes.fromhex(block_hex)
+        except ValueError:
+            raise ValueError("block_hex contains non-hexadecimal characters") from None
+        if len(raw_block) <= 81:
+            raise BitcoinRPCError("Solo submission requires a full block, not an 80-byte header")
         if not governor.submission_authorized(evidence):
             raise BitcoinRPCError(
                 "Solo block submission blocked: governor is not ACTIVE or "
