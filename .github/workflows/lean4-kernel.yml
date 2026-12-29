@@ -26,6 +26,12 @@ jobs:
       - name: Test Merkle autonomy invariants
         run: python3 -m unittest discover -s proof-agent -p 'test_merkle_autonomy.py' -v
 
+      - name: Test Bitcoin header serialization and SHA-256d vectors
+        run: python3 -m unittest discover -s proof-agent -p 'test_bitcoin_consensus.py' -v
+
+      - name: Compile Bitcoin reference implementation
+        run: python3 -m py_compile proof-agent/bitcoin_consensus.py proof-agent/test_bitcoin_consensus.py
+
       - name: Install elan and pinned Lean toolchain
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
