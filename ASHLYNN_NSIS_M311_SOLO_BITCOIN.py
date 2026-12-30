@@ -3,7 +3,8 @@
 ASHLYNN NSIS / M-311 — Bitcoin Mainnet solo miner (Bitcoin Core GBT).
 
 Consensus work is exact Bitcoin SHA256d over the serialized 80-byte header.
-M-311 Boolean encoding is exposed for state/audit; the checked-in Lean Entry11
+Each candidate is encoded as six typed Boolean fields before verification;
+the checked-in Lean Entry11
 file specifies controller invariants, not a proven SHA-256 shortcut or recovered
 Newton-rotor recurrence. Therefore no controller heuristic alters the hash test.
 
