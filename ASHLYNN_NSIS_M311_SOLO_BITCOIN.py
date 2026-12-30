@@ -128,8 +128,12 @@ def coinbase_tx(height: int, value: int, payout_script: bytes,
 def rpc(url: str, user: str, password: str, method: str, params: list):
     body = json.dumps({"jsonrpc":"2.0","id":"ashlynn-m311","method":method,"params":params}).encode()
     req = urllib.request.Request(url, body, {"Content-Type":"application/json"})
-    token = base64.b64encode((user+":"+password).encode()).decode()
-    req.add_header("Authorization", "Basic " + token)
+    bearer = os.environ.get("CHAINSTACK_RPC_BEARER_TOKEN", "").strip()
+    if bearer:
+        req.add_header("Authorization", "Bearer " + bearer)
+    elif user and password:
+        token = base64.b64encode((user+":"+password).encode()).decode()
+        req.add_header("Authorization", "Basic " + token)
     try:
         with urllib.request.urlopen(req, timeout=90) as response:
             obj = json.loads(response.read())
@@ -143,8 +147,11 @@ def credentials(args):
         with open(args.cookie, encoding="utf-8") as f: line = f.read().strip()
         if ":" not in line: raise ValueError("malformed Bitcoin Core cookie")
         return tuple(line.split(":", 1))
-    if args.rpcuser and args.rpcpassword: return args.rpcuser, args.rpcpassword
-    raise SystemExit("Provide --cookie (recommended) or both --rpcuser and --rpcpassword")
+    user = args.rpcuser or os.environ.get("CHAINSTACK_RPC_USER", "")
+    password = args.rpcpassword or os.environ.get("CHAINSTACK_RPC_PASSWORD", "")
+    if user and password: return user, password
+    if os.environ.get("CHAINSTACK_RPC_BEARER_TOKEN", "").strip(): return "", ""
+    raise SystemExit("Provide Bitcoin Core cookie, RPC user/password, or CHAINSTACK_RPC_BEARER_TOKEN")
 
 def self_test():
     assert hashlib.sha256(b"abc").hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -168,7 +175,9 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description="Ashlynn NSIS / M-311 Bitcoin Core solo miner")
-    ap.add_argument("--rpcurl", default="http://127.0.0.1:8332/")
+    ap.add_argument("--rpcurl", default=os.environ.get("CHAINSTACK_RPC_URL", "http://127.0.0.1:8332/"))
+    ap.add_argument("--engine", choices=("m311",), default="m311",
+                    help="encode each candidate header as Boolean M-311 state before exact SHA256d verification")
     ap.add_argument("--rpcuser"); ap.add_argument("--rpcpassword")
     ap.add_argument("--cookie", help="Bitcoin Core .cookie file (recommended)")
     ap.add_argument("--payout-script", help="hex-encoded scriptPubKey; obtain with getaddressinfo")
@@ -218,9 +227,18 @@ def main():
             block_time = max(mintime, min(now, maxtime))
             header = (struct.pack("<I", version) + prev + root +
                       struct.pack("<I", block_time) + bits_le + struct.pack("<I", nonce))
-            # The byte header is the canonical serialization; SHA256d is the
-            # independent, consensus-exact verifier for every candidate.
-            digest = sha256d(header)
+            # Boolean-first M-311 input: encode the complete candidate header
+            # into its six typed fields (640 Boolean coordinates), then decode
+            # it losslessly before the independent consensus hash check.
+            # This is a faithful Boolean-state bridge, not a claimed SHA256 shortcut.
+            if args.engine == "m311":
+                boolean_state = encode_header_chunks(header)
+                header_for_verification = decode_header_chunks(boolean_state)
+                if header_for_verification != header:
+                    raise AssertionError("M-311 Boolean state failed exact header round-trip")
+            else:
+                raise AssertionError("unsupported mining engine")
+            digest = sha256d(header_for_verification)
             total += 1
             if int.from_bytes(digest, "little") <= target:
                 block = header + varint(1 + len(txs)) + cb_full + b"".join(bytes.fromhex(t["data"]) for t in txs)
