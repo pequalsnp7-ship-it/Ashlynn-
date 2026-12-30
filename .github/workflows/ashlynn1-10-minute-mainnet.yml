@@ -27,11 +27,6 @@ jobs:
       CHAINSTACK_RPC_BEARER_TOKEN: ${{ secrets.CHAINSTACK_RPC_BEARER_TOKEN }}
       ASHLYNN_PAYOUT_SCRIPT: ${{ secrets.ASHLYNN_PAYOUT_SCRIPT }}
     steps:
-      - name: Validate required secrets without printing them
-        shell: bash
-        run: |
-          test -n "$CHAINSTACK_RPC_URL" || { echo "::error::Missing CHAINSTACK_RPC_URL Actions secret"; exit 1; }
-          test -n "$ASHLYNN_PAYOUT_SCRIPT" || { echo "::error::Missing ASHLYNN_PAYOUT_SCRIPT Actions secret (hex scriptPubKey)"; exit 1; }
       - name: Checkout selected branch
         uses: actions/checkout@v4
       - name: Set up Python
@@ -42,6 +37,11 @@ jobs:
         run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py
       - name: Run Boolean-state and SHA-256d self-test
         run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
+      - name: Validate required secrets without printing them
+        shell: bash
+        run: |
+          test -n "$CHAINSTACK_RPC_URL" || { echo "::error::Missing CHAINSTACK_RPC_URL Actions secret"; exit 1; }
+          test -n "$ASHLYNN_PAYOUT_SCRIPT" || { echo "::error::Missing ASHLYNN_PAYOUT_SCRIPT Actions secret (hex scriptPubKey)"; exit 1; }
       - name: Run Ashlynn1 for at most 10 minutes
         shell: bash
         run: |
