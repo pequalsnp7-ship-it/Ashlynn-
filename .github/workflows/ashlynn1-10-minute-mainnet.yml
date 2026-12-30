@@ -8,6 +8,9 @@ on:
     paths:
       - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
       - ".github/workflows/ashlynn1-10-minute-mainnet.yml"
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
