@@ -2,6 +2,12 @@ name: Ashlynn1 10-minute Bitcoin mainnet run
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - ashlynn-m311-boolean-miner
+    paths:
+      - "ASHLYNN_NSIS_M311_SOLO_BITCOIN.py"
+      - ".github/workflows/ashlynn1-10-minute-mainnet.yml"
 
 permissions:
   contents: read
@@ -30,12 +36,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile miner
-        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py ASHLYNN_M311_MAINNET_ENGINE.py
+        run: python -m py_compile ASHLYNN_NSIS_M311_SOLO_BITCOIN.py
+      - name: Run Boolean-state and SHA-256d self-test
+        run: python ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --self-test
       - name: Run Ashlynn1 for at most 10 minutes
         shell: bash
         run: |
           set +e
-          timeout --signal=INT --kill-after=15s 10m python -u ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --payout-script "$ASHLYNN_PAYOUT_SCRIPT" --engine m311 --report 5 --refresh 20
+          timeout --signal=INT --kill-after=15s 10m python -u ASHLYNN_NSIS_M311_SOLO_BITCOIN.py --rpcurl "$CHAINSTACK_RPC_URL" --payout-script "$ASHLYNN_PAYOUT_SCRIPT" --engine m311 --report 5 --refresh 20
           code=$?
           if [ "$code" -eq 124 ] || [ "$code" -eq 130 ]; then
             echo "Ashlynn1 reached the 10-minute run limit; runner is stopping."
