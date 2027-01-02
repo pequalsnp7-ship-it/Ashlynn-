@@ -7,6 +7,7 @@ existing Lean targets and preserve the distinction between checked and open clai
 from __future__ import annotations
 import os, queue, subprocess, threading, time
 from pathlib import Path
+from proof_obligations import PROOF_OBLIGATIONS
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [
@@ -49,12 +50,7 @@ class LeanWorkerPool:
               "completed":sum(x["status"] in ("KERNEL_CHECKED","FAILED") for x in self.results.values()),
               "targets_total":len(TARGETS),"results":dict(self.results),
               "events":list(self.events),"started":self.started,"finished":self.finished,
-              "open_obligations":[
-                {"name":"Polynomially bounded progress rank","status":"OPEN","plain":"No rank is yet proved to decrease on every actual population transition."},
-                {"name":"Complete SAT reachability","status":"OPEN","plain":"The current exact reference covers all 2^n assignments; efficient M-311 reachability is not proved."},
-                {"name":"Polynomial worst-case runtime","status":"OPEN","plain":"No polynomial upper bound for all inputs is established."},
-                {"name":"Polynomial UNSAT decision","status":"OPEN","plain":"The current UNSAT certificate uses exhaustive coverage."}
-              ]}
+              "open_obligations":[dict(item) for item in PROOF_OBLIGATIONS]}
     def start(self, count=4):
         with self.lock:
             if self.running: return False

@@ -31,6 +31,33 @@ An obligation is marked **kernel-checked** only after the exact commit's GitHub 
 9. **Polynomial-time claim / P vs NP:** provide a uniform algorithm, correctness proof, worst-case polynomial runtime bound in input length, and a valid complexity-theoretic argument. No such proof is present in the current Entry 11 modules.
 10. **Mining advantage:** conduct reproducible equal-hash-budget experiments against unbiased baselines, publish raw telemetry and acceptance/rejection results, and use statistical analysis. Lean proofs of controller contracts cannot establish a mining advantage.
 
+## Universal polynomial-time 3-SAT obligation submission
+
+The proof workbench submits the following **OPEN** obligations through
+`proof-agent/proof_obligations.py` and exposes them at `/api/lean/status`.
+Submission records work items only; it is not evidence that a theorem has been
+proved. All obligations remain open until the exact algorithm, proof, and
+kernel-checked CI evidence are available.
+
+| ID | Required proof obligation |
+|---|---|
+| `three-cnf-input-model` | Define 3-CNF syntax, encoding, input length, and cost model. |
+| `uniform-population-descent` | Give one total, precise Ashlynn NSIS population-descent algorithm and transition semantics. |
+| `termination-and-complete-reachability` | Prove termination and reachability of a satisfying assignment on every satisfiable input. |
+| `sat-soundness` | Prove returned SAT witnesses satisfy the input. |
+| `sat-completeness` | Prove every satisfiable input is accepted by the same algorithm. |
+| `unsat-soundness` | Prove UNSAT outputs have sound, independently checkable certificates. |
+| `unsat-completeness` | Prove every unsatisfiable input is rejected without exponential exhaustive coverage. |
+| `polynomial-operation-bound` | Derive a uniform polynomial bound on transitions and verifier work. |
+| `polynomial-bit-complexity` | Bound bit growth, memory, randomness, and implementation costs. |
+| `kernel-proof-and-axiom-audit` | Formalize and clean-build the complete theorem chain; audit axioms and incomplete proofs. |
+| `np-completeness-bridge` | Formally establish/cite the polynomial reduction needed to infer P=NP from 3-SAT in P. |
+
+The exact queue and all eleven OPEN statuses are tested by
+`proof-agent/test_obligation_manifest.py`. The current GitHub workflow runs
+are `action_required`; until repository approval permits execution, they do
+not provide kernel evidence for this submission.
+
 ## Latest verification run — fixed baseline
 
 - **Latest verified baseline:** GitHub Actions run **#578**
