@@ -61,7 +61,7 @@ class LeanWorkerPool:
             self.stop_event.clear(); self.q=queue.Queue()
             self.results={t:{"status":"QUEUED","plain":"Waiting for a Lean 4 compiler worker."} for t in TARGETS}
             for t in TARGETS: self.q.put(t)
-            self.target_count=max(1,min(100,int(count)))
+            self.target_count=max(1,min(1000,int(count)))
             self.running=True; self.started=time.time(); self.finished=None; self.threads=[]
             self.log("Started Lean 4 verification campaign.")
             self._spawn_locked(self.target_count)
@@ -73,7 +73,7 @@ class LeanWorkerPool:
             self.threads.append(t);t.start()
     def set_count(self,count):
         with self.lock:
-            self.target_count=max(1,min(100,int(count)))
+            self.target_count=max(1,min(1000,int(count)))
             if self.running:
                 self._spawn_locked(self.target_count)
                 self.log(f"Worker lane target changed to {self.target_count}.")
