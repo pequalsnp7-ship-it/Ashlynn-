@@ -58,18 +58,18 @@ The exact queue and all eleven OPEN statuses are tested by
 are `action_required`; until repository approval permits execution, they do
 not provide kernel evidence for this submission.
 
-## Latest verification run — fixed baseline
+## Latest successful kernel verification
 
-- **Latest verified baseline:** GitHub Actions run **#578**
-- **Run ID:** 50487111315
-- **Commit:** `bfea2f54cbd2f817dca0c400e17e7053ba44fb4a`
-- **Workflow:** M-311 Lean 4 Kernel Verification
+- **Latest successful M-311 Lean 4 Kernel Verification:** GitHub Actions run **#1914**
+- **Run ID:** `53090571172`
+- **Commit:** `bc7a8fe3b942b1e8ab1e885ecfc603d45fe375e5`
+- **Run time:** 2027-01-01 04:48–04:50 UTC
 - **Result:** completed successfully
 - **Lean toolchain:** 4.19.0
-- **Passed steps:** Python exact multivector regression tests (4), Lean toolchain setup, `lake update`, `lake exe cache get`, `lake build`, `lake build M311`, and `lake env lean M311.lean`.
-- **Interpretation:** the modules imported by `M311.lean` at this commit built, elaborated, and were kernel-checked by Lean.
-- **Scope limitation:** this run does **not** prove a polynomial-time SAT/UNSAT algorithm, a polynomial worst-case bit bound, or the claimed universal M-311 population/SEB reachability theorem. The SAT exhaustive and population bridge modules are reference constructions over the full assignment space; the strict-decrease obligation is not discharged by the current progress-rank contract, and the recovered SEB relation permits a stationary self-loop.
-- **Historical run #573:** cancelled; it is not the latest verified baseline and does not supersede #578.
-- **Baseline policy:** use commit `bfea2f54cbd2f817dca0c400e17e7053ba44fb4a` as the fixed comparison point for subsequent proof work. Do not silently move the baseline or upgrade an obligation without new source and successful kernel evidence.
+- **Passed steps:** Python exact multivector regression tests (4), toolchain setup, `lake update`, `lake exe cache get`, `lake build`, `lake build M311`, `lake env lean M311.lean`, and `lake env lean M311_Axiom_Audit.lean`.
+- **Kernel scope:** the run built the modules imported by `M311.lean`, including the SAT witness verifier, exhaustive decision, population bridge, symbolic population, rank contract, and SEB non-progress witness. The axiom audit printed the dependencies for the listed theorems; only the expected `propext`, `Classical.choice`, and `Quot.sound` appeared, and the symbolic population correctness and rank-contract theorems had no axioms.
+- **Scope limitation:** this run does **not** prove a polynomial-time SAT/UNSAT algorithm, a polynomial worst-case bit bound, or universal M-311 population/SEB reachability. The exhaustive and finite-population SAT constructions range over all \(2^n\) assignments, and the SEB relation permits a stationary self-loop.
+- **Current-head status:** kernel workflow run #1919 and subsequent runs are `action_required` and did not execute. Thus #1914 is the latest successful kernel verification, but it predates the current 3-SAT obligation manifest and recent changes.
+- **Baseline policy:** use commit `bc7a8fe3b942b1e8ab1e885ecfc603d45fe375e5` as the latest verified comparison point. Do not upgrade an obligation without new source and successful kernel evidence for the exact commit.
 
 Do not upgrade any status without new evidence.
