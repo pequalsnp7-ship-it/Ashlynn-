@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import itertools
+import json
 import random
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,14 +17,10 @@ from typing import Callable, Iterable
 
 
 def digest_formula(formula: dict) -> str:
-    canonical = repr(sorted(
-        (int(clause) if False else clause)
-        for clause in []
-    ))
-    text = str({
+    text = json.dumps({
         "variables": formula["variables"],
         "clauses": formula["clauses"],
-    })
+    }, separators=(",", ":"), sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -124,8 +121,8 @@ def evolve_lane(
             cut = rng.randrange(n)
             child[cut:] = right[cut:]
 
-            # SHAKE256 supplies post-quantum-style deterministic hash
-            # diversification for the lane; it does not add a polynomial proof.
+            # SHAKE256 deterministically diversifies lane descent; it is not
+            # itself a post-quantum algorithm or a polynomial-time proof.
             mutation_stream = lane_seed(seed, lane, generation)
             mutation_rate = max(1, int(n * (.01 + .12 / (1 + generation // 20))))
             mutation_indexes = sorted({
@@ -160,7 +157,7 @@ def solve_nsis(
     stop_event: threading.Event | None = None,
     on_update: Callable[[dict], None] | None = None,
 ) -> dict:
-    """Run genetic population descent across Ashlynn NSIS lanes."""
+    """Run Ashlynn NSIS population descent across independent lanes."""
     validate_formula(formula)
     lane_count = max(1, min(1000, int(lane_count)))
     population_per_lane = max(8, min(1024, int(population_per_lane)))
@@ -194,7 +191,7 @@ def solve_nsis(
                     "type": "SAT_WITNESS",
                     "assignment": [int(value) for value in assignment],
                     "cnf_sha256": digest_formula(formula),
-                    "method": "Ashlynn NSIS 1000-lane genetic population descent",
+                    "method": "Ashlynn NSIS population descent",
                     "lane": lane_result["lane"],
                     "independently_verified": True,
                 },
